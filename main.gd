@@ -9,6 +9,7 @@ const House = preload("res://house.gd")
 const Monster = preload("res://monster.gd")
 const Village = preload("res://village.gd")
 const Character = preload("res://character.gd")
+const Menu = preload("res://menu.gd")
 
 const SPEED := 6.0
 const GRAVITY := 20.0
@@ -64,6 +65,16 @@ var ui: Control
 var info_label: Label
 var hint_label: Label
 var fade: ColorRect
+var char_menu = null
+var in_charmenu := false
+var block_said := false
+var player_model: Node3D
+var choice_layer: CanvasLayer
+var choice_ui: Control
+var choice_title := ""
+var choice_opts: Array = []
+var in_choice := false
+signal choice_done(idx: int)
 
 
 func _ready() -> void:
@@ -176,8 +187,8 @@ func _act_pos() -> Vector2:
 	return Vector2(_view().x - 370, _view().y - 130)
 
 
-func _horn_pos() -> Vector2:
-	return Vector2(_view().x - 170, _view().y - 360)
+func _menu_btn_rect() -> Rect2:
+	return Rect2(_view().x - 210.0, 130.0, 170.0, 64.0)
 
 
 func _default_joy_center() -> Vector2:
@@ -187,8 +198,9 @@ func _default_joy_center() -> Vector2:
 func _build_player() -> void:
 	player = CharacterBody3D.new()
 	player.position = spawn_point
-	var model: Node3D = Character.build(Color(0.15, 0.3, 0.7), Color(0.22, 0.25, 0.4), Color(0.95, 0.76, 0.6), Color(0.35, 0.2, 0.1), "messy", true)
+	var model: Node3D = Character.preset("Aris", Color(0.2, 0.4, 0.9))
 	model.name = "Model"
+	player_model = model
 	model.position = Vector3(0, -0.9, 0)
 	player.add_child(model)
 	held_book = Node3D.new()
@@ -281,7 +293,7 @@ func _draw_button_text(text: String, center: Vector2, size: int = 26) -> void:
 
 
 func _draw_ui() -> void:
-	if in_menu or in_battle or in_dialog or locked:
+	if in_menu or in_battle or in_dialog or locked or in_charmenu or in_choice:
 		return
 	var a := 0.2
 	if joy_id != -1:
@@ -293,9 +305,16 @@ func _draw_ui() -> void:
 		ja = 0.55
 	ui.draw_circle(_jump_pos(), BTN_RADIUS, Color(1, 1, 1, ja))
 	_draw_button_text("SALTAR", _jump_pos())
-	if _horn_available():
-		ui.draw_circle(_horn_pos(), BTN_RADIUS, Color(1.0, 0.8, 0.25, 0.5))
-		_draw_button_text("CUERNO", _horn_pos(), 24)
+	var mr: Rect2 = _menu_btn_rect()
+	var msb := StyleBoxFlat.new()
+	msb.bg_color = Color(0.1, 0.12, 0.3, 0.7)
+	msb.border_color = Color(0.9, 0.75, 0.35, 0.9)
+	msb.set_border_width_all(3)
+	msb.set_corner_radius_all(14)
+	ui.draw_style_box(msb, mr)
+	ui.draw_string(ThemeDB.fallback_font, Vector2(mr.position.x, mr.position.y + mr.size.y * 0.5 + 10.0), "MENÚ", HORIZONTAL_ALIGNMENT_CENTER, mr.size.x, 30, Color(1, 1, 1))
+	if State.party[0].free_pts > 0:
+		ui.draw_circle(mr.position + Vector2(mr.size.x - 6.0, 8.0), 13.0, Color(1.0, 0.3, 0.25))
 	if near_portal != null:
 		var aa := 0.45
 		if act_id != -1:
@@ -315,7 +334,6 @@ func _load_zone(zone_name: String) -> void:
 	var info: Dictionary
 	if zone_name == "camp":
 		info = Zones.build_camp(zone)
-		State.heal_all()
 	elif zone_name == "beach":
 		info = Zones.build_beach(zone)
 	elif zone_name == "house":
@@ -326,12 +344,16 @@ func _load_zone(zone_name: String) -> void:
 	else:
 		info = Zones.build_cap1(zone)
 		_spawn_enemies(Zones.cap1_enemies())
+	if zone_name == "beach" or zone_name == "village":
+		State.last_zone = zone_name
+		State.has_last = false
 	spawn_point = info["spawn"]
 	player.position = spawn_point
 	player.velocity = Vector3.ZERO
 	player.scale = Vector3.ONE
 	player.rotation = Vector3.ZERO
 	held_book.visible = false
+	Character.equip(player_model, State.party[0].equip)
 	if zone_name != "house":
 		_spawn_companion()
 	near_portal = null
@@ -378,7 +400,7 @@ func _spawn_enemies(defs: Array) -> void:
 			var info: Dictionary = State.enemy_info(kind)
 			var sc: float = float(info["scale"])
 			var col: Color = info["color"]
-			var mdl: Node3D = Monster.build("satiro" if kind == "satiro" else "arpia", col)
+			var mdl: Node3D = Monster.build(kind, col)
 			mdl.scale = Vector3(sc, sc, sc)
 			mdl.position = Vector3(ox, 0, 0)
 			body.add_child(mdl)
@@ -392,7 +414,7 @@ func _spawn_enemies(defs: Array) -> void:
 			tag.font_size = 44
 			tag.pixel_size = 0.01
 			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			var th: float = (3.6 if kind != "satiro" else 3.0) * sc
+			var th: float = Monster.height(kind) * sc
 			tag.position = Vector3(ox, th, 0)
 			body.add_child(tag)
 			top = maxf(top, th)
@@ -409,7 +431,7 @@ func _spawn_enemies(defs: Array) -> void:
 		n.add_child(alert)
 		n.set_meta("wings", wings)
 		zone.add_child(n)
-		if not kinds.has("aelo"):
+		if kinds.has("arpia"):
 			var tw := body.create_tween().set_loops()
 			tw.tween_property(body, "position:y", 0.22, 0.45).set_trans(Tween.TRANS_SINE)
 			tw.tween_property(body, "position:y", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
@@ -479,9 +501,18 @@ func _update_enemies(delta: float) -> void:
 		pos.z = clampf(pos.z, -29.0, 47.0)
 		pos.y = Zones.ground_y(pos.x, pos.z)
 		en.position = pos
+		var body: Node3D = en.get_node("Body")
 		if dir.length() > 0.01:
-			var body: Node3D = en.get_node("Body")
 			body.rotation.y = lerp_angle(body.rotation.y, atan2(-dir.x, -dir.y), delta * 8.0)
+		var gait: float = spd * 2.2
+		for mdl2 in body.get_children():
+			var beast: Node3D = mdl2.get_node_or_null("Beast") as Node3D
+			if beast != null:
+				var sw: float = sin(tnow * (4.0 + spd * 1.5)) * 0.6 * minf(1.0, spd / 1.5)
+				(beast.get_node("LegFL") as Node3D).rotation.x = sw
+				(beast.get_node("LegBR") as Node3D).rotation.x = sw
+				(beast.get_node("LegFR") as Node3D).rotation.x = -sw
+				(beast.get_node("LegBL") as Node3D).rotation.x = -sw
 
 
 # ---------- Diálogos e introducción ----------
@@ -503,12 +534,98 @@ func _run_dialog(lines: Array) -> void:
 	in_dialog = true
 	dialog = Dialog.new()
 	add_child(dialog)
+	skip_ui.visible = true
+	skip_ui.queue_redraw()
 	dialog.start(lines)
 	await dialog.finished
 	dialog.queue_free()
 	dialog = null
 	in_dialog = false
+	if not cine_active:
+		skip_ui.visible = false
 	ui.queue_redraw()
+
+
+# ---------- Menu de personajes y elecciones ----------
+
+func _open_char_menu(tutorial: bool = false) -> void:
+	if char_menu != null:
+		return
+	_release_touches()
+	in_charmenu = true
+	char_menu = Menu.new()
+	add_child(char_menu)
+	char_menu.open(_horn_available(), _horn_msg(), tutorial)
+	char_menu.closed.connect(_close_char_menu)
+	char_menu.horn_pressed.connect(_use_horn)
+	ui.queue_redraw()
+
+
+func _close_char_menu() -> void:
+	if char_menu == null:
+		return
+	char_menu.queue_free()
+	char_menu = null
+	in_charmenu = false
+	Character.equip(player_model, State.party[0].equip)
+	_autosave()
+	ui.queue_redraw()
+
+
+func _use_horn() -> void:
+	_close_char_menu()
+	if current_zone == "camp":
+		_travel("return")
+	else:
+		_travel("camp")
+
+
+func _choose(title: String, opts: Array) -> int:
+	_release_touches()
+	in_choice = true
+	choice_title = title
+	choice_opts = opts
+	choice_layer = CanvasLayer.new()
+	choice_layer.layer = 35
+	add_child(choice_layer)
+	choice_ui = Control.new()
+	choice_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	choice_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	choice_ui.draw.connect(_draw_choice)
+	choice_layer.add_child(choice_ui)
+	ui.queue_redraw()
+	var idx: int = await choice_done
+	choice_layer.queue_free()
+	choice_layer = null
+	in_choice = false
+	ui.queue_redraw()
+	return idx
+
+
+func _choice_rect(i: int) -> Rect2:
+	var v: Vector2 = _view()
+	var w: float = 640.0
+	var h: float = 84.0
+	var total: float = float(choice_opts.size()) * (h + 14.0) + 90.0
+	var y0: float = v.y * 0.5 - total * 0.5 + 90.0
+	return Rect2(v.x * 0.5 - w * 0.5, y0 + float(i) * (h + 14.0), w, h)
+
+
+func _draw_choice() -> void:
+	var v: Vector2 = _view()
+	choice_ui.draw_rect(Rect2(Vector2.ZERO, v), Color(0, 0, 0, 0.55))
+	var font: Font = ThemeDB.fallback_font
+	var r0: Rect2 = _choice_rect(0)
+	choice_ui.draw_string(font, Vector2(0, r0.position.y - 30.0), choice_title, HORIZONTAL_ALIGNMENT_CENTER, v.x, 38, Color(1.0, 0.9, 0.5))
+	for i in choice_opts.size():
+		var r: Rect2 = _choice_rect(i)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.14, 0.2, 0.42, 0.97)
+		sb.border_color = Color(0.85, 0.7, 0.3)
+		sb.set_border_width_all(4)
+		sb.set_corner_radius_all(16)
+		choice_ui.draw_style_box(sb, r)
+		choice_ui.draw_string(font, Vector2(r.position.x, r.position.y + 54.0), str(choice_opts[i]), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 30, Color(1, 1, 1))
 
 
 func _wait(secs: float) -> void:
@@ -518,8 +635,7 @@ func _wait(secs: float) -> void:
 func _play_intro() -> void:
 	if State.flags.has("intro_done"):
 		return
-	locked = true
-	_release_touches()
+	_cine_start(false)
 	fade.color = Color(0, 0, 0, 1)
 	player.rotation.x = -PI * 0.5
 	player.position.y = 0.45
@@ -527,26 +643,20 @@ func _play_intro() -> void:
 	companion.rotation.y = atan2(-7.0, -2.0)
 	yaw = 0.0
 	pitch = -0.3
-	await _wait(0.5)
-	await _run_dialog([["", "Todo está oscuro... Solo se oye el mar."]])
-	var tw := create_tween()
-	tw.tween_property(fade, "color:a", 0.0, 1.6)
-	await tw.finished
+	await _cw(0.5)
+	await _cd([["", "Todo está oscuro... Solo se oye el mar."]])
+	await _cfade(0.0, 1.6)
 	var goal: Vector3 = Vector3(-2.0, 0, 4.6)
 	companion.rotation.y = atan2(-(goal.x - companion.position.x), -(goal.z - companion.position.z))
-	var walk := create_tween()
-	walk.tween_property(companion, "position", goal, 2.4).set_trans(Tween.TRANS_SINE)
-	await walk.finished
+	await _cmove(companion, "position", goal, 2.4)
 	companion.rotation.y = PI
-	await _run_dialog([
+	await _cd([
 		["Amaltea", "¡Eh! ¡Eh, tú! ¿Estás vivo? Venga, despierta, que las olas no esperan."],
 		["", "Algo suave y húmedo te empuja el hombro."],
 	])
-	var wake := create_tween().set_parallel(true)
-	wake.tween_property(player, "rotation:x", 0.0, 0.7)
-	wake.tween_property(player, "position:y", 1.1, 0.7)
-	await wake.finished
-	await _run_dialog([
+	_cmove(player, "rotation:x", 0.0, 0.7)
+	await _cmove(player, "position:y", 1.1, 0.7)
+	await _cd([
 		["Aris", "¿Qué...? ¿Dónde estoy? Estaba en mi cuarto... leyendo..."],
 		["Aris", "Espera. Una cabra. Una cabra que habla. Esto es un sueño, seguro."],
 		["Amaltea", "¿Cabra? ¡Soy una cabrita, sí, pero con mucho más pedigrí! Me llamo Amaltea, y no, no es un sueño."],
@@ -559,18 +669,29 @@ func _play_intro() -> void:
 		["Aris", "¿Creta? ¿Los dioses? ¿Estoy dentro de mi libro? ¿Y cómo vuelvo a casa?"],
 		["Amaltea", "Pues... no tengo ni idea, la verdad. Solo sé que te encontré tirado en la arena con un libro brillando a tu lado."],
 		["Amaltea", "Mira, al menos algo útil: este cuerno dorado se me rompió un día que cuidaba a un niño muy fuerte y muy travieso. Desde entonces da abundancia a quien lo sostiene."],
-		["Amaltea", "Y, no sé por qué, también sé abrir un camino hasta un campamento seguro. Toca CUERNO y nos vamos."],
+		["Amaltea", "Y, no sé por qué, también sé abrir un camino hasta un campamento seguro. Pero solo en sitios tranquilos: donde hay peligro, el cuerno se niega."],
 		["Aris", "Un campamento... Vale. Esto es una locura, pero me gusta."],
 		["Amaltea", "Pues date una vuelta por la playa. Yo me quedo cerca."],
 	])
+	player.rotation.x = 0.0
+	player.position.y = 1.1
+	companion.position = Vector3(-2.0, 0, 4.6)
+	companion.rotation.y = PI
+	fade.color = Color(0, 0, 0, 0)
 	State.flags["intro_done"] = true
-	locked = false
+	_cine_end()
 	_autosave()
-	_show_hint("Toca CUERNO para ir al campamento", 7.0)
+	_show_hint("Explora la playa. Busca algo que te sirva en el bosque", 7.0)
 
 
 func _horn_available() -> bool:
-	return State.flags.has("intro_done") and current_zone != "camp" and current_zone != "house"
+	return State.flags.has("intro_done") and (current_zone == "beach" or current_zone == "village" or current_zone == "camp")
+
+
+func _horn_msg() -> String:
+	if current_zone == "house":
+		return "Ahora no."
+	return "Aquí hay demasiado peligro: Amaltea no puede abrir el camino."
 
 
 func _camera_collision() -> void:
@@ -772,16 +893,17 @@ func _draw_skip() -> void:
 	skip_ui.draw_string(ThemeDB.fallback_font, Vector2(r.position.x, r.position.y + 58.0), "SALTAR >>", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 36, Color(1, 1, 1))
 
 
-func _cine_start() -> void:
+func _cine_start(use_cam: bool = true) -> void:
 	cine_active = true
 	cine_skip = false
 	locked = true
 	_release_touches()
-	if cine_cam == null:
-		cine_cam = Camera3D.new()
-		add_child(cine_cam)
-	cine_cam.fov = 60.0
-	cine_cam.current = true
+	if use_cam:
+		if cine_cam == null:
+			cine_cam = Camera3D.new()
+			add_child(cine_cam)
+		cine_cam.fov = 60.0
+		cine_cam.current = true
 	skip_ui.visible = true
 	skip_ui.queue_redraw()
 
@@ -855,7 +977,10 @@ func _cfade(to_a: float, dur: float) -> void:
 
 
 func _face(node: Node3D, dx: float, dz: float) -> void:
-	node.rotation.y = atan2(-dx, -dz)
+	if bool(node.get_meta("fwd_pz", false)):
+		node.rotation.y = atan2(dx, dz)
+	else:
+		node.rotation.y = atan2(-dx, -dz)
 
 
 func _check_house_triggers() -> void:
@@ -1093,12 +1218,31 @@ func _open_chest(node: Node3D) -> void:
 	var id: String = str(node.get_meta("id"))
 	State.flags[id] = true
 	_drop_interact(node)
-	Zones.refresh_cap1(zone)
-	for p in State.party:
-		p.max_hp += 6
-		p.hp += 6
-	await _run_dialog([["", "Dentro hay un fruto dorado que huele a miel y a verano. Lo compartís entre todos."], ["", "¡Los PV máximos de todo el grupo aumentan en 6!"]])
-	_autosave()
+	var lid: Node3D = zone.get_node_or_null("Chest_" + id + "/Lid") as Node3D
+	if lid != null:
+		Zones.open_lid(lid)
+	if id == "palo_chest":
+		State.give_item("palo")
+		State.flags["palo"] = true
+		var blk: Node = zone.get_node_or_null("ForestBlock")
+		if blk != null:
+			blk.queue_free()
+		await _run_dialog([
+			["", "Entre algas secas y arena, el cofre guarda un palo largo y firme, liso de tanto mar."],
+			["Aris", "Un palo. No es una espada, pero es mejor que ir con las manos vacías."],
+			["Amaltea", "Te sienta bien. Tiene un aire de héroe de segunda... pero de héroe."],
+			["", "¡Has conseguido: Palo! Abre el MENÚ y equípalo."],
+		])
+		_open_char_menu(true)
+		await char_menu.tutorial_done
+		State.flags["tutorial_equip"] = true
+		_autosave()
+		return
+	if id == "chest1":
+		State.give_item("escudo_tablas")
+		await _run_dialog([["", "Bajo un montón de hojas hay un escudo de tablas, claveteado a toda prisa. Alguien lo escondió con prisa y con cariño."], ["", "¡Has conseguido: Escudo de tablas! Equípalo desde el MENÚ."]])
+		_autosave()
+		return
 
 
 func _boss_defeated() -> void:
@@ -1171,6 +1315,9 @@ func _on_battle_finished(result: String) -> void:
 	battle_enemy = null
 	if result == "lose":
 		State.has_last = false
+		for p in State.party:
+			p.hp = maxi(1, int(p.max_hp * 0.6))
+			p.mp = p.max_mp
 		await _travel("camp", false)
 	ui.queue_redraw()
 	if won_id == "boss":
@@ -1199,7 +1346,8 @@ func _travel(target: String, remember: bool = true) -> void:
 	await tw.finished
 	_load_zone(dest)
 	if dest == "cap1" and from_zone == "village":
-		player.position = Vector3(-40.0, Zones.ground_y(-40.0, 39.0) + 1.1, 39.0)
+		player.position = Vector3(-41.0, Zones.ground_y(-41.0, -27.0) + 1.1, -27.0)
+		yaw = deg_to_rad(-90.0)
 		spawn_point = player.position
 		_place_companion()
 	if use_pos:
@@ -1222,9 +1370,21 @@ func _input(event: InputEvent) -> void:
 		if event is InputEventScreenTouch and event.pressed:
 			_menu_touch(event.position)
 		return
-	if cine_active and event is InputEventScreenTouch and event.pressed:
+	if in_choice:
+		if event is InputEventScreenTouch and event.pressed:
+			for i in choice_opts.size():
+				if _choice_rect(i).has_point(event.position):
+					choice_done.emit(i)
+					break
+		return
+	if char_menu != null:
+		if event is InputEventScreenTouch and event.pressed:
+			char_menu.handle_touch(event.position)
+		return
+	if (cine_active or in_dialog) and event is InputEventScreenTouch and event.pressed:
 		if _skip_rect().has_point(event.position):
-			cine_skip = true
+			if cine_active:
+				cine_skip = true
 			if dialog != null:
 				dialog.abort()
 			return
@@ -1245,8 +1405,8 @@ func _input(event: InputEvent) -> void:
 			if pos.distance_to(_jump_pos()) < BTN_RADIUS * 1.2 and jump_id == -1:
 				jump_id = event.index
 				jump_buffer = 0.15
-			elif _horn_available() and pos.distance_to(_horn_pos()) < BTN_RADIUS * 1.2:
-				_travel("camp")
+			elif _menu_btn_rect().has_point(pos):
+				_open_char_menu()
 			elif near_portal != null and pos.distance_to(_act_pos()) < BTN_RADIUS * 1.2 and act_id == -1:
 				act_id = event.index
 				_do_action(near_portal)
@@ -1286,7 +1446,7 @@ func _input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if not in_battle:
 		_camera_collision()
-	if traveling or in_battle or in_dialog or locked:
+	if traveling or in_battle or in_dialog or locked or in_charmenu or in_choice:
 		return
 	var dir := Vector3(joy_vec.x, 0, joy_vec.y).rotated(Vector3.UP, yaw)
 	var vel := player.velocity
@@ -1366,11 +1526,12 @@ func _process(delta: float) -> void:
 			hint_label.visible = false
 	var hero = State.party[0]
 	info_label.visible = not in_battle and not cine_active
-	info_label.text = "%s Nv%d  PV %d/%d  |  FPS: %d" % [hero.fname, hero.level, hero.hp, hero.max_hp, Engine.get_frames_per_second()]
+	info_label.visible = info_label.visible and not in_charmenu and not in_choice
+	info_label.text = "%s Nv%d  PV %d/%d  |  Dracmas: %d" % [hero.fname, hero.level, hero.hp, hero.max_hp, State.dracmas]
 	if in_battle or traveling:
 		return
 	_update_companion(delta)
-	if locked or in_dialog:
+	if locked or in_dialog or in_charmenu or in_choice:
 		return
 	var found: Node3D = null
 	for n in get_tree().get_nodes_in_group("portals"):
@@ -1384,6 +1545,13 @@ func _process(delta: float) -> void:
 		ui.queue_redraw()
 	if current_zone == "house" and not cine_active:
 		_check_house_triggers()
+	if current_zone == "beach" and State.flags.has("intro_done") and not State.flags.has("palo") and not cine_active:
+		var bz: float = player.global_position.z
+		if bz > 43.5 and not block_said:
+			block_said = true
+			_run_dialog([["Aris", "No puedo adentrarme así en el bosque... Debo explorar más esta zona."], ["Amaltea", "Con las manos vacías ni a un conejo asustas. Mira por la playa: las rocas, los restos del barco..."]])
+		elif bz < 38.0:
+			block_said = false
 	if current_zone == "cap1":
 		_update_enemies(delta)
 		if not State.flags.has("curete_cine") and player.global_position.z < 41.0 and not cine_active:

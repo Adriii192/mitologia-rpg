@@ -62,8 +62,78 @@ static func _box(x: float, y: float, z: float) -> BoxMesh:
 	return b
 
 
+static func height(kind: String) -> float:
+	if kind == "jabali":
+		return 1.9
+	if kind == "lobo":
+		return 1.8
+	return 3.6
+
+
+static func _quad(root: Node3D, fur: Color, dark: Color, body_len: float, body_r: float, leg_h: float, stance_x: float, stance_z: float) -> void:
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			var leg := Node3D.new()
+			leg.name = "Leg" + ("F" if sz < 0.0 else "B") + ("L" if sx < 0.0 else "R")
+			leg.position = Vector3(sx * stance_x, leg_h + 0.05, sz * stance_z)
+			root.add_child(leg)
+			_part(leg, _cyl(0.1, 0.07, leg_h), Vector3(0, -leg_h * 0.5, 0), fur)
+			_part(leg, _box(0.15, 0.1, 0.2), Vector3(0, -leg_h, -0.03), dark)
+
+
 static func build(kind: String, col: Color) -> Node3D:
 	var root := Node3D.new()
+	if kind == "jabali":
+		var fur: Color = col
+		var dark: Color = col.darkened(0.45)
+		var body := Node3D.new()
+		body.name = "Beast"
+		root.add_child(body)
+		_quad(body, fur, dark, 1.4, 0.45, 0.42, 0.24, 0.5)
+		_part(body, _cap(0.5, 1.5), Vector3(0, 0.88, 0.0), fur, Vector3(90, 0, 0))
+		_part(body, _sph(0.52), Vector3(0, 0.92, -0.45), fur.lightened(0.05))
+		_part(body, _sph(0.42), Vector3(0, 0.82, 0.55), fur.darkened(0.08))
+		# cabeza y hocico
+		_part(body, _sph(0.36), Vector3(0, 0.82, -0.98), fur.darkened(0.1))
+		_part(body, _cyl(0.17, 0.2, 0.42), Vector3(0, 0.68, -1.3), Color(0.55, 0.38, 0.33), Vector3(90, 0, 0))
+		_part(body, _sph(0.06), Vector3(-0.07, 0.7, -1.52), Color(0.1, 0.06, 0.06))
+		_part(body, _sph(0.06), Vector3(0.07, 0.7, -1.52), Color(0.1, 0.06, 0.06))
+		for sx2 in [-1.0, 1.0]:
+			var s2: float = sx2
+			_part(body, _cone(0.07, 0.42), Vector3(s2 * 0.17, 0.6, -1.4), Color(0.95, 0.92, 0.8), Vector3(-50, 0, s2 * 25.0))
+			_part(body, _cone(0.1, 0.3), Vector3(s2 * 0.24, 1.18, -0.88), dark, Vector3(0, 0, -s2 * 20.0))
+			_part(body, _sph(0.045), Vector3(s2 * 0.18, 0.92, -1.15), Color(1.0, 0.2, 0.1))
+		# crin de cerdas
+		for k in 7:
+			_part(body, _cone(0.07, 0.3), Vector3(0, 1.42 - absf(float(k) - 3.0) * 0.03, -0.7 + float(k) * 0.22), dark, Vector3(-8, 0, 0))
+		_part(body, _cyl(0.04, 0.02, 0.4), Vector3(0, 1.05, 0.98), dark, Vector3(-40, 0, 0))
+		return root
+	if kind == "lobo":
+		var fur2: Color = col
+		var dark2: Color = col.darkened(0.4)
+		var belly: Color = col.lightened(0.35)
+		var b2 := Node3D.new()
+		b2.name = "Beast"
+		root.add_child(b2)
+		_quad(b2, fur2, dark2, 1.3, 0.3, 0.5, 0.17, 0.46)
+		_part(b2, _cap(0.34, 1.5), Vector3(0, 0.92, 0.0), fur2, Vector3(90, 0, 0))
+		_part(b2, _sph(0.36), Vector3(0, 1.0, -0.4), fur2.lightened(0.1), Vector3(1.0, 1.05, 1.1))
+		_part(b2, _cap(0.2, 0.9), Vector3(0, 0.78, -0.1), belly, Vector3(90, 0, 0))
+		_part(b2, _sph(0.27), Vector3(0, 1.1, -0.92), fur2.lightened(0.05))
+		_part(b2, _box(0.2, 0.17, 0.4), Vector3(0, 1.02, -1.2), fur2.darkened(0.15))
+		_part(b2, _sph(0.05), Vector3(0, 1.06, -1.4), Color(0.05, 0.04, 0.04))
+		_part(b2, _box(0.18, 0.03, 0.3), Vector3(0, 0.94, -1.17), Color(0.9, 0.35, 0.35))
+		for sx3 in [-1.0, 1.0]:
+			var s3: float = sx3
+			_part(b2, _cone(0.09, 0.3), Vector3(s3 * 0.14, 1.42, -0.84), fur2.darkened(0.1), Vector3(0, 0, -s3 * 12.0))
+			_part(b2, _sph(0.04), Vector3(s3 * 0.11, 1.17, -1.1), Color(1.0, 0.75, 0.1))
+			_part(b2, _cone(0.018, 0.1), Vector3(s3 * 0.06, 0.93, -1.3), Color(1, 1, 0.95), Vector3(180, 0, 0))
+		# cola poblada
+		_part(b2, _cap(0.13, 0.7), Vector3(0, 0.95, 0.95), fur2.darkened(0.15), Vector3(-50, 0, 0))
+		_part(b2, _sph(0.1), Vector3(0, 0.7, 1.2), Color(0.9, 0.88, 0.85))
+		for k2 in 5:
+			_part(b2, _cone(0.07, 0.24), Vector3(0, 1.34 - absf(float(k2) - 2.0) * 0.03, -0.55 + float(k2) * 0.28), dark2, Vector3(-10, 0, 0))
+		return root
 	if kind == "satiro":
 		var fur: Color = Color(0.45, 0.28, 0.17)
 		var skin: Color = Color(0.82, 0.6, 0.42)

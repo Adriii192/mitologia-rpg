@@ -392,6 +392,25 @@ static func build_beach(root: Node3D) -> Dictionary:
 	Nature.sea_stack(root, Vector3(58, 0, -22), 3.0, 9.0, rng)
 	Nature.sea_stack(root, Vector3(-18, 0, -40), 2.2, 5.0, rng)
 	Nature.sea_stack(root, Vector3(16, 0, -52), 2.6, 6.0, rng)
+	# Rincon escondido tras las rocas: cofre del palo
+	Nature.boulders(root, Vector3(-30.0, 0, -2.0), 2, 1.2, 1.3, 2.0, rng)
+	chest(root, Vector3(-33.0, 0.0, -4.6), "palo_chest", 40.0)
+	for k in 5:
+		Nature.add("slab", Vector3(-32.0 + rng.randf_range(-2.0, 2.0), 0.06, -4.0 + rng.randf_range(-1.6, 1.6)), Vector3(rng.randf_range(0.6, 1.4), 0.1, 0.2), Vector3(0, rng.randf() * 180.0, 0), Color(0.5, 0.4, 0.3))
+	for k2 in 6:
+		Nature.add("blob", Vector3(-32.0 + rng.randf_range(-2.5, 2.5), 0.03, -4.5 + rng.randf_range(-2.0, 2.0)), Vector3(0.16, 0.08, 0.12), Vector3(0, rng.randf() * 180.0, 0), Color(0.98, 0.9, 0.85))
+	Nature.add("blob", Vector3(-34.6, 0.1, -5.4), Vector3(0.9, 0.35, 0.7), Vector3(0, 30, 0), Color(0.25, 0.4, 0.22))
+	# El bosque esta cerrado hasta conseguir el palo
+	if not State.flags.has("palo"):
+		var blk := StaticBody3D.new()
+		blk.name = "ForestBlock"
+		blk.position = Vector3(0, 2.0, 47.0)
+		var bcs := CollisionShape3D.new()
+		var bbs := BoxShape3D.new()
+		bbs.size = Vector3(40, 4, 0.6)
+		bcs.shape = bbs
+		blk.add_child(bcs)
+		root.add_child(blk)
 	# Rocas pequenas en el agua y la orilla
 	for i in 14:
 		var rx: float = rng.randf_range(-34.0, 34.0)
@@ -640,13 +659,13 @@ static func build_house(root: Node3D) -> Dictionary:
 
 static func cap1_enemies() -> Array:
 	return [
-		["c1", Vector3(6, 0, 29), ["satiro"]],
-		["c2", Vector3(14, 0, 17), ["arpia", "satiro"]],
-		["c3", Vector3(-19, 0, -1), ["satiro", "satiro"]],
+		["c1", Vector3(6, 0, 29), ["jabali"]],
+		["c2", Vector3(14, 0, 17), ["lobo", "jabali"]],
+		["c3", Vector3(-19, 0, -1), ["jabali", "jabali"]],
 		["c4", Vector3(27, 0, 27), ["arpia", "arpia"]],
-		["c5", Vector3(-6, 0, 1), ["satiro", "arpia"]],
-		["c6", Vector3(-12, 0, -16), ["arpia", "satiro"]],
-		["c7", Vector3(-2, 0, -26), ["satiro", "arpia"]],
+		["c5", Vector3(-6, 0, 1), ["lobo", "arpia"]],
+		["c6", Vector3(-12, 0, -16), ["arpia", "lobo"]],
+		["c7", Vector3(-2, 0, -26), ["jabali", "arpia"]],
 		["boss", Vector3(0, 0, -41), ["aelo"]],
 	]
 
@@ -696,18 +715,43 @@ static func brazier(root: Node3D, pos: Vector3, id: String) -> void:
 		b.set_meta("unlit", true)
 
 
-static func chest(root: Node3D, pos: Vector3, id: String) -> void:
+static func open_lid(lid: Node3D) -> void:
+	lid.rotation_degrees = Vector3(105, 0, 0)
+
+
+static func chest(root: Node3D, pos: Vector3, id: String, yaw_deg: float = 0.0) -> void:
 	var c := Node3D.new()
 	c.name = "Chest_" + id
 	c.position = pos
-	box(c, Vector3(0, 0.4, 0), Vector3(1.4, 0.8, 0.9), Color(0.45, 0.28, 0.14))
-	var lid := deco_box(c, Vector3(0, 0.9, 0), Vector3(1.5, 0.2, 1.0), Color(0.9, 0.7, 0.2))
+	c.rotation_degrees = Vector3(0, yaw_deg, 0)
+	var band := Color(0.25, 0.25, 0.28)
+	tbox(c, Vector3(0, 0.36, 0), Vector3(1.4, 0.72, 0.9), "wood", Color(0.75, 0.55, 0.38), 1.0)
+	for bx in [-0.5, 0.5]:
+		deco_box(c, Vector3(bx, 0.36, 0), Vector3(0.1, 0.74, 0.94), band)
+	deco_box(c, Vector3(0, 0.05, 0), Vector3(1.46, 0.1, 0.96), band)
+	var lid := Node3D.new()
 	lid.name = "Lid"
-	if State.flags.has(id):
-		lid.position = Vector3(0, 1.1, -0.5)
-		lid.rotation_degrees = Vector3(-60, 0, 0)
+	lid.position = Vector3(0, 0.72, 0.45)
+	c.add_child(lid)
+	tdeco(lid, Vector3(0, 0.11, -0.45), Vector3(1.44, 0.22, 0.94), "wood", Color(0.7, 0.5, 0.34), 1.0)
+	var arch := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.45
+	cm.bottom_radius = 0.45
+	cm.height = 1.44
+	arch.mesh = cm
+	arch.material_override = Tex.mat("wood", Color(0.7, 0.5, 0.34), 1.0)
+	arch.rotation_degrees = Vector3(0, 0, 90)
+	arch.scale = Vector3(1, 1, 0.6)
+	arch.position = Vector3(0, 0.2, -0.45)
+	lid.add_child(arch)
+	for bx2 in [-0.5, 0.5]:
+		deco_box(lid, Vector3(bx2, 0.2, -0.45), Vector3(0.1, 0.1, 0.6), band)
+	deco_box(lid, Vector3(0, 0.1, -0.92), Vector3(0.16, 0.2, 0.05), Color(0.9, 0.75, 0.25), Vector3.ZERO, 0.6)
 	root.add_child(c)
-	if not State.flags.has(id):
+	if State.flags.has(id):
+		open_lid(lid)
+	else:
 		interact(root, pos, "chest", id, "ABRIR", "Cofre")
 
 
@@ -725,9 +769,7 @@ static func refresh_cap1(root: Node3D) -> void:
 		(s4 as MeshInstance3D).material_override = mat(Color(0.3, 0.7, 1.0), 2.5) if State.flags.has("sello") else mat(Color(0.2, 0.2, 0.22))
 	var ch: Node = root.get_node_or_null("Chest_chest1/Lid")
 	if ch != null and State.flags.has("chest1"):
-		var lid := ch as Node3D
-		lid.position = Vector3(0, 1.1, -0.5)
-		lid.rotation_degrees = Vector3(-60, 0, 0)
+		open_lid(ch as Node3D)
 	var gate: Node = root.get_node_or_null("Gate")
 	if gate != null and State.flags.has("gate_open"):
 		(gate.get_node("Col") as CollisionShape3D).disabled = true

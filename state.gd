@@ -6,51 +6,192 @@ const HERO_NAME := "Aris"
 static var party: Array = []
 static var defeated: Dictionary = {}
 static var flags: Dictionary = {}
-static var last_zone: String = "cap1"
+static var inventory: Array = []
+static var dracmas: int = 0
+static var last_zone: String = "beach"
 static var last_pos: Vector3 = Vector3.ZERO
 static var has_last: bool = false
 
+# Puntos de habilidad: valor de cada punto
+const PT_VALUE := {"hp": 4.0, "mp": 2.0, "atk": 1.0, "def": 1.0, "mag": 1.0, "sdef": 1.0, "spd": 1.0, "crit": 0.5, "eva": 0.5}
+const STAT_KEYS := ["hp", "mp", "atk", "def", "mag", "sdef", "spd", "crit", "eva"]
+const STAT_NAMES := {"hp": "Vida", "mp": "PM", "atk": "Ataque", "def": "Defensa", "mag": "At. Especial", "sdef": "Def. Especial", "spd": "Velocidad", "crit": "Crítico %", "eva": "Evasión %"}
 
-static func _mk(n: String, col: Color, hp: int, mp: int, atk: int, defense: int, mag: int, skill: String, cost: int, kind: String, power: float):
+const ITEMS := {
+	"palo": {"name": "Palo", "slot": "weapon", "desc": "Una rama firme. Mejor que nada.", "atk": 3, "spd": 1},
+	"escudo_tablas": {"name": "Escudo de tablas", "slot": "shield", "desc": "Tablas del naufragio claveteadas a toda prisa.", "def": 3, "sdef": 1, "spd": -1},
+	"casco_bronce": {"name": "Casco de bronce", "slot": "helmet", "desc": "El casco de un Curete. Abolla, pero protege.", "def": 2, "sdef": 3, "hp": 6},
+	"zamarra": {"name": "Zamarra de pastor", "slot": "armor", "desc": "Piel de cabra curtida. Huele a cabra, pero abriga.", "def": 3, "sdef": 1, "hp": 8},
+	"arco": {"name": "Arco de cazadora", "slot": "weapon", "desc": "Un arco ligero de madera de fresno.", "atk": 4, "spd": 2, "crit": 3},
+	"espada_bronce": {"name": "Espada de bronce", "slot": "weapon", "desc": "Una hoja antigua con aire de leyenda.", "atk": 7, "crit": 3},
+}
+const SLOT_NAMES := {"weapon": "Arma", "helmet": "Casco", "armor": "Armadura", "shield": "Escudo"}
+
+const SKILLS := {
+	"golpe": {"name": "Golpe heroico", "cost": 4, "kind": "single", "power": 1.8, "stat": "atk", "desc": "Un golpe potente a un enemigo."},
+	"embestida": {"name": "Embestida de escudo", "cost": 5, "kind": "single", "power": 1.6, "stat": "def", "desc": "Daño según tu Defensa."},
+	"lluvia": {"name": "Lluvia de flechas", "cost": 6, "kind": "all", "power": 0.8, "stat": "atk", "desc": "Flechas a todos los enemigos."},
+	"certero": {"name": "Tiro certero", "cost": 5, "kind": "single", "power": 2.2, "stat": "atk", "desc": "Un disparo muy preciso."},
+}
+
+# Datos base y crecimiento por personaje
+const CHARS := {
+	"Aris": {
+		"base": {"hp": 56.0, "mp": 10.0, "atk": 8.0, "def": 8.0, "mag": 4.0, "sdef": 5.0, "spd": 5.0, "crit": 4.0, "eva": 2.0},
+		"gain": {"hp": 6.0, "mp": 1.0, "atk": 0.8, "def": 1.4, "mag": 0.5, "sdef": 0.9, "spd": 0.5, "crit": 0.0, "eva": 0.0},
+		"skills": [["golpe", 5], ["embestida", 9], ["", 99]],
+		"color": Color(0.2, 0.4, 0.9),
+	},
+	"Nika": {
+		"base": {"hp": 40.0, "mp": 14.0, "atk": 8.0, "def": 3.0, "mag": 7.0, "sdef": 5.0, "spd": 9.0, "crit": 8.0, "eva": 6.0},
+		"gain": {"hp": 4.0, "mp": 1.6, "atk": 1.0, "def": 0.5, "mag": 1.1, "sdef": 0.7, "spd": 1.0, "crit": 0.0, "eva": 0.0},
+		"skills": [["lluvia", 1], ["certero", 6], ["", 99]],
+		"color": Color(0.2, 0.7, 0.4),
+	},
+}
+
+
+static func _mk_hero(n: String):
 	var f = Fighter.new()
+	var c: Dictionary = CHARS[n]
 	f.fname = n
-	f.color = col
-	f.max_hp = hp
-	f.hp = hp
-	f.max_mp = mp
-	f.mp = mp
-	f.atk = atk
-	f.defense = defense
-	f.mag = mag
-	f.skill_name = skill
-	f.skill_cost = cost
-	f.skill_kind = kind
-	f.skill_power = power
+	f.kind = n
+	f.color = c["color"]
+	f.base = (c["base"] as Dictionary).duplicate()
+	f.gain = (c["gain"] as Dictionary).duplicate()
+	f.skill_defs = (c["skills"] as Array).duplicate(true)
+	for k in STAT_KEYS:
+		f.pts[k] = 0
+	if n == "Nika":
+		f.equip["weapon"] = "arco"
+		give_item("arco")
+	refresh(f)
+	f.hp = f.max_hp
+	f.mp = f.max_mp
 	return f
+
+
+static func item_bonus(f, key: String) -> float:
+	var total: float = 0.0
+	for slot in f.equip.keys():
+		var id: String = str(f.equip[slot])
+		if id != "" and ITEMS.has(id):
+			total += float((ITEMS[id] as Dictionary).get(key, 0))
+	return total
+
+
+static func stat_value(f, key: String) -> float:
+	var lv: float = float(f.level - 1)
+	return float(f.base.get(key, 0.0)) + float(f.gain.get(key, 0.0)) * lv + float(f.pts.get(key, 0)) * float(PT_VALUE[key]) + item_bonus(f, key)
+
+
+# Recalcula los valores efectivos de un heroe
+static func refresh(f) -> void:
+	if f.is_enemy:
+		return
+	f.max_hp = roundi(stat_value(f, "hp"))
+	f.max_mp = roundi(stat_value(f, "mp"))
+	f.atk = roundi(stat_value(f, "atk"))
+	f.defense = roundi(stat_value(f, "def"))
+	f.mag = roundi(stat_value(f, "mag"))
+	f.sdef = roundi(stat_value(f, "sdef"))
+	f.spd = roundi(stat_value(f, "spd"))
+	f.crit = stat_value(f, "crit")
+	f.eva = stat_value(f, "eva")
+	f.hp = mini(f.hp, f.max_hp)
+	f.mp = mini(f.mp, f.max_mp)
 
 
 static func ensure_party() -> void:
 	if party.size() > 0:
 		return
-	var aris = _mk(HERO_NAME, Color(0.2, 0.4, 0.9), 50, 12, 10, 4, 5, "Golpe heroico", 4, "single", 1.8)
-	party.append(aris)
+	party.append(_mk_hero(HERO_NAME))
+
+
+static func add_nika() -> void:
+	for p in party:
+		if p.fname == "Nika":
+			return
+	var n = _mk_hero("Nika")
+	for i in range(1, party[0].level):
+		n.level_up()
+	refresh(n)
+	n.hp = n.max_hp
+	n.mp = n.max_mp
+	party.append(n)
+
+
+static func give_item(id: String) -> void:
+	if not inventory.has(id):
+		inventory.append(id)
+
+
+static func equip_item(f, id: String) -> void:
+	var slot: String = str((ITEMS[id] as Dictionary)["slot"])
+	f.equip[slot] = id
+	refresh(f)
+
+
+static func unequip(f, slot: String) -> void:
+	f.equip[slot] = ""
+	refresh(f)
+
+
+# ¿Alguien del grupo lleva ya este objeto?
+static func equipped_by(id: String):
+	for p in party:
+		for s in p.equip.keys():
+			if str(p.equip[s]) == id:
+				return p
+	return null
 
 
 static func enemy_info(kind: String) -> Dictionary:
 	if kind == "arpia":
-		return {"name": "Arpía", "color": Color(0.55, 0.25, 0.65), "scale": 1.0}
+		return {"name": "Arpía", "color": Color(0.55, 0.25, 0.65), "scale": 1.0, "hp": 24, "atk": 9, "def": 2, "sdef": 2, "spd": 7, "xp": 16, "dr": 8, "crit": 4.0, "eva": 6.0}
 	if kind == "aelo":
-		return {"name": "Arpía Aelo", "color": Color(0.8, 0.2, 0.35), "scale": 1.9}
-	return {"name": "Sátiro", "color": Color(0.65, 0.38, 0.2), "scale": 1.0}
+		return {"name": "Arpía Aelo", "color": Color(0.8, 0.2, 0.35), "scale": 1.9, "hp": 150, "atk": 14, "def": 5, "sdef": 4, "spd": 6, "xp": 100, "dr": 60, "crit": 6.0, "eva": 3.0}
+	if kind == "lobo":
+		return {"name": "Lobo", "color": Color(0.5, 0.5, 0.55), "scale": 1.0, "hp": 24, "atk": 9, "def": 2, "sdef": 1, "spd": 8, "xp": 15, "dr": 6, "crit": 8.0, "eva": 4.0}
+	return {"name": "Jabalí", "color": Color(0.38, 0.27, 0.2), "scale": 1.0, "hp": 30, "atk": 9, "def": 4, "sdef": 1, "spd": 4, "xp": 15, "dr": 6, "crit": 3.0, "eva": 1.0}
+
+
+static func make_enemy(kind: String):
+	var i: Dictionary = enemy_info(kind)
+	var f = Fighter.new()
+	f.is_enemy = true
+	f.kind = kind
+	f.fname = str(i["name"])
+	f.color = i["color"]
+	f.max_hp = int(i["hp"])
+	f.hp = f.max_hp
+	f.atk = int(i["atk"])
+	f.defense = int(i["def"])
+	f.sdef = int(i["sdef"])
+	f.spd = int(i["spd"])
+	f.crit = float(i["crit"])
+	f.eva = float(i["eva"])
+	f.xp_reward = int(i["xp"])
+	f.gold_reward = int(i["dr"])
+	return f
 
 
 static func reset() -> void:
 	party = []
 	defeated = {}
 	flags = {}
-	last_zone = "cap1"
+	inventory = []
+	dracmas = 0
+	last_zone = "beach"
 	last_pos = Vector3.ZERO
 	has_last = false
+
+
+static func heal_all() -> void:
+	for p in party:
+		p.hp = p.max_hp
+		p.mp = p.max_mp
+		p.defending = false
 
 
 const SAVE_PATH := "user://partida.cfg"
@@ -64,10 +205,12 @@ static func save_game(zone: String, pos: Vector3) -> void:
 	var cf := ConfigFile.new()
 	var arr: Array = []
 	for p in party:
-		arr.append({"lv": p.level, "xp": p.xp, "mhp": p.max_hp, "hp": p.hp, "mmp": p.max_mp, "mp": p.mp, "atk": p.atk, "def": p.defense, "mag": p.mag})
+		arr.append({"lv": p.level, "xp": p.xp, "hp": p.hp, "mp": p.mp, "pts": p.pts, "free": p.free_pts, "equip": p.equip})
 	cf.set_value("s", "party", arr)
 	cf.set_value("s", "defeated", defeated)
 	cf.set_value("s", "flags", flags)
+	cf.set_value("s", "inventory", inventory)
+	cf.set_value("s", "dracmas", dracmas)
 	cf.set_value("s", "zone", zone)
 	cf.set_value("s", "pos", pos)
 	cf.set_value("s", "last_zone", last_zone)
@@ -85,60 +228,34 @@ static func load_game() -> Dictionary:
 	flags = cf.get_value("s", "flags", {})
 	ensure_party()
 	if flags.has("nika"):
-		add_nika()
+		var n = _mk_hero("Nika")
+		party.append(n)
 	var arr: Array = cf.get_value("s", "party", [])
 	for i in mini(arr.size(), party.size()):
 		var d: Dictionary = arr[i]
 		var p = party[i]
 		p.level = int(d.get("lv", 1))
 		p.xp = int(d.get("xp", 0))
-		p.max_hp = int(d.get("mhp", p.max_hp))
+		p.free_pts = int(d.get("free", 0))
+		var sp: Dictionary = d.get("pts", {})
+		for k in STAT_KEYS:
+			p.pts[k] = int(sp.get(k, 0))
+		var se: Dictionary = d.get("equip", {})
+		for s in p.equip.keys():
+			var id: String = str(se.get(s, ""))
+			p.equip[s] = id if ITEMS.has(id) else ""
+		refresh(p)
 		p.hp = int(d.get("hp", p.max_hp))
-		p.max_mp = int(d.get("mmp", p.max_mp))
 		p.mp = int(d.get("mp", p.max_mp))
-		p.atk = int(d.get("atk", p.atk))
-		p.defense = int(d.get("def", p.defense))
-		p.mag = int(d.get("mag", p.mag))
+		p.hp = clampi(p.hp, 1, p.max_hp)
+		p.mp = clampi(p.mp, 0, p.max_mp)
 	defeated = cf.get_value("s", "defeated", {})
 	flags = cf.get_value("s", "flags", {})
-	last_zone = str(cf.get_value("s", "last_zone", "cap1"))
+	inventory = cf.get_value("s", "inventory", [])
+	dracmas = int(cf.get_value("s", "dracmas", 0))
+	last_zone = str(cf.get_value("s", "last_zone", "beach"))
+	if last_zone == "cap1":
+		last_zone = "beach"
 	last_pos = cf.get_value("s", "last_pos", Vector3.ZERO)
 	has_last = bool(cf.get_value("s", "has_last", false))
 	return {"zone": str(cf.get_value("s", "zone", "beach")), "pos": cf.get_value("s", "pos", Vector3.ZERO)}
-
-
-static func add_nika() -> void:
-	for p in party:
-		if p.fname == "Nika":
-			return
-	var n = _mk("Nika", Color(0.2, 0.7, 0.4), 36, 14, 9, 3, 6, "Lluvia de flechas", 6, "all", 0.8)
-	n.hp_gain = 6
-	n.mp_gain = 2
-	n.atk_gain = 2
-	n.def_gain = 1
-	n.mag_gain = 1
-	for i in range(1, party[0].level):
-		n.level_up()
-	party.append(n)
-
-
-static func make_enemy(kind: String):
-	var f = null
-	if kind == "aelo":
-		f = _mk("Arpía Aelo", Color(0.8, 0.2, 0.35), 80, 0, 10, 3, 0, "", 0, "single", 1.0)
-		f.xp_reward = 120
-	elif kind == "arpia":
-		f = _mk("Arpía", Color(0.55, 0.25, 0.65), 18, 0, 7, 1, 0, "", 0, "single", 1.0)
-		f.xp_reward = 22
-	else:
-		f = _mk("Sátiro", Color(0.65, 0.38, 0.2), 24, 0, 6, 2, 0, "", 0, "single", 1.0)
-		f.xp_reward = 20
-	f.is_enemy = true
-	return f
-
-
-static func heal_all() -> void:
-	for p in party:
-		p.hp = p.max_hp
-		p.mp = p.max_mp
-		p.defending = false
