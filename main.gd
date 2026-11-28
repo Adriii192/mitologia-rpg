@@ -735,7 +735,7 @@ func _talk(id: String) -> void:
 			lines = [["Mamá", "¡Hola, cariño! La cena casi está. Cuando huelas que está lista, pasa al comedor."], ["Aris", "Vale, mamá."]]
 	elif id == "curete":
 		lines = [
-			["Curete", "Tres fuegos antiguos: uno en el claro del oeste, otro en el del este... y otro muy, muy alto."],
+			["Curete", "Tres fuegos antiguos. Uno donde el sol se acuesta, otro donde despierta... y otro tan alto que solo llega quien trepa."],
 			["Curete", "Y habla bajito, que las arpías tienen buen oído."],
 		]
 		State.flags["curete"] = true
@@ -786,26 +786,33 @@ func _play_curete() -> void:
 		return
 	var cp: Vector3 = cur.position
 	_cine_start()
+	player.position = Vector3(1.6, Zones.ground_y(1.6, 40.2) + 1.1, 40.2)
+	player.velocity = Vector3.ZERO
+	companion.position = Vector3(0.1, Zones.ground_y(0.1, 41.9), 41.9)
+	_face(player_model, cp.x - 1.6, cp.z - 40.2)
+	_face(companion, cp.x - 0.1, cp.z - 41.9)
 	var gy0: float = Zones.ground_y(0, 42)
-	_cset(Vector3(-6.0, gy0 + 3.4, 49.0), Vector3(4.0, gy0 + 1.2, 34.0))
+	_cset(Vector3(-4.0, gy0 + 2.2, 47.0), Vector3(1.0, gy0 + 1.3, 40.0))
 	await _cd([["", "El bosque de Creta huele a resina, a tomillo y a tierra mojada. Entre los helechos, algo se mueve."]])
-	await _ccam(Vector3(10.5, cp.y + 1.8, 40.5), Vector3(cp.x, cp.y + 1.5, cp.z), 2.8)
+	await _ccam(Vector3(-1.4, gy0 + 1.7, 44.6), Vector3(3.4, gy0 + 1.3, 38.0), 2.4)
 	if not cine_skip:
-		await _cw(0.6)
-	_face(cur, player.global_position.x - cp.x, player.global_position.z - cp.z)
+		await _cw(0.5)
+	_face(cur, 1.6 - cp.x, 40.2 - cp.z)
 	await _cd([
 		["Curete", "¡Chist! Baja la voz, forastero."],
 		["Aris", "¿Por qué? ¿Quién nos va a oír?"],
 		["Curete", "Las arpías. Vigilan este bosque y no soportan ni el ruido ni las visitas."],
 		["Amaltea", "Mira qué amable es el vecindario."],
 		["Curete", "Si te ven, te persiguen. Corre o planta cara, tú sabrás. Pero no te dejes arrinconar."],
-		["Curete", "Al fondo, en el monte, hay una cueva sellada con una puerta de piedra. Solo se abre con tres fuegos antiguos: uno en el claro del oeste, otro en el del este... y otro muy, muy alto."],
-		["Aris", "¿Y qué hay dentro?"],
+		["Curete", "Al fondo, en el monte, hay una cueva sellada con una puerta de piedra. Solo se abre con tres fuegos antiguos."],
+		["Curete", "Uno donde el sol se acuesta. Otro donde despierta. Y otro tan alto que ni las arpías se molestan en vigilarlo."],
+		["Amaltea", "Eso último suena a mi terreno."],
+		["Aris", "¿Y qué hay dentro de la cueva?"],
 		["Curete", "Algo que nadie debe oír llorar."],
 	])
 	State.flags["curete"] = true
 	_cine_end()
-	_show_hint("Sigue el camino. Los senderos laterales llevan a los claros del bosque", 6.0)
+	_show_hint("No hay caminos: solo huellas entre los árboles. Explora el bosque", 6.0)
 	_autosave()
 
 

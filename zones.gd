@@ -678,7 +678,8 @@ static func brazier(root: Node3D, pos: Vector3, id: String) -> void:
 	var b := Node3D.new()
 	b.name = "Brazier_" + id
 	b.position = pos
-	cylinder(b, Vector3(0, 0.6, 0), 0.7, 1.2, Color(0.45, 0.43, 0.4))
+	cylinder(b, Vector3(0, 0.45, 0), 0.65, 0.9, Color(0.4, 0.43, 0.36))
+	cylinder(b, Vector3(0, 0.12, 0), 0.8, 0.24, Color(0.3, 0.45, 0.25))
 	var bowl := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.9
@@ -686,7 +687,7 @@ static func brazier(root: Node3D, pos: Vector3, id: String) -> void:
 	cm.height = 0.4
 	bowl.mesh = cm
 	bowl.material_override = mat(Color(0.3, 0.28, 0.27))
-	bowl.position = Vector3(0, 1.4, 0)
+	bowl.position = Vector3(0, 1.0, 0)
 	b.add_child(bowl)
 	var fire := Node3D.new()
 	fire.name = "Fire"
@@ -699,13 +700,13 @@ static func brazier(root: Node3D, pos: Vector3, id: String) -> void:
 	fm.height = 1.2
 	f1.mesh = fm
 	f1.material_override = mat(Color(1.0, 0.5, 0.12), 3.0)
-	f1.position = Vector3(0, 2.1, 0)
+	f1.position = Vector3(0, 1.7, 0)
 	fire.add_child(f1)
 	var li := OmniLight3D.new()
 	li.light_color = Color(1.0, 0.6, 0.25)
 	li.light_energy = 2.5
 	li.omni_range = 9.0
-	li.position = Vector3(0, 2.6, 0)
+	li.position = Vector3(0, 2.2, 0)
 	fire.add_child(li)
 	root.add_child(b)
 	if State.flags.has(id):
@@ -866,7 +867,7 @@ static func build_cap1(root: Node3D) -> Dictionary:
 	_step_rocks(root, Vector3(22, 0, -7), Vector3(28.5, 0, -12), 5.5)
 	chest(root, Vector3(31, 5.5, -14), "chest1")
 	# Sendero a la izquierda: lleva a la aldea
-	portal(root, Vector3(-43.5, Forest.gy(-43.5, 40), 40), "village", "Seguir el sendero", Color(0.9, 0.8, 0.4))
+	portal(root, Vector3(-44.0, Forest.gy(-44.0, -27), -27), "village", "Sendero a la aldea", Color(0.9, 0.8, 0.4))
 	# Curete
 	var cur: Node3D = Companion.person(Color(0.72, 0.55, 0.2), "Curete")
 	cur.name = "Curete"
@@ -875,7 +876,7 @@ static func build_cap1(root: Node3D) -> Dictionary:
 	root.add_child(cur)
 	interact(root, cur.position, "talk", "curete", "HABLAR", "")
 	# Bosque frondoso sobre el terreno
-	var keep: Array = [Vector3(-27, 0, -4), Vector3(34, 0, 25), Vector3(-31, 0, -19), Vector3(31, 0, -14), Vector3(5.5, 0, 36)]
+	var keep: Array = [Vector3(-27, 0, -4), Vector3(34, 0, 25), Vector3(-31, 0, -19), Vector3(31, 0, -14), Vector3(5.5, 0, 36), Vector3(1.6, 0, 40.2), Vector3(-1.4, 0, 44.6), Vector3(2.0, 0, 38.0)]
 	var zz: float = -46.0
 	while zz < 47.0:
 		var xx: float = -46.0
@@ -884,25 +885,32 @@ static func build_cap1(root: Node3D) -> Dictionary:
 			var pz: float = zz + rng.randf_range(-1.4, 1.4)
 			xx += 3.6
 			var dist: float = Forest.gd(px, pz)
-			if dist < 3.4 or rng.randf() > 0.68:
+			if dist < 1.6 or rng.randf() > 0.74:
 				continue
 			if pz < -30.0 and absf(px) < 26.0:
 				continue
 			var near_keep: bool = false
 			for k in keep:
 				var kv: Vector3 = k
-				if Vector2(px - kv.x, pz - kv.z).length() < 4.0:
+				if Vector2(px - kv.x, pz - kv.z).length() < 2.2:
 					near_keep = true
 			if near_keep or Forest.slope(px, pz) > 1.1:
 				continue
 			Nature.lush_tree(root, Vector3(px, Forest.gy(px, pz) - 0.15, pz), rng, dist < 14.0)
 		zz += 3.6
 	# Sotobosque: helechos, arbustos, hierba, flores y rocas
-	for i in 330:
+	for i in 620:
 		var fx: float = rng.randf_range(-46.0, 46.0)
 		var fz: float = rng.randf_range(-30.0, 48.0)
 		var fd: float = Forest.gd(fx, fz)
-		if fd < 2.6:
+		if fd < 0.8:
+			continue
+		var in_cine: bool = false
+		for t in 7:
+			var sp: Vector2 = Vector2(-1.4, 44.6).lerp(Vector2(5.5, 36.0), float(t) / 6.0)
+			if Vector2(fx, fz).distance_to(sp) < 2.4:
+				in_cine = true
+		if in_cine:
 			continue
 		var fy: float = Forest.gy(fx, fz)
 		var r: float = rng.randf()
@@ -914,17 +922,54 @@ static func build_cap1(root: Node3D) -> Dictionary:
 			Nature.tuft(Vector3(fx, fy, fz), rng, rng.randf_range(0.9, 1.7))
 		else:
 			Nature.flowers(Vector3(fx, fy, fz), rng)
-	for i in 120:
-		var tx: float = rng.randf_range(-40.0, 40.0)
-		var tz: float = rng.randf_range(-28.0, 46.0)
-		var side: float = -1.0 if rng.randf() < 0.5 else 1.0
-		var pp: Vector3 = Forest.main_pts[rng.randi() % Forest.main_pts.size()]
-		tx = pp.x + side * rng.randf_range(2.9, 4.4)
-		tz = pp.z + rng.randf_range(-1.0, 1.0)
-		if rng.randf() < 0.5:
-			Nature.tuft(Vector3(tx, Forest.gy(tx, tz), tz), rng, 1.0)
+	# Desgaste discreto del suelo: manchas de tierra pisada muy sueltas, sin camino
+	var all_routes: Array = [Forest.main_pts, Forest.br_pts[0], Forest.br_pts[1], Forest.br_pts[2]]
+	for arr in all_routes:
+		var ai: int = 0
+		for q in arr:
+			ai += 1
+			if ai % 3 != 0 or rng.randf() < 0.45:
+				continue
+			var qv: Vector3 = q
+			var wx: float = qv.x + rng.randf_range(-1.2, 1.2)
+			var wz: float = qv.z + rng.randf_range(-1.2, 1.2)
+			var wr: float = rng.randf_range(0.5, 1.1)
+			Nature.add("blob", Vector3(wx, Forest.gy(wx, wz) + 0.0, wz), Vector3(wr, 0.05, wr * rng.randf_range(0.6, 1.0)), Vector3(0, rng.randf() * 180.0, 0), Color(0.5, 0.42, 0.3).lerp(Color(0.38, 0.5, 0.26), rng.randf() * 0.5))
+	# Hojarasca, troncos caidos, setas y raices
+	for i in 160:
+		var lx: float = rng.randf_range(-46.0, 46.0)
+		var lz: float = rng.randf_range(-30.0, 48.0)
+		var ly: float = Forest.gy(lx, lz)
+		var lr: float = rng.randf()
+		if lr < 0.5:
+			Nature.add("blob", Vector3(lx, ly, lz), Vector3(rng.randf_range(0.5, 1.4), 0.04, rng.randf_range(0.4, 1.0)), Vector3(0, rng.randf() * 180.0, 0), Color(0.45, 0.33, 0.14).lerp(Color(0.6, 0.45, 0.15), rng.randf()))
+		elif lr < 0.7:
+			var lg: float = rng.randf_range(1.6, 3.2)
+			Nature.add("cyl", Vector3(lx, ly + 0.3, lz), Vector3(0.28, lg, 0.28), Vector3(90, rng.randf() * 180.0, 0), Color(0.7, 0.62, 0.52))
+			Nature.add("blob", Vector3(lx, ly + 0.4, lz), Vector3(0.5, 0.18, 0.45), Vector3(0, rng.randf() * 180.0, 0), Color(0.25, 0.5, 0.2))
 		else:
-			Nature.flowers(Vector3(tx, Forest.gy(tx, tz), tz), rng)
+			for m in 3:
+				var mx: float = lx + rng.randf_range(-0.3, 0.3)
+				var mz: float = lz + rng.randf_range(-0.3, 0.3)
+				Nature.add("cone", Vector3(mx, ly + 0.08, mz), Vector3(0.03, 0.16, 0.03), Vector3.ZERO, Color(0.9, 0.88, 0.8))
+				Nature.add("blob", Vector3(mx, ly + 0.17, mz), Vector3(0.11, 0.06, 0.11), Vector3.ZERO, Color(0.75, 0.3, 0.25) if rng.randf() < 0.5 else Color(0.6, 0.45, 0.3))
+	# Fuegos escondidos entre la maleza
+	for bp in [Vector3(-27, 0, -4), Vector3(34, 0, 25), Vector3(-31, 0, -19)]:
+		var gap: float = rng.randf() * TAU
+		for k in 9:
+			var an: float = float(k) * TAU / 9.0 + 0.2
+			if absf(angle_difference(an, gap)) < 0.7:
+				continue
+			var rr: float = rng.randf_range(1.5, 2.6)
+			var hx: float = bp.x + cos(an) * rr
+			var hz: float = bp.z + sin(an) * rr
+			var hy: float = Forest.gy(hx, hz)
+			if k % 3 == 0:
+				Nature.bush(Vector3(hx, hy, hz), rng, rng.randf_range(1.2, 1.8))
+			elif k % 3 == 1:
+				Nature.fern(Vector3(hx, hy, hz), rng, rng.randf_range(1.4, 2.0))
+			else:
+				Nature.rock(root, Vector3(hx, hy - 0.1, hz), Vector3(1.0, 0.9, 1.0), rng, false)
 	for i in 55:
 		var rx: float = rng.randf_range(-44.0, 44.0)
 		var rz: float = rng.randf_range(-28.0, 46.0)

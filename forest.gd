@@ -15,7 +15,7 @@ const MAIN := [
 	Vector3(-9, 1.2, -21), Vector3(-1, 0.3, -28), Vector3(0, 0.0, -33),
 ]
 const BR_W := [Vector3(-8, 3.4, -2), Vector3(-15, 3.2, 0), Vector3(-22, 2.9, -3), Vector3(-27, 2.8, -4)]
-const BR_V := [Vector3(0, 0.3, 32), Vector3(-9, 0.3, 31), Vector3(-18, 0.5, 34), Vector3(-27, 0.7, 38), Vector3(-36, 0.8, 40), Vector3(-44, 0.8, 40)]
+const BR_V := [Vector3(-1, 0.3, -27.5), Vector3(-10, 0.5, -29), Vector3(-20, 0.8, -28.5), Vector3(-30, 0.9, -27.5), Vector3(-40, 0.9, -27), Vector3(-45, 0.9, -27)]
 const BR_E := [Vector3(10, 1.0, 25), Vector3(20, 0.95, 28), Vector3(28, 1.0, 27), Vector3(34, 1.0, 25)]
 # centro (con altura), radio plano, ancho de transicion
 const CLEAR := [
@@ -193,10 +193,7 @@ static func terrain(root: Node3D) -> void:
 	cs.shape = ts
 	body.add_child(cs)
 	root.add_child(body)
-	# Camino de tierra (cinta sobre el terreno)
-	var all: Array = [main_pts, br_pts[0], br_pts[1], br_pts[2]]
-	for arr in all:
-		_ribbon(root, arr, 4.8)
+	# (sin cinta de camino: solo desgaste discreto, lo pone la zona)
 
 
 static func _ribbon(root: Node3D, pts: Array, w: float) -> void:
