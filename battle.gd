@@ -7,8 +7,8 @@ const STAGE_OFFSET := Vector3(500, 0, 0)
 const Character = preload("res://character.gd")
 const Monster = preload("res://monster.gd")
 const State = preload("res://state.gd")
-const CAM_POS := Vector3(0, 4.2, 10.5)
-const CAM_LOOK := Vector3(0, 0.3, -2.5)
+const CAM_POS := Vector3(3.4, 3.4, 9.6)
+const CAM_LOOK := Vector3(-0.4, 0.7, -2.0)
 
 class FloatText:
 	var text: String = ""
