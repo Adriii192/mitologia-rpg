@@ -717,6 +717,8 @@ func _do_action(node: Node3D) -> void:
 		_light_brazier(node)
 	elif action == "chest":
 		_open_chest(node)
+	elif action == "fountain":
+		_use_fountain()
 	elif action == "end":
 		_end_chapter()
 
@@ -756,10 +758,11 @@ func _talk(id: String) -> void:
 				["Anciano", "No entrego un sello a un desconocido, muchacho. Pero mi nieta Nika conoce el monte mejor que nadie. Si ella confía en ti..."],
 			]
 	elif id == "aldeana":
-		if State.flags.has("nika"):
-			lines = [["Aldeana", "Cuidad de Nika. Es tan cabezota como su abuelo."]]
+		if not State.flags.has("sudadera_joke"):
+			State.flags["sudadera_joke"] = true
+			lines = [["Aldeana", "Perdona la pregunta, forastero... ¿Por qué vas vestido con un saco con capucha?"], ["Aris", "...Es una sudadera."], ["Aldeana", "Ah. Y esos zapatos... parecen hechos de nube."], ["Aris", "Son deportivas."], ["Amaltea", "Con más pedigrí que cualquier cosa que lleváis por aquí."]]
 		else:
-			lines = [["Aldeana", "¿Eso es una sudadera? ¿Y esos zapatos? Parecen de nube."], ["Aris", "...Son deportivas."]]
+			lines = [["Aldeana", "El agua de la fuente del este sienta de maravilla. Dicen que cura hasta el mal humor."]]
 	elif id == "pastor":
 		lines = [["Pastor", "Mis cabras llevan desde anoche mirando hacia la cueva y sin comer. Y la tuya también mira, ¿te has fijado?"], ["Amaltea", "Yo miro lo que me da la gana."]]
 	elif id == "aldeano":
@@ -819,17 +822,23 @@ func _play_curete() -> void:
 func _play_village() -> void:
 	State.flags["village_seen"] = true
 	_cine_start()
-	_cset(Vector3(-16.0, 9.0, 46.0), Vector3(0, 1.5, 10.0))
-	await _ccam(Vector3(15.0, 6.0, 30.0), Vector3(0, 2.0, -6.0), 5.0)
+	_cset(Vector3(-20.0, 10.0, 64.0), Vector3(0, 1.5, 30.0))
+	await _ccam(Vector3(18.0, 6.5, 46.0), Vector3(0, 2.0, 10.0), 5.0)
 	await _cd([
 		["", "Melisia: casas blancas, puertas azules y olivos por todas partes. Huele a pan recién hecho."],
 		["Amaltea", "Pan. Hay pan. No me mires así: yo ya había decidido que este sitio me caía bien."],
-		["Aldeana", "¿Has visto qué ropa lleva el forastero? Parece un saco con capucha."],
-		["Aris", "...Es una sudadera."],
-		["Amaltea", "Con más pedigrí que cualquier otra de por aquí, por supuesto."],
+		["Aris", "Qué raro... Nadie ha levantado la vista. Es como si no nos hubieran visto llegar."],
+		["Amaltea", "O como si llevaran mucho tiempo sin esperar a nadie."],
+		["Aris", "Vamos a echar un vistazo. Con cuidado."],
 	])
 	_cine_end()
-	_show_hint("Habla con los aldeanos. El anciano del fondo parece saber cosas", 6.0)
+	_show_hint("Explora la aldea y habla con la gente", 6.0)
+	_autosave()
+
+
+func _use_fountain() -> void:
+	State.heal_all()
+	await _run_dialog([["", "El agua fresca de la fuente te devuelve las fuerzas. Vida y PM restaurados."]])
 	_autosave()
 
 
