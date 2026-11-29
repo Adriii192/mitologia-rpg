@@ -82,14 +82,9 @@ static func cylinder(root: Node3D, pos: Vector3, radius: float, height: float, c
 	root.add_child(body)
 
 
-static func tag(root: Node3D, pos: Vector3, text: String) -> void:
-	var l := Label3D.new()
-	l.text = text
-	l.font_size = 56
-	l.pixel_size = 0.01
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.position = pos
-	root.add_child(l)
+static func tag(_root: Node3D, _pos: Vector3, _text: String) -> void:
+	# Ya no se muestran nombres flotando sobre nada.
+	pass
 
 
 static func environment(root: Node3D, bg: Color, ambient: Color, ambient_energy: float, sun_energy: float, sun_color: Color) -> Environment:

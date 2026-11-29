@@ -63,6 +63,10 @@ var grace := 0.0
 var hint_timer := 0.0
 var ui: Control
 var info_label: Label
+var hud: Control
+var hud_force: bool = false
+var hero_portrait: Texture2D = null
+var hero_portrait_tried: bool = false
 var hint_label: Label
 var fade: ColorRect
 var char_menu = null
@@ -159,6 +163,9 @@ func _continue_game() -> void:
 	if z != "camp" and z != "house":
 		player.position = d["pos"] + Vector3(0, 0.3, 0)
 		_place_companion()
+	if State.flags.has("intro_done"):
+		State.flags["hud_lv"] = true
+		State.flags["hud_drac"] = true
 	grace = 3.0
 	_show_hint("Partida cargada", 2.5)
 
@@ -185,6 +192,62 @@ func _jump_pos() -> Vector2:
 
 func _act_pos() -> Vector2:
 	return Vector2(_view().x - 370, _view().y - 130)
+
+
+const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "village": "Aldea de Melisia", "camp": "Campamento"}
+
+
+func _draw_hud() -> void:
+	if State.party.size() == 0:
+		return
+	if in_battle or in_menu or in_charmenu or in_choice or traveling:
+		return
+	if cine_active and not hud_force:
+		return
+	var font: Font = ThemeDB.fallback_font
+	var hero = State.party[0]
+	var rows: Array = [hero.fname]
+	if State.flags.has("hud_lv"):
+		rows.append("Nivel %d" % hero.level)
+	if State.flags.has("hud_drac"):
+		rows.append("Dracmas: %d" % State.dracmas)
+	var pic: float = 96.0
+	var rh: float = 36.0
+	var h: float = maxf(pic + 20.0, 20.0 + float(rows.size()) * rh + 10.0)
+	var box := Rect2(16.0, 14.0, pic + 290.0, h)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.07, 0.16, 0.82)
+	sb.border_color = Color(0.85, 0.7, 0.3)
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(16)
+	hud.draw_style_box(sb, box)
+	var pr := Rect2(box.position.x + 10.0, box.position.y + 10.0, pic, pic)
+	if not hero_portrait_tried:
+		hero_portrait_tried = true
+		if ResourceLoader.exists("res://portraits/aris.png"):
+			hero_portrait = load("res://portraits/aris.png") as Texture2D
+	if hero_portrait != null:
+		hud.draw_texture_rect(hero_portrait, pr, false)
+	else:
+		var ps := StyleBoxFlat.new()
+		ps.bg_color = Color(0.2, 0.4, 0.9)
+		ps.set_corner_radius_all(12)
+		hud.draw_style_box(ps, pr)
+		hud.draw_string(font, Vector2(pr.position.x, pr.position.y + pic * 0.68), hero.fname.substr(0, 1), HORIZONTAL_ALIGNMENT_CENTER, pic, 64, Color(1, 1, 1))
+	var tx: float = pr.end.x + 16.0
+	var y: float = box.position.y + 14.0 + 28.0
+	for i in rows.size():
+		var fs: int = 34 if i == 0 else 26
+		var col := Color(1.0, 0.92, 0.6) if i == 0 else Color(1, 1, 1)
+		hud.draw_string(font, Vector2(tx, y), str(rows[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+		y += rh
+	if not in_dialog and not locked:
+		var title: String = str(ZONE_TITLES.get(current_zone, ""))
+		if title != "":
+			var tw: float = 30.0 + title.length() * 17.0
+			var zr := Rect2(_view().x - tw - 40.0, 40.0, tw, 62.0)
+			hud.draw_style_box(sb, zr)
+			hud.draw_string(font, Vector2(zr.position.x, zr.position.y + 42.0), title, HORIZONTAL_ALIGNMENT_CENTER, zr.size.x, 28, Color(1, 0.95, 0.8))
 
 
 func _menu_btn_rect() -> Rect2:
@@ -219,13 +282,6 @@ func _build_player() -> void:
 	shape.height = 1.8
 	cs.shape = shape
 	player.add_child(cs)
-	var name_tag := Label3D.new()
-	name_tag.text = State.HERO_NAME
-	name_tag.font_size = 48
-	name_tag.pixel_size = 0.01
-	name_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	name_tag.position = Vector3(0, 1.4, 0)
-	player.add_child(name_tag)
 	add_child(player)
 
 
@@ -247,9 +303,13 @@ func _build_ui() -> void:
 	ui.draw.connect(_draw_ui)
 	layer.add_child(ui)
 	info_label = Label.new()
-	info_label.position = Vector2(20, 12)
-	info_label.add_theme_font_size_override("font_size", 26)
+	info_label.visible = false
 	layer.add_child(info_label)
+	hud = Control.new()
+	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.draw.connect(_draw_hud)
+	layer.add_child(hud)
 	hint_label = Label.new()
 	hint_label.add_theme_font_size_override("font_size", 34)
 	hint_label.add_theme_color_override("font_color", Color(1, 0.95, 0.7))
@@ -409,14 +469,7 @@ func _spawn_enemies(defs: Array) -> void:
 			if wl != null:
 				wings.append(wl)
 				wings.append(wr)
-			var tag := Label3D.new()
-			tag.text = str(info["name"])
-			tag.font_size = 44
-			tag.pixel_size = 0.01
-			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 			var th: float = Monster.height(kind) * sc
-			tag.position = Vector3(ox, th, 0)
-			body.add_child(tag)
 			top = maxf(top, th)
 		var alert := Label3D.new()
 		alert.name = "Alert"
@@ -671,8 +724,17 @@ func _play_intro() -> void:
 		["Amaltea", "Mira, al menos algo útil: este cuerno dorado se me rompió un día que cuidaba a un niño muy fuerte y muy travieso. Desde entonces da abundancia a quien lo sostiene."],
 		["Amaltea", "Y, no sé por qué, también sé abrir un camino hasta un campamento seguro. Pero solo en sitios tranquilos: donde hay peligro, el cuerno se niega."],
 		["Aris", "Un campamento... Vale. Esto es una locura, pero me gusta."],
+		["Amaltea", "Antes de que te vayas, mira ahí arriba, a la izquierda: ese eres tú, Aris. Y ya que estamos, te cuento un par de cosas de este mundo."],
+	])
+	hud_force = true
+	State.flags["hud_lv"] = true
+	await _cd([["Amaltea", "Ese número es tu nivel. Cuanto más exploras y luchas, más sube, y más fuerte te haces."]])
+	State.flags["hud_drac"] = true
+	await _cd([
+		["Amaltea", "Y esos son los dracmas: la moneda que se usa en esta época. Por aquí todo el mundo los lleva encima."],
 		["Amaltea", "Pues date una vuelta por la playa. Yo me quedo cerca."],
 	])
+	hud_force = false
 	player.rotation.x = 0.0
 	player.position.y = 1.1
 	companion.position = Vector3(-2.0, 0, 4.6)
@@ -1649,10 +1711,7 @@ func _process(delta: float) -> void:
 		hint_timer -= delta
 		if hint_timer <= 0.0:
 			hint_label.visible = false
-	var hero = State.party[0]
-	info_label.visible = not in_battle and not cine_active
-	info_label.visible = info_label.visible and not in_charmenu and not in_choice
-	info_label.text = "%s Nv%d  PV %d/%d  |  Dracmas: %d" % [hero.fname, hero.level, hero.hp, hero.max_hp, State.dracmas]
+	hud.queue_redraw()
 	if in_battle or traveling:
 		return
 	_update_companion(delta)

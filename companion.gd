@@ -70,13 +70,6 @@ static func build() -> Node3D:
 		for lz in [-0.22, 0.34]:
 			_part(body, _cyl(0.05, 0.42), Vector3(lx, 0.21, lz), tan)
 	_part(body, _sphere(0.09), Vector3(0, 0.7, 0.6), cream)
-	var tag := Label3D.new()
-	tag.text = "Amaltea"
-	tag.font_size = 40
-	tag.pixel_size = 0.01
-	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	tag.position = Vector3(0, 2.0, 0)
-	root.add_child(tag)
 	return root
 
 
@@ -87,11 +80,4 @@ static func person(col: Color, label: String) -> Node3D:
 	model.rotation.y = PI
 	root.add_child(model)
 	root.set_meta("fwd_pz", true)
-	var tag := Label3D.new()
-	tag.text = label
-	tag.font_size = 40
-	tag.pixel_size = 0.01
-	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	tag.position = Vector3(0, 2.2, 0)
-	root.add_child(tag)
 	return root
