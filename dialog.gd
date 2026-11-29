@@ -115,10 +115,12 @@ func _portrait(sp: String) -> Texture2D:
 		return null
 	if _ptex.has(sp):
 		return _ptex[sp]
-	var path: String = "res://portraits/" + str(PORTRAIT_IDS[sp]) + ".png"
 	var tex: Texture2D = null
-	if ResourceLoader.exists(path):
-		tex = load(path) as Texture2D
+	for ext in [".png", ".jpg", ".jpeg"]:
+		var path: String = "res://portraits/" + str(PORTRAIT_IDS[sp]) + ext
+		if ResourceLoader.exists(path):
+			tex = load(path) as Texture2D
+			break
 	_ptex[sp] = tex
 	return tex
 

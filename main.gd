@@ -224,8 +224,10 @@ func _draw_hud() -> void:
 	var pr := Rect2(box.position.x + 10.0, box.position.y + 10.0, pic, pic)
 	if not hero_portrait_tried:
 		hero_portrait_tried = true
-		if ResourceLoader.exists("res://portraits/aris.png"):
-			hero_portrait = load("res://portraits/aris.png") as Texture2D
+		for ext in [".png", ".jpg", ".jpeg"]:
+			if ResourceLoader.exists("res://portraits/aris" + ext):
+				hero_portrait = load("res://portraits/aris" + ext) as Texture2D
+				break
 	if hero_portrait != null:
 		hud.draw_texture_rect(hero_portrait, pr, false)
 	else:
