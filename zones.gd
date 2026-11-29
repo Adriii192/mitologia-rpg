@@ -259,6 +259,73 @@ static func tree(root: Node3D, pos: Vector3) -> void:
 	root.add_child(c2)
 
 
+static func Zones_interact_tent(root: Node3D) -> void:
+	interact(root, Vector3(-8, 0, -2.0), "tent", "tent", "TIENDA", "")
+
+
+# Tienda del campamento. lv 0 = rota; 1-4 = cada vez mejor.
+static func camp_tent(root: Node3D, lv: int) -> void:
+	var old: Node = root.get_node_or_null("Tent")
+	if old != null:
+		root.remove_child(old)
+		old.queue_free()
+	var t := Node3D.new()
+	t.name = "Tent"
+	t.position = Vector3(-8, 0, -6)
+	root.add_child(t)
+	var sizes: Array = [Vector3(3.4, 2.2, 4.2), Vector3(4.0, 3.0, 5.0), Vector3(4.6, 3.4, 5.6), Vector3(5.2, 3.8, 6.2), Vector3(5.8, 4.2, 6.8)]
+	var cols: Array = [Color(0.45, 0.4, 0.33), Color(0.75, 0.6, 0.35), Color(0.8, 0.45, 0.35), Color(0.85, 0.3, 0.3), Color(0.9, 0.75, 0.3)]
+	var sz: Vector3 = sizes[lv]
+	var body := StaticBody3D.new()
+	body.position = Vector3(0, sz.y * 0.5, 0)
+	if lv == 0:
+		body.rotation_degrees = Vector3(0, 0, 9)
+	var pm := PrismMesh.new()
+	pm.size = sz
+	var tmi := MeshInstance3D.new()
+	tmi.mesh = pm
+	tmi.material_override = mat(cols[lv])
+	body.add_child(tmi)
+	var tcs := CollisionShape3D.new()
+	tcs.shape = pm.create_convex_shape()
+	body.add_child(tcs)
+	t.add_child(body)
+	var front: float = sz.z * 0.5
+	if lv == 0:
+		deco_box(t, Vector3(2.4, 0.15, 3.2), Vector3(0.12, 0.12, 3.0), Color(0.35, 0.24, 0.14), Vector3(0, 40, 4))
+		deco_box(t, Vector3(-1.8, 0.1, 2.8), Vector3(1.1, 0.05, 0.8), Color(0.5, 0.45, 0.38), Vector3(0, 20, 0))
+		tag(t, Vector3(0, sz.y + 1.4, 0), "Tienda rota")
+		return
+	deco_box(t, Vector3(0, sz.y * 0.36, front + 0.03), Vector3(sz.x * 0.32, sz.y * 0.7, 0.06), Color(0.12, 0.09, 0.07))
+	deco_box(t, Vector3(-sz.x * 0.2, sz.y * 0.36, front + 0.06), Vector3(sz.x * 0.14, sz.y * 0.72, 0.05), cols[lv].darkened(0.2), Vector3(0, 0, 4))
+	deco_box(t, Vector3(sz.x * 0.2, sz.y * 0.36, front + 0.06), Vector3(sz.x * 0.14, sz.y * 0.72, 0.05), cols[lv].darkened(0.2), Vector3(0, 0, -4))
+	for sx in [-1.0, 1.0]:
+		var s: float = sx
+		deco_box(t, Vector3(s * (sz.x * 0.5 + 0.5), 0.15, front + 0.4), Vector3(0.12, 0.3, 0.12), Color(0.4, 0.28, 0.16))
+	deco_box(t, Vector3(0.9, 0.5, front * 0.3), Vector3(0.7, 0.2, 0.3), Color(0.8, 0.7, 0.35), Vector3(0, 0, 0))
+	if lv >= 2:
+		deco_box(t, Vector3(0, sz.y + 0.9, 0), Vector3(0.1, 1.8, 0.1), Color(0.4, 0.28, 0.16))
+		deco_box(t, Vector3(0.45, sz.y + 1.5, 0), Vector3(0.9, 0.5, 0.05), Color(0.85, 0.2, 0.2))
+		deco_box(t, Vector3(0, 0.03, front + 1.1), Vector3(2.2, 0.05, 1.6), Color(0.7, 0.2, 0.2))
+	if lv >= 3:
+		for sx in [-1.0, 1.0]:
+			var s2: float = sx
+			deco_box(t, Vector3(s2 * (sz.x * 0.5 + 0.9), 0.9, front + 0.9), Vector3(0.1, 1.8, 0.1), Color(0.4, 0.28, 0.16))
+			deco_box(t, Vector3(s2 * (sz.x * 0.5 + 0.9), 1.9, front + 0.9), Vector3(0.3, 0.3, 0.3), Color(1.0, 0.8, 0.4), Vector3.ZERO, 3.0)
+			var l := OmniLight3D.new()
+			l.light_color = Color(1.0, 0.8, 0.5)
+			l.light_energy = 0.9
+			l.omni_range = 6.0
+			l.position = Vector3(s2 * (sz.x * 0.5 + 0.9), 2.0, front + 0.9)
+			t.add_child(l)
+	if lv >= 4:
+		deco_box(t, Vector3(0, 0.04, front + 1.1), Vector3(3.2, 0.07, 2.2), Color(0.9, 0.75, 0.25))
+		for sx in [-1.0, 1.0]:
+			var s3: float = sx
+			deco_box(t, Vector3(s3 * (sz.x * 0.5 + 0.2), sz.y * 0.5, 0), Vector3(0.08, sz.y * 0.9, sz.z * 0.9), Color(0.95, 0.85, 0.4), Vector3.ZERO, 0.6)
+	tag(t, Vector3(0, sz.y + 2.6, 0), "Tienda (nivel %d)" % lv)
+
+
 static func build_camp(root: Node3D) -> Dictionary:
 	environment(root, Color(0.04, 0.06, 0.14), Color(0.3, 0.35, 0.55), 0.5, 0.35, Color(0.6, 0.7, 1.0))
 	box(root, Vector3(0, -0.5, 0), Vector3(70, 1, 70), Color(0.2, 0.32, 0.18))
@@ -268,25 +335,16 @@ static func build_camp(root: Node3D) -> Dictionary:
 	log_seat(root, Vector3(3.6, 0.28, 1.5), -50.0)
 	log_seat(root, Vector3(0, 0.28, -3.8), 0.0)
 
-	# Tienda
-	var tent := StaticBody3D.new()
-	tent.position = Vector3(-8, 1.5, -6)
-	var pm := PrismMesh.new()
-	pm.size = Vector3(4, 3, 5)
-	var tmi := MeshInstance3D.new()
-	tmi.mesh = pm
-	tmi.material_override = mat(Color(0.75, 0.6, 0.35))
-	tent.add_child(tmi)
-	var tcs := CollisionShape3D.new()
-	tcs.shape = pm.create_convex_shape()
-	tent.add_child(tcs)
-	root.add_child(tent)
-	tag(root, Vector3(-8, 4.0, -6), "Tienda")
-
-	# Baul
-	box(root, Vector3(8, 0.45, -6), Vector3(1.6, 0.9, 1.0), Color(0.45, 0.28, 0.14))
-	box(root, Vector3(8, 0.95, -6), Vector3(1.7, 0.2, 1.1), Color(0.9, 0.7, 0.2))
-	tag(root, Vector3(8, 2.2, -6), "Baúl")
+	# Tienda (cambia segun su nivel) y el Curete si ya vive aqui
+	camp_tent(root, int(State.flags.get("tent_lv", 0)))
+	Zones_interact_tent(root)
+	if State.flags.has("curete_joined"):
+		var cur: Node3D = Companion.person(Color(0.62, 0.45, 0.22), "Curete")
+		cur.name = "CureteCamp"
+		cur.position = Vector3(-4.6, 0, -2.6)
+		cur.rotation.y = deg_to_rad(-40.0)
+		root.add_child(cur)
+		interact(root, cur.position, "talk", "curete_camp", "HABLAR", "")
 
 	for i in 18:
 		var a := TAU * i / 18.0

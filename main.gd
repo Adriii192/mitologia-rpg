@@ -685,6 +685,8 @@ func _play_intro() -> void:
 
 
 func _horn_available() -> bool:
+	if current_zone == "cap1" and State.flags.has("cap1_done"):
+		return true
 	return State.flags.has("intro_done") and (current_zone == "beach" or current_zone == "village" or current_zone == "camp")
 
 
@@ -719,6 +721,8 @@ func _do_action(node: Node3D) -> void:
 		_open_chest(node)
 	elif action == "fountain":
 		_use_fountain()
+	elif action == "tent":
+		_use_tent()
 	elif action == "end":
 		_end_chapter()
 
@@ -767,6 +771,12 @@ func _talk(id: String) -> void:
 		lines = [["Pastor", "Mis cabras llevan desde anoche mirando hacia la cueva y sin comer. Y la tuya también mira, ¿te has fijado?"], ["Amaltea", "Yo miro lo que me da la gana."]]
 	elif id == "aldeano":
 		lines = [["Aldeano", "Anoche volví a oír el llanto. Mi mujer dice que es el viento."], ["Aldeano", "El viento no hipa."]]
+	elif id == "curete_camp":
+		var tl: int = int(State.flags.get("tent_lv", 1))
+		if tl < 4:
+			lines = [["Curete", "La tienda aguanta, pero con dracmas puedo mejorarla: más lona, más mantas, mejor sueño. Habla con la tienda cuando quieras."], ["Amaltea", "Y que haya paja para mí."]]
+		else:
+			lines = [["Curete", "Esta tienda ya es un palacio. Si vienen más manos al campamento, habrá trabajo para todos."]]
 	elif id == "nino":
 		lines = [["Niño", "¡Qué cabra más bonita! Tiene cara de saber cosas."], ["Amaltea", "Este niño tiene muy buen ojo."]]
 	if lines.is_empty():
@@ -833,6 +843,103 @@ func _play_village() -> void:
 	])
 	_cine_end()
 	_show_hint("Explora la aldea y habla con la gente", 6.0)
+	_autosave()
+
+
+const TENT_HP := [0, 15, 35, 70, 9999]
+const TENT_MP := [0, 4, 10, 20, 9999]
+const TENT_COST := [0, 0, 40, 120, 300]
+
+
+func _use_tent() -> void:
+	var lv: int = int(State.flags.get("tent_lv", 0))
+	if lv == 0:
+		await _run_dialog([["", "La tienda está rota: faltan varas y la lona se cae a trozos. Alguien con buenas manos podría arreglarla."]])
+		return
+	while true:
+		lv = int(State.flags.get("tent_lv", 1))
+		var opts: Array = []
+		var rest_txt: String = "Descansar (+%d PV, +%d PM)" % [TENT_HP[lv], TENT_MP[lv]]
+		if lv >= 4:
+			rest_txt = "Descansar (vida y PM al máximo)"
+		opts.append(rest_txt)
+		if lv < 4:
+			opts.append("Mejorar tienda: %d dracmas" % TENT_COST[lv + 1])
+		opts.append("Salir")
+		var pick: int = await _choose("Tienda nivel %d  |  Dracmas: %d" % [lv, State.dracmas], opts)
+		if pick == 0:
+			for p in State.party:
+				p.hp = mini(p.max_hp, p.hp + TENT_HP[lv])
+				p.mp = mini(p.max_mp, p.mp + TENT_MP[lv])
+			var tw := create_tween()
+			tw.tween_property(fade, "color:a", 1.0, 0.5)
+			await tw.finished
+			await _wait(0.5)
+			var tw2 := create_tween()
+			tw2.tween_property(fade, "color:a", 0.0, 0.5)
+			await tw2.finished
+			ui.queue_redraw()
+			await _run_dialog([["", "Duermes un rato junto al fuego. Te sientes mejor."]])
+			_autosave()
+			return
+		elif pick == 1 and lv < 4:
+			var cost: int = TENT_COST[lv + 1]
+			if State.dracmas < cost:
+				await _run_dialog([["", "No tienes suficientes dracmas (%d). Los enemigos del bosque sueltan algunas." % cost]])
+			else:
+				State.dracmas -= cost
+				State.flags["tent_lv"] = lv + 1
+				Zones.camp_tent(zone, lv + 1)
+				ui.queue_redraw()
+				await _run_dialog([["Curete", "¡Hecho! Mira qué tienda más digna. Ahora se descansa mejor."]])
+				_autosave()
+		else:
+			return
+
+
+func _play_curete_camp() -> void:
+	State.flags["curete_joined"] = true
+	_cine_start()
+	player.position = Vector3(1.5, 1.1, 5.5)
+	player.velocity = Vector3.ZERO
+	companion.position = Vector3(-0.7, 0, 6.2)
+	_face(player_model, -1.5, -13.0)
+	_face(companion, 0.7, -13.0)
+	var cur: Node3D = Companion.person(Color(0.62, 0.45, 0.22), "Curete")
+	cur.name = "CureteCamp"
+	cur.position = Vector3(1.0, 0, -19.0)
+	zone.add_child(cur)
+	_cset(Vector3(0.5, 2.4, 11.0), Vector3(0.5, 1.4, -5.0))
+	await _cd([["", "Entre los árboles reluce algo metálico. Alguien se acerca al fuego, mirando atrás a cada paso."]])
+	await _cwalk(cur, Vector3(0.5, 0, -6.0), 4.0)
+	await _cd([
+		["Curete", "¡No ataquéis! Soy yo... el del bosque. El que os mandó bajar la voz."],
+		["Aris", "¡Curete! ¿Qué haces aquí? ¿Cómo has encontrado este sitio?"],
+		["Curete", "Seguí la luz del fuego. Vi caer a la gran arpía... y el bosque entero respiró. Hacía años que no lo oía respirar."],
+		["Curete", "Mis hermanos Curetes se fueron hace mucho. Yo me quedé golpeando el escudo, solo, por si acaso. Estoy tan cansado de tener miedo..."],
+		["Amaltea", "Pues aquí hay fuego, sitio de sobra y una cabra encantadora. Siéntate."],
+		["Curete", "¿Cómo habéis hecho aparecer un campamento de la nada? Esto no estaba ahí esta mañana."],
+		["Amaltea", "Un cuerno, algo de magia y mucha cara dura."],
+		["Curete", "...Soy buen carpintero y mejor herrero. Si me dejáis quedarme, esa tienda rota puede volver a ser una tienda."],
+		["Amaltea", "Curete, bienvenido al campamento. Aquí se trabaja, se come y se descansa. Y yo elijo el orden."],
+		["Curete", "Tomad mi casco, entonces. Ya no me hace falta esconderme."],
+	])
+	State.give_item("casco_bronce")
+	await _cd([["", "¡Has recibido: Casco de bronce! Equípalo desde el MENÚ."]])
+	await _cwalk(cur, Vector3(-6.2, 0, -2.2), 2.4)
+	_cset(Vector3(-2.0, 2.6, 4.0), Vector3(-8.0, 1.4, -5.0))
+	await _cd([["", "Curete trabaja un buen rato con martillo y cuerdas... y la tienda se levanta de nuevo."]])
+	State.flags["tent_lv"] = 1
+	Zones.camp_tent(zone, 1)
+	cur.position = Vector3(-4.6, 0, -2.6)
+	cur.rotation.y = deg_to_rad(-40.0)
+	Zones.interact(zone, cur.position, "talk", "curete_camp", "HABLAR", "")
+	await _cd([
+		["Curete", "Ya está. Podéis descansar en ella: duerme uno y se repone. Con dracmas puedo ampliarla para que se descanse mejor."],
+		["Aris", "Gracias, Curete."],
+	])
+	_cine_end()
+	_show_hint("Acércate a la tienda y toca TIENDA para descansar o mejorarla", 7.0)
 	_autosave()
 
 
@@ -1280,7 +1387,7 @@ func _end_chapter() -> void:
 	])
 	State.flags["cap1_done"] = true
 	_autosave()
-	_show_hint("Capítulo 1 completado. Toca CUERNO para ir al campamento", 7.0)
+	_show_hint("Capítulo 1 completado. Abre el MENÚ y usa el cuerno para ir al campamento", 7.0)
 
 
 # ---------- Combate ----------
@@ -1376,6 +1483,8 @@ func _travel(target: String, remember: bool = true) -> void:
 	_autosave()
 	if current_zone == "village" and not State.flags.has("village_seen"):
 		await _play_village()
+	if current_zone == "camp" and State.flags.has("cap1_done") and not State.flags.has("curete_joined"):
+		await _play_curete_camp()
 	if current_zone == "cap1" and not State.flags.has("cap1_enter"):
 		State.flags["cap1_enter"] = true
 		await _run_dialog([["", "El bosque de Creta huele a pino y a tierra húmeda. Todo está demasiado silencioso."], ["Amaltea", "Qué raro... normalmente aquí no se calla ni un grillo."]])
