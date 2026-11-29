@@ -134,6 +134,46 @@ static func _ell(parent: Node3D, pos: Vector3, r: float, sc: Vector3, c: Color, 
 	return mi
 
 
+# Cara pintada: malla curva pegada a la cabeza con una textura (prueba con Aris)
+static func _face_decal(body: Node3D, tex: Texture2D) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nx: int = 10
+	var ny: int = 8
+	var wd: float = 0.52
+	var ht: float = 0.52 * 290.0 / 380.0
+	var yc: float = 1.76
+	var pts: Array = []
+	for j in ny + 1:
+		for i in nx + 1:
+			var u: float = float(i) / float(nx)
+			var v: float = float(j) / float(ny)
+			var x: float = (u - 0.5) * wd
+			var y: float = yc + (0.5 - v) * ht
+			var yy: float = (y - 1.8) / 1.06
+			var zz: float = -sqrt(maxf(0.2745 * 0.2745 - x * x - yy * yy, 0.001)) - 0.002
+			pts.append([Vector3(x, y, zz), Vector2(u, v)])
+	for j in ny:
+		for i in nx:
+			var i0: int = j * (nx + 1) + i
+			var q: Array = [i0, i0 + 1, i0 + nx + 2, i0 + nx + 1]
+			for idx in [0, 2, 1, 0, 3, 2]:
+				var pp: Array = pts[q[idx]]
+				var pv: Vector3 = pp[0]
+				st.set_uv(pp[1])
+				st.set_normal(Vector3(pv.x, (pv.y - 1.8) / 1.06, pv.z).normalized())
+				st.add_vertex(pv)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = tex
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = 1.0
+	mi.material_override = m
+	mi.name = "FaceDecal"
+	body.add_child(mi)
+
+
 # opts: tunic, sash, cloak, belt, beard, patch, bare_arms, sandals, armor, plume, eye, quiver, bandolier,
 #       scarf, mustache, brow, bulk(float), tee(Color: sudadera abierta), necklace(bool), vest(Color),
 #       harness(Color), pteruges(Color), mouth("smile"/"flat"/"open"), brow_tilt(float), eye_scale(float), blush(bool)
@@ -297,9 +337,15 @@ static func build(shirt: Color, pants: Color, skin: Color, hair: Color, hair_sty
 	_sph(body, Vector3(0, 1.7, -0.06), 0.21, skin, Vector3(0.98, 0.78, 0.92))
 	_sph(body, Vector3(-0.27, 1.78, 0.0), 0.06, skin, Vector3(0.5, 1.0, 0.8))
 	_sph(body, Vector3(0.27, 1.78, 0.0), 0.06, skin, Vector3(0.5, 1.0, 0.8))
-	_ell(body, Vector3(0, 1.755, -0.272), 0.04, Vector3(0.9, 1.2, 1.3), skin.darkened(0.06))
+	var face_tex: Texture2D = null
+	if opts.has("face_tex") and ResourceLoader.exists(str(opts["face_tex"])):
+		face_tex = load(str(opts["face_tex"])) as Texture2D
+	if face_tex != null:
+		_face_decal(body, face_tex)
+	else:
+		_ell(body, Vector3(0, 1.755, -0.272), 0.04, Vector3(0.9, 1.2, 1.3), skin.darkened(0.06))
 	var es: float = float(opts.get("eye_scale", 1.0))
-	for ex in [-0.1, 0.1]:
+	for ex in ([] if face_tex != null else [-0.1, 0.1]):
 		_sph(body, Vector3(ex, 1.82, -0.235), 0.058 * es, Color(0.97, 0.97, 0.97), Vector3(1, 1.0, 0.5))
 		_sph(body, Vector3(ex, 1.82, -0.256), 0.04 * es, eye_col, Vector3(1, 1.0, 0.5))
 		_sph(body, Vector3(ex, 1.82, -0.264), 0.02 * es, Color(0.02, 0.02, 0.02), Vector3(1, 1, 0.5))
@@ -309,9 +355,10 @@ static func build(shirt: Color, pants: Color, skin: Color, hair: Color, hair_sty
 			_ell(body, Vector3(ex * 1.55, 1.735, -0.22), 0.05, Vector3(1, 0.6, 0.3), skin.lerp(Color(0.9, 0.35, 0.3), 0.18))
 	var brow: Color = opts.get("brow", hair.darkened(0.2))
 	var bt: float = float(opts.get("brow_tilt", 6.0))
-	_rbox(body, Vector3(-0.1, 1.915, -0.255), Vector3(0.125, 0.03, 0.03), 0.01, brow, Vector3(0, 0, bt))
-	_rbox(body, Vector3(0.1, 1.915, -0.255), Vector3(0.125, 0.03, 0.03), 0.01, brow, Vector3(0, 0, -bt))
-	var mouth: String = str(opts.get("mouth", "smile"))
+	if face_tex == null:
+		_rbox(body, Vector3(-0.1, 1.915, -0.255), Vector3(0.125, 0.03, 0.03), 0.01, brow, Vector3(0, 0, bt))
+		_rbox(body, Vector3(0.1, 1.915, -0.255), Vector3(0.125, 0.03, 0.03), 0.01, brow, Vector3(0, 0, -bt))
+	var mouth: String = "none" if face_tex != null else str(opts.get("mouth", "smile"))
 	var lip := Color(0.68, 0.32, 0.3)
 	if mouth == "smile":
 		_rbox(body, Vector3(0, 1.682, -0.262), Vector3(0.07, 0.02, 0.02), 0.008, lip)
@@ -427,7 +474,7 @@ static func animate(model: Node3D, t: float, speed: float) -> void:
 
 static func preset(label: String, col: Color) -> Node3D:
 	if label == "Aris":
-		return build(Color(0.25, 0.42, 0.72), Color(0.22, 0.28, 0.45), Color(0.94, 0.73, 0.56), Color(0.45, 0.28, 0.14), "messy", true, Color(0.95, 0.95, 0.97), {"eye": Color(0.38, 0.24, 0.12), "tee": Color(0.96, 0.92, 0.82), "necklace": true, "brow": Color(0.3, 0.18, 0.09)})
+		return build(Color(0.25, 0.42, 0.72), Color(0.22, 0.28, 0.45), Color(0.94, 0.73, 0.56), Color(0.45, 0.28, 0.14), "messy", true, Color(0.95, 0.95, 0.97), {"eye": Color(0.38, 0.24, 0.12), "tee": Color(0.96, 0.92, 0.82), "necklace": true, "brow": Color(0.3, 0.18, 0.09), "face_tex": "res://faces/aris_face.png"})
 	if label == "Nika":
 		return build(Color(0.42, 0.47, 0.24), Color(0.45, 0.3, 0.2), Color(0.82, 0.6, 0.43), Color(0.22, 0.14, 0.09), "bun", false, Color(0.3, 0.2, 0.12), {"tunic": Color(0.4, 0.45, 0.24), "belt": Color(0.4, 0.26, 0.14), "vest": Color(0.42, 0.27, 0.16), "harness": Color(0.4, 0.26, 0.15), "quiver": true, "bare_arms": true, "sandals": true, "eye": Color(0.3, 0.27, 0.22), "mouth": "flat", "brow_tilt": -10.0, "brow": Color(0.15, 0.09, 0.06)})
 	if label == "Curete" or label == "Cirbas":

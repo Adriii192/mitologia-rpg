@@ -144,6 +144,12 @@ func _draw_ui() -> void:
 		return
 	var s: float = _s()
 	var b: Rect2 = _box()
+	var has_pic: bool = _portrait(_speaker()) != null
+	var tx: float = b.position.x + 40.0 * s
+	if has_pic:
+		tx = b.position.x + 22.0 * s + (b.size.y - 40.0 * s) + 34.0 * s
+	label.position = Vector2(tx, b.position.y + 34.0 * s)
+	label.size = Vector2(b.end.x - tx - 40.0 * s, b.size.y - 60.0 * s)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.05, 0.07, 0.16, 0.94)
 	sb.border_color = Color(0.85, 0.7, 0.3)
@@ -162,17 +168,17 @@ func _draw_ui() -> void:
 		ui.draw_style_box(tb, tag)
 		var font: Font = ThemeDB.fallback_font
 		ui.draw_string(font, Vector2(tag.position.x, tag.position.y + tag.size.y * 0.5 + 14.0 * s), sp, HORIZONTAL_ALIGNMENT_CENTER, tag.size.x, int(38.0 * s), Color(1, 1, 1))
-		var pt: Texture2D = _portrait(sp)
-		if pt != null:
-			var ps: float = 270.0 * s
-			var pr := Rect2(b.position.x + 36.0 * s, b.position.y - 50.0 * s - ps, ps, ps)
-			var pb := StyleBoxFlat.new()
-			pb.bg_color = Color(0.05, 0.07, 0.16, 0.94)
-			pb.border_color = Color(0.85, 0.7, 0.3)
-			pb.set_border_width_all(4)
-			pb.set_corner_radius_all(14)
-			ui.draw_style_box(pb, pr.grow(6.0 * s))
-			ui.draw_texture_rect(pt, pr, false)
+	var pt: Texture2D = _portrait(sp)
+	if pt != null:
+		var ps: float = b.size.y - 40.0 * s
+		var pr := Rect2(b.position.x + 22.0 * s, b.position.y + 20.0 * s, ps, ps)
+		var pb := StyleBoxFlat.new()
+		pb.bg_color = Color(0.9, 0.85, 0.75)
+		pb.border_color = Color(0.85, 0.7, 0.3)
+		pb.set_border_width_all(3)
+		pb.set_corner_radius_all(12)
+		ui.draw_style_box(pb, pr.grow(3.0 * s))
+		ui.draw_texture_rect(pt, pr, false)
 	if shown >= float(_full_text().length()):
 		var bob: float = sin(Time.get_ticks_msec() / 160.0) * 6.0 * s
 		var c: Vector2 = Vector2(b.end.x - 60.0 * s, b.end.y - 40.0 * s + bob)

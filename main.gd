@@ -252,6 +252,10 @@ func _draw_hud() -> void:
 			hud.draw_string(font, Vector2(zr.position.x, zr.position.y + 42.0), title, HORIZONTAL_ALIGNMENT_CENTER, zr.size.x, 28, Color(1, 0.95, 0.8))
 
 
+func _menu_visible() -> bool:
+	return current_zone != "house" and State.flags.has("intro_done")
+
+
 func _menu_btn_rect() -> Rect2:
 	return Rect2(_view().x - 210.0, 130.0, 170.0, 64.0)
 
@@ -368,6 +372,8 @@ func _draw_ui() -> void:
 	ui.draw_circle(_jump_pos(), BTN_RADIUS, Color(1, 1, 1, ja))
 	_draw_button_text("SALTAR", _jump_pos())
 	var mr: Rect2 = _menu_btn_rect()
+	if not _menu_visible():
+		mr = Rect2(-500, -500, 1, 1)
 	var msb := StyleBoxFlat.new()
 	msb.bg_color = Color(0.1, 0.12, 0.3, 0.7)
 	msb.border_color = Color(0.9, 0.75, 0.35, 0.9)
@@ -375,7 +381,7 @@ func _draw_ui() -> void:
 	msb.set_corner_radius_all(14)
 	ui.draw_style_box(msb, mr)
 	ui.draw_string(ThemeDB.fallback_font, Vector2(mr.position.x, mr.position.y + mr.size.y * 0.5 + 10.0), "MENÚ", HORIZONTAL_ALIGNMENT_CENTER, mr.size.x, 30, Color(1, 1, 1))
-	if State.party[0].free_pts > 0:
+	if _menu_visible() and State.party[0].free_pts > 0:
 		ui.draw_circle(mr.position + Vector2(mr.size.x - 6.0, 8.0), 13.0, Color(1.0, 0.3, 0.25))
 	if near_portal != null:
 		var aa := 0.45
@@ -1596,7 +1602,7 @@ func _input(event: InputEvent) -> void:
 			if pos.distance_to(_jump_pos()) < BTN_RADIUS * 1.2 and jump_id == -1:
 				jump_id = event.index
 				jump_buffer = 0.15
-			elif _menu_btn_rect().has_point(pos):
+			elif _menu_visible() and _menu_btn_rect().has_point(pos):
 				_open_char_menu()
 			elif near_portal != null and pos.distance_to(_act_pos()) < BTN_RADIUS * 1.2 and act_id == -1:
 				act_id = event.index

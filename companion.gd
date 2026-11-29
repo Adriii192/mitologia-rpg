@@ -65,21 +65,26 @@ static func build() -> Node3D:
 	var gold := Color(1.0, 0.8, 0.25)
 	var pink := Color(0.95, 0.68, 0.66)
 	var brown := Color(0.42, 0.26, 0.14)
+	# Cuerpo suave y mullido (sin bultos): capsula + grupa y pecho redondeados
 	var cap := CapsuleMesh.new()
-	cap.radius = 0.3
-	cap.height = 1.0
-	cap.radial_segments = 14
-	_part(body, cap, Vector3(0, 0.58, 0.05), cream, Vector3(90, 0, 0))
-	# Vellon esponjoso: mechones sobre el cuerpo
-	var fluff: Array = [Vector3(0, 0.88, 0.1), Vector3(-0.2, 0.8, 0.25), Vector3(0.2, 0.8, 0.25), Vector3(-0.22, 0.7, -0.15), Vector3(0.22, 0.7, -0.15), Vector3(0, 0.9, 0.35), Vector3(-0.12, 0.84, -0.18), Vector3(0.12, 0.84, -0.18), Vector3(0, 0.3, -0.0), Vector3(-0.22, 0.45, 0.3), Vector3(0.22, 0.45, 0.3), Vector3(0, 0.78, -0.34)]
-	var fi: int = 0
-	for fp in fluff:
-		_el(body, fp as Vector3, 0.15, Vector3(1.0, 0.85, 1.0), fleece if fi % 2 == 0 else cream)
-		fi += 1
-	# Pecho y cuello
-	_el(body, Vector3(0, 0.78, -0.42), 0.22, Vector3(1.0, 1.1, 0.9), cream)
-	_el(body, Vector3(0, 0.62, -0.5), 0.17, Vector3(1.0, 1.0, 0.9), fleece)
-	_el(body, Vector3(0, 0.88, -0.48), 0.24, Vector3(0.95, 1.1, 1.0), cream)
+	cap.radius = 0.33
+	cap.height = 1.05
+	cap.radial_segments = 20
+	cap.rings = 8
+	_part(body, cap, Vector3(0, 0.6, 0.05), fleece, Vector3(90, 0, 0))
+	_el(body, Vector3(0, 0.6, 0.3), 0.34, Vector3(1.0, 0.98, 1.0), fleece)
+	_el(body, Vector3(0, 0.62, -0.3), 0.33, Vector3(1.0, 1.0, 1.0), fleece)
+	# Lomo con vellon ondulado, muy bajo para que no parezcan bolas
+	for k in 5:
+		var zz: float = 0.35 - 0.17 * float(k)
+		_el(body, Vector3(0, 0.88 - 0.01 * float(k % 2), zz), 0.17, Vector3(1.5, 0.28, 1.0), cream)
+	for sx3 in [-1.0, 1.0]:
+		for k in 3:
+			_el(body, Vector3(sx3 * 0.28, 0.66 - 0.02 * float(k), 0.3 - 0.22 * float(k)), 0.14, Vector3(0.35, 0.9, 1.0), cream)
+	# Pecho y cuello con flequillo de lana
+	_el(body, Vector3(0, 0.74, -0.44), 0.23, Vector3(0.95, 1.1, 0.9), cream)
+	_el(body, Vector3(0, 0.9, -0.48), 0.24, Vector3(0.95, 1.1, 1.0), cream)
+	_el(body, Vector3(0, 0.5, -0.5), 0.15, Vector3(0.7, 1.4, 0.5), cream)
 	# Cabeza
 	_part(body, _sphere(0.3), Vector3(0, 0.98, -0.52), cream)
 	_el(body, Vector3(0, 1.28, -0.5), 0.2, Vector3(1.0, 0.55, 0.9), fleece)
