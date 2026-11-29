@@ -8,7 +8,7 @@ static func _mat(c: Color, rough: float = 0.85, metal: float = 0.0) -> StandardM
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
 	m.roughness = rough
-	m.metallic = metal
+	m.metallic = minf(metal, 0.3)
 	return m
 
 
@@ -54,9 +54,89 @@ static func _cyl(parent: Node3D, pos: Vector3, rt: float, rb: float, h: float, c
 	return mi
 
 
-# opts: tunic(Color, falda hasta la rodilla), sash(Color), cloak(Color), belt(Color), beard(Color),
-#       patch(Color), bare_arms(bool), sandals(bool), bald(bool), armor(Color bronce), plume(Color),
-#       eye(Color), quiver(bool), bandolier(Color), scarf(Color), mustache(bool), brow(Color)
+static var _rb_cache: Dictionary = {}
+
+
+static func _samples(hh: float, r: float) -> Array:
+	return [-hh, -hh + r * 0.4, -hh + r, hh - r, hh - r * 0.4, hh]
+
+
+# Caja con bordes redondeados (malla propia, cacheada).
+static func _rbox_mesh(size: Vector3, r_in: float) -> ArrayMesh:
+	var r: float = minf(r_in, minf(size.x, minf(size.y, size.z)) * 0.48)
+	var key: String = "%s|%s" % [size, r]
+	if _rb_cache.has(key):
+		return _rb_cache[key]
+	var h: Vector3 = size * 0.5
+	var inner: Vector3 = h - Vector3(r, r, r)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for a in 3:
+		var u: int = (a + 1) % 3
+		var v: int = (a + 2) % 3
+		for sgn in [-1.0, 1.0]:
+			var su: Array = _samples(h[u], r)
+			var sv: Array = _samples(h[v], r)
+			for i in su.size() - 1:
+				for j in sv.size() - 1:
+					var qs: Array = []
+					var ns: Array = []
+					for d in [[0, 0], [1, 0], [1, 1], [0, 1]]:
+						var p := Vector3.ZERO
+						p[a] = float(sgn) * h[a]
+						p[u] = float(su[i + int(d[0])])
+						p[v] = float(sv[j + int(d[1])])
+						var cl := Vector3(clampf(p.x, -inner.x, inner.x), clampf(p.y, -inner.y, inner.y), clampf(p.z, -inner.z, inner.z))
+						var dd: Vector3 = p - cl
+						var n: Vector3 = dd.normalized()
+						qs.append(cl + n * r)
+						ns.append(n)
+					var fn: Vector3 = ((qs[1] as Vector3) - (qs[0] as Vector3)).cross((qs[2] as Vector3) - (qs[0] as Vector3))
+					var order: Array = [0, 1, 2, 0, 2, 3]
+					if fn.dot(ns[0] as Vector3) < 0.0:
+						order = [0, 2, 1, 0, 3, 2]
+					for idx in order:
+						st.set_normal(ns[idx])
+						st.add_vertex(qs[idx])
+	var mesh: ArrayMesh = st.commit()
+	_rb_cache[key] = mesh
+	return mesh
+
+
+static func _rbox(parent: Node3D, pos: Vector3, size: Vector3, r: float, c: Color, rot: Vector3 = Vector3.ZERO, rough: float = 0.85, metal: float = 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = _rbox_mesh(size, r)
+	mi.material_override = _mat(c, rough, metal)
+	mi.position = pos
+	mi.rotation_degrees = rot
+	parent.add_child(mi)
+	return mi
+
+
+static func _cap(parent: Node3D, pos: Vector3, r: float, h: float, c: Color, rot: Vector3 = Vector3.ZERO, rough: float = 0.85, metal: float = 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cm := CapsuleMesh.new()
+	cm.radius = r
+	cm.height = maxf(h, r * 2.0 + 0.01)
+	cm.radial_segments = 12
+	cm.rings = 4
+	mi.mesh = cm
+	mi.material_override = _mat(c, rough, metal)
+	mi.position = pos
+	mi.rotation_degrees = rot
+	parent.add_child(mi)
+	return mi
+
+
+static func _ell(parent: Node3D, pos: Vector3, r: float, sc: Vector3, c: Color, rot: Vector3 = Vector3.ZERO, rough: float = 0.85, metal: float = 0.0) -> MeshInstance3D:
+	var mi: MeshInstance3D = _sph(parent, pos, r, c, sc, rough, metal)
+	mi.rotation_degrees = rot
+	return mi
+
+
+# opts: tunic, sash, cloak, belt, beard, patch, bare_arms, sandals, armor, plume, eye, quiver, bandolier,
+#       scarf, mustache, brow, bulk(float), tee(Color: sudadera abierta), necklace(bool), vest(Color),
+#       harness(Color), pteruges(Color), mouth("smile"/"flat"/"open"), brow_tilt(float), eye_scale(float), blush(bool)
 static func build(shirt: Color, pants: Color, skin: Color, hair: Color, hair_style: String = "short", hood: bool = false, shoes: Color = Color(0.93, 0.93, 0.95), opts: Dictionary = {}) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Char"
@@ -66,146 +146,267 @@ static func build(shirt: Color, pants: Color, skin: Color, hair: Color, hair_sty
 	root.add_child(body)
 	var sandals: bool = bool(opts.get("sandals", false))
 	var eye_col: Color = opts.get("eye", Color(0.08, 0.06, 0.05))
+	var bulk: float = float(opts.get("bulk", 1.0))
+	var has_armor: bool = opts.has("armor")
 	# Piernas (pivote en la cadera)
 	for sx in [-1.0, 1.0]:
 		var leg := Node3D.new()
 		leg.name = "LegL" if sx < 0.0 else "LegR"
-		leg.position = Vector3(sx * 0.16, 0.84, 0)
+		leg.position = Vector3(sx * 0.16 * bulk, 0.84, 0)
 		body.add_child(leg)
-		_box(leg, Vector3(0, -0.4, 0), Vector3(0.23, 0.8, 0.26), pants)
+		_cap(leg, Vector3(0, -0.4, 0), 0.125, 0.8, pants)
+		_sph(leg, Vector3(0, -0.5, -0.02), 0.12, pants, Vector3(1, 0.7, 1.05))
 		if sandals:
-			_box(leg, Vector3(0, -0.8, -0.06), Vector3(0.25, 0.06, 0.42), shoes)
-			_box(leg, Vector3(0, -0.7, -0.14), Vector3(0.26, 0.03, 0.05), shoes.darkened(0.2))
-			_box(leg, Vector3(0, -0.6, -0.1), Vector3(0.26, 0.03, 0.05), shoes.darkened(0.2))
-			_box(leg, Vector3(0, -0.5, -0.1), Vector3(0.26, 0.03, 0.05), shoes.darkened(0.2))
+			_rbox(leg, Vector3(0, -0.8, -0.06), Vector3(0.24, 0.06, 0.42), 0.025, shoes)
+			for k in 3:
+				_rbox(leg, Vector3(0, -0.72 + 0.1 * float(k), -0.02), Vector3(0.265, 0.03, 0.05), 0.012, shoes.darkened(0.15))
+			_sph(leg, Vector3(0, -0.73, -0.2), 0.065, skin, Vector3(1, 0.6, 1.2))
 		else:
-			_box(leg, Vector3(0, -0.76, -0.07), Vector3(0.26, 0.16, 0.42), shoes)
-			_box(leg, Vector3(0, -0.855, -0.07), Vector3(0.275, 0.04, 0.45), Color(0.82, 0.82, 0.85) if shoes.v > 0.7 else shoes.darkened(0.4))
-			_box(leg, Vector3(0, -0.74, -0.265), Vector3(0.2, 0.08, 0.04), shoes.darkened(0.12))
+			_rbox(leg, Vector3(0, -0.74, -0.07), Vector3(0.27, 0.2, 0.44), 0.07, shoes)
+			_rbox(leg, Vector3(0, -0.845, -0.07), Vector3(0.285, 0.05, 0.47), 0.02, Color(0.82, 0.82, 0.85) if shoes.v > 0.7 else shoes.darkened(0.4))
+			_rbox(leg, Vector3(0, -0.7, -0.27), Vector3(0.2, 0.09, 0.04), 0.015, shoes.darkened(0.1))
 			if shoes.v > 0.7:
-				_box(leg, Vector3(0.135 * sx, -0.76, -0.07), Vector3(0.012, 0.05, 0.3), Color(0.2, 0.35, 0.8))
-		if opts.has("armor"):
-			_box(leg, Vector3(0, -0.6, -0.03), Vector3(0.27, 0.34, 0.3), opts["armor"], Vector3.ZERO, 0.4, 0.6)
-	# Torso y cinturon
-	_box(body, Vector3(0, 1.22, 0), Vector3(0.64, 0.76, 0.36), shirt)
-	_box(body, Vector3(0, 0.88, 0), Vector3(0.66, 0.08, 0.38), pants.darkened(0.35))
+				_box(leg, Vector3(0.138 * sx, -0.75, -0.07), Vector3(0.012, 0.05, 0.3), Color(0.2, 0.35, 0.8))
+				for k2 in 3:
+					_box(leg, Vector3(0, -0.66 + 0.0, -0.14 - 0.04 * float(k2)), Vector3(0.16, 0.012, 0.012), Color(0.75, 0.75, 0.8))
+		if has_armor:
+			_rbox(leg, Vector3(0, -0.6, -0.03), Vector3(0.27, 0.36, 0.3), 0.08, opts["armor"], Vector3.ZERO, 0.35, 0.65)
+			_rbox(leg, Vector3(0, -0.42, -0.14), Vector3(0.2, 0.05, 0.1), 0.02, (opts["armor"] as Color).lightened(0.15), Vector3.ZERO, 0.3, 0.7)
+	# Torso
+	_rbox(body, Vector3(0, 1.22, 0), Vector3(0.64 * bulk, 0.76, 0.36), 0.12, shirt)
+	_rbox(body, Vector3(0, 0.88, 0), Vector3(0.66 * bulk, 0.1, 0.38), 0.04, pants.darkened(0.35))
 	if opts.has("tunic"):
 		var tc: Color = opts["tunic"]
-		_box(body, Vector3(0, 0.62, 0), Vector3(0.7, 0.55, 0.42), tc)
-		_box(body, Vector3(0, 0.34, 0), Vector3(0.74, 0.06, 0.46), tc.darkened(0.25))
-		_box(body, Vector3(0, 0.55, -0.22), Vector3(0.12, 0.34, 0.02), tc.lightened(0.15))
+		_rbox(body, Vector3(0, 0.62, 0), Vector3(0.7 * bulk, 0.55, 0.42), 0.08, tc)
+		_rbox(body, Vector3(0, 0.34, 0), Vector3(0.74 * bulk, 0.07, 0.46), 0.03, tc.darkened(0.25))
+		_box(body, Vector3(0, 0.55, -0.22), Vector3(0.1, 0.34, 0.015), tc.lightened(0.15))
+		for k in 4:
+			_box(body, Vector3(-0.24 + 0.16 * float(k), 0.52, -0.215), Vector3(0.012, 0.4, 0.01), tc.darkened(0.12))
 	if opts.has("belt"):
-		_box(body, Vector3(0, 0.92, 0), Vector3(0.68, 0.07, 0.4), opts["belt"])
-		_box(body, Vector3(0, 0.92, -0.21), Vector3(0.1, 0.09, 0.03), Color(0.85, 0.7, 0.3), Vector3.ZERO, 0.4, 0.7)
+		_rbox(body, Vector3(0, 0.93, 0), Vector3(0.68 * bulk, 0.08, 0.4), 0.025, opts["belt"])
+		_rbox(body, Vector3(0, 0.93, -0.205), Vector3(0.1, 0.1, 0.03), 0.015, Color(0.85, 0.7, 0.3), Vector3.ZERO, 0.4, 0.7)
 	if opts.has("sash"):
 		_box(body, Vector3(0, 1.25, -0.185), Vector3(0.13, 0.95, 0.02), opts["sash"], Vector3(0, 0, 32))
-	if opts.has("bandolier"):
-		_box(body, Vector3(0, 1.25, -0.19), Vector3(0.1, 0.95, 0.02), opts["bandolier"], Vector3(0, 0, -32))
-		_box(body, Vector3(0.18, 1.0, -0.2), Vector3(0.1, 0.12, 0.05), opts["bandolier"].darkened(0.2))
+	if opts.has("vest"):
+		var vc: Color = opts["vest"]
+		_rbox(body, Vector3(0, 1.24, -0.012), Vector3(0.68, 0.6, 0.4), 0.1, vc, Vector3.ZERO, 0.7)
+		_box(body, Vector3(0, 1.43, -0.215), Vector3(0.3, 0.03, 0.01), vc.darkened(0.35))
+		for k in 3:
+			_box(body, Vector3(-0.18 + 0.18 * float(k), 1.02, -0.215), Vector3(0.012, 0.16, 0.01), vc.darkened(0.3))
+	if opts.has("bandolier") or opts.has("harness"):
+		var hc: Color = opts.get("harness", opts.get("bandolier", Color(0.45, 0.3, 0.18)))
+		_rbox(body, Vector3(0, 1.25, -0.2), Vector3(0.1, 0.95, 0.03), 0.012, hc, Vector3(0, 0, 32))
+		_rbox(body, Vector3(0, 1.25, -0.205), Vector3(0.1, 0.95, 0.03), 0.012, hc.darkened(0.12), Vector3(0, 0, -32))
+		_rbox(body, Vector3(0, 1.25, -0.23), Vector3(0.07, 0.07, 0.03), 0.015, Color(0.75, 0.62, 0.3), Vector3.ZERO, 0.35, 0.7)
+		_rbox(body, Vector3(0.17, 1.0, -0.21), Vector3(0.1, 0.12, 0.05), 0.02, hc.darkened(0.2))
 	if opts.has("patch"):
-		_box(body, Vector3(-0.16, 1.1, -0.185), Vector3(0.16, 0.14, 0.015), opts["patch"])
-		_box(body, Vector3(0.18, 1.4, -0.185), Vector3(0.12, 0.12, 0.015), (opts["patch"] as Color).darkened(0.2))
-	if opts.has("armor"):
+		_box(body, Vector3(-0.16, 1.1, -0.19), Vector3(0.16, 0.14, 0.012), opts["patch"])
+		_box(body, Vector3(0.18, 1.4, -0.19), Vector3(0.12, 0.12, 0.012), (opts["patch"] as Color).darkened(0.2))
+		_box(body, Vector3(-0.16, 1.1, -0.197), Vector3(0.17, 0.012, 0.005), Color(0.25, 0.2, 0.15))
+	if has_armor:
 		var ac: Color = opts["armor"]
-		_box(body, Vector3(0, 1.22, -0.01), Vector3(0.7, 0.72, 0.4), ac, Vector3.ZERO, 0.35, 0.65)
-		_box(body, Vector3(-0.15, 1.3, -0.215), Vector3(0.24, 0.2, 0.03), ac.lightened(0.15), Vector3.ZERO, 0.35, 0.65)
-		_box(body, Vector3(0.15, 1.3, -0.215), Vector3(0.24, 0.2, 0.03), ac.lightened(0.15), Vector3.ZERO, 0.35, 0.65)
-		_box(body, Vector3(0, 1.05, -0.215), Vector3(0.4, 0.04, 0.03), ac.darkened(0.3))
-		_box(body, Vector3(0, 0.98, -0.2), Vector3(0.66, 0.2, 0.42), Color(0.55, 0.2, 0.15))
+		_rbox(body, Vector3(0, 1.26, -0.01), Vector3(0.72 * bulk, 0.64, 0.42), 0.14, ac, Vector3.ZERO, 0.4, 0.65)
+		for px in [-0.15, 0.15]:
+			_ell(body, Vector3(px * bulk, 1.37, -0.19), 0.13, Vector3(1.0, 0.75, 0.45), ac.lightened(0.12), Vector3.ZERO, 0.35, 0.7)
+		_box(body, Vector3(0, 1.2, -0.215), Vector3(0.012, 0.4, 0.01), ac.darkened(0.35))
+		for k in 3:
+			_rbox(body, Vector3(0, 1.1 - 0.0, -0.205), Vector3(0.5 - 0.0, 0.012, 0.012), 0.004, ac.darkened(0.3))
+		var dents: Array = [Vector3(-0.2, 1.12, -0.2), Vector3(0.22, 1.28, -0.2), Vector3(-0.08, 1.2, -0.21), Vector3(0.12, 1.08, -0.2), Vector3(-0.25, 1.35, -0.18), Vector3(0.05, 1.42, -0.2)]
+		for dp in dents:
+			_ell(body, dp as Vector3, 0.035, Vector3(1, 1, 0.35), ac.darkened(0.28), Vector3.ZERO, 0.6, 0.4)
+		for bi in 3:
+			_rbox(body, Vector3(0, 0.98 - 0.075 * float(bi), 0), Vector3(0.7 * bulk - 0.02 * float(bi), 0.075, 0.42), 0.03, ac.darkened(0.05 * float(bi)), Vector3.ZERO, 0.4, 0.6)
+		# Tira de cuero en diagonal
+		_rbox(body, Vector3(0, 1.28, -0.235), Vector3(0.09, 0.95, 0.03), 0.012, Color(0.38, 0.24, 0.13), Vector3(0, 0, -28), 0.8)
+		_rbox(body, Vector3(0.1, 1.2, -0.25), Vector3(0.07, 0.07, 0.03), 0.015, Color(0.8, 0.65, 0.25), Vector3.ZERO, 0.3, 0.8)
+	if opts.has("pteruges"):
+		var pc: Color = opts["pteruges"]
+		for k in 11:
+			var ang: float = lerpf(-1.35, 1.35, float(k) / 10.0)
+			var pp := Vector3(sin(ang) * 0.36 * bulk, 0.66, -cos(ang) * 0.24)
+			var st1 := _rbox(body, pp, Vector3(0.11, 0.34, 0.035), 0.012, pc)
+			st1.rotation.y = ang
+			var st2 := _rbox(body, pp + Vector3(0, -0.14, 0) + Vector3(sin(ang), 0, -cos(ang)) * 0.012, Vector3(0.1, 0.04, 0.036), 0.01, Color(0.85, 0.68, 0.25), Vector3.ZERO, 0.4, 0.6)
+			st2.rotation.y = ang
+		for k in 7:
+			var ang2: float = lerpf(-1.4, 1.4, float(k) / 6.0)
+			var pb := Vector3(sin(ang2) * 0.36 * bulk, 0.66, cos(ang2) * 0.24)
+			var st3 := _rbox(body, pb, Vector3(0.11, 0.34, 0.035), 0.012, pc.darkened(0.1))
+			st3.rotation.y = -ang2
 	if hood:
-		# Capucha y detalles de sudadera
-		_box(body, Vector3(0, 1.0, -0.19), Vector3(0.44, 0.22, 0.04), shirt.darkened(0.18))
-		_box(body, Vector3(-0.065, 1.42, -0.19), Vector3(0.02, 0.22, 0.02), Color(0.95, 0.95, 0.95))
-		_box(body, Vector3(0.065, 1.42, -0.19), Vector3(0.02, 0.2, 0.02), Color(0.95, 0.95, 0.95))
-		_box(body, Vector3(0, 0.84, 0), Vector3(0.68, 0.07, 0.4), shirt.darkened(0.25))
-		_box(body, Vector3(0, 1.5, -0.12), Vector3(0.36, 0.06, 0.18), shirt.darkened(0.12))
-		_box(body, Vector3(0.0, 1.2, -0.185), Vector3(0.14, 0.14, 0.01), Color(0.95, 0.85, 0.35))
+		# Sudadera abierta o cerrada
+		if opts.has("tee"):
+			var tee: Color = opts["tee"]
+			_rbox(body, Vector3(0, 1.2, -0.17), Vector3(0.24, 0.72, 0.04), 0.015, tee, Vector3.ZERO, 0.9)
+			_ell(body, Vector3(0, 1.5, -0.14), 0.12, Vector3(1.0, 0.5, 0.7), skin.darkened(0.05))
+			for sxl in [-1.0, 1.0]:
+				_rbox(body, Vector3(sxl * 0.2, 1.2, -0.19), Vector3(0.2, 0.78, 0.04), 0.02, shirt, Vector3.ZERO, 0.9)
+				_rbox(body, Vector3(sxl * 0.115, 1.2, -0.215), Vector3(0.015, 0.76, 0.012), 0.005, Color(0.9, 0.9, 0.92))
+				_box(body, Vector3(sxl * 0.12, 1.62, -0.215), Vector3(0.012, 0.014, 0.01), Color(0.95, 0.95, 0.95))
+			# bolsillo canguro y rayo del pecho
+			_rbox(body, Vector3(0, 0.98, -0.215), Vector3(0.44, 0.2, 0.02), 0.01, shirt.darkened(0.14), Vector3.ZERO, 0.9)
+			for lk in 3:
+				var lx: float = 0.2 + 0.01 * float(lk % 2)
+				_box(body, Vector3(lx, 1.2 - 0.045 * float(lk), -0.222), Vector3(0.05, 0.04, 0.01), Color(0.98, 0.85, 0.3), Vector3(0, 0, 24.0 - 48.0 * float(lk % 2)))
+		else:
+			_rbox(body, Vector3(0, 1.0, -0.19), Vector3(0.44, 0.22, 0.04), 0.015, shirt.darkened(0.18))
+			_box(body, Vector3(0, 1.2, -0.185), Vector3(0.14, 0.14, 0.01), Color(0.95, 0.85, 0.35))
+		_box(body, Vector3(-0.065, 1.42, -0.2), Vector3(0.02, 0.22, 0.02), Color(0.95, 0.95, 0.95))
+		_box(body, Vector3(0.065, 1.42, -0.2), Vector3(0.02, 0.2, 0.02), Color(0.95, 0.95, 0.95))
+		_rbox(body, Vector3(0, 0.84, 0), Vector3(0.68, 0.08, 0.4), 0.03, shirt.darkened(0.25))
+	if bool(opts.get("necklace", false)):
+		for sxn in [-1.0, 1.0]:
+			_box(body, Vector3(sxn * 0.06, 1.5, -0.205), Vector3(0.012, 0.26, 0.012), Color(0.35, 0.22, 0.12), Vector3(0, 0, sxn * -22.0))
+		_ell(body, Vector3(0, 1.34, -0.225), 0.04, Vector3(0.9, 1.35, 0.7), Color(0.72, 0.5, 0.22), Vector3.ZERO, 0.3, 0.8)
+		_cyl(body, Vector3(0, 1.4, -0.225), 0.014, 0.02, 0.04, Color(0.72, 0.5, 0.22), Vector3.ZERO, 0.3, 0.8)
 	if opts.has("scarf"):
-		_box(body, Vector3(0, 1.55, 0), Vector3(0.42, 0.12, 0.34), opts["scarf"])
-		_box(body, Vector3(0.1, 1.3, -0.2), Vector3(0.12, 0.4, 0.03), opts["scarf"])
+		_rbox(body, Vector3(0, 1.55, 0), Vector3(0.44, 0.13, 0.36), 0.05, opts["scarf"])
+		_rbox(body, Vector3(0.1, 1.3, -0.2), Vector3(0.12, 0.4, 0.03), 0.015, opts["scarf"])
 	if opts.has("cloak"):
 		var cc: Color = opts["cloak"]
-		_box(body, Vector3(0, 1.05, 0.22), Vector3(0.76, 1.15, 0.06), cc, Vector3(4, 0, 0))
+		_rbox(body, Vector3(0, 1.05, 0.22), Vector3(0.76, 1.15, 0.07), 0.03, cc, Vector3(4, 0, 0))
+		_box(body, Vector3(0, 1.62, 0.2), Vector3(0.7, 0.06, 0.1), cc.darkened(0.2))
 		_sph(body, Vector3(-0.3, 1.55, -0.08), 0.06, Color(0.85, 0.7, 0.3), Vector3.ONE, 0.4, 0.7)
 	if bool(opts.get("quiver", false)):
-		_cyl(body, Vector3(0.14, 1.25, 0.26), 0.09, 0.09, 0.6, Color(0.4, 0.26, 0.14), Vector3(0, 0, 18))
-		for k in 3:
-			_cyl(body, Vector3(0.2 + 0.02 * k, 1.6, 0.26), 0.012, 0.012, 0.25, Color(0.75, 0.7, 0.55), Vector3(0, 0, 18))
-			_box(body, Vector3(0.21 + 0.02 * k, 1.73, 0.26), Vector3(0.05, 0.05, 0.015), Color(0.8, 0.2, 0.2), Vector3(0, 0, 18))
+		_cyl(body, Vector3(0.14, 1.25, 0.26), 0.1, 0.09, 0.62, Color(0.4, 0.26, 0.14), Vector3(0, 0, 18), 0.9)
+		_cyl(body, Vector3(0.23, 1.54, 0.26), 0.105, 0.105, 0.04, Color(0.3, 0.2, 0.1), Vector3(0, 0, 18), 0.9)
+		for k in 4:
+			_cyl(body, Vector3(0.2 + 0.025 * float(k), 1.62, 0.26 + 0.02 * float(k % 2)), 0.012, 0.012, 0.3, Color(0.75, 0.7, 0.55), Vector3(0, 0, 18 + 3.0 * float(k)))
+			_rbox(body, Vector3(0.235 + 0.03 * float(k), 1.78, 0.26 + 0.02 * float(k % 2)), Vector3(0.06, 0.12, 0.012), 0.004, Color(0.9, 0.88, 0.8), Vector3(0, 0, 18 + 3.0 * float(k)))
 	# Brazos (pivote en el hombro)
 	for sx2 in [-1.0, 1.0]:
 		var arm := Node3D.new()
 		arm.name = "ArmL" if sx2 < 0.0 else "ArmR"
-		arm.position = Vector3(sx2 * 0.42, 1.52, 0)
+		arm.position = Vector3(sx2 * 0.42 * bulk, 1.52, 0)
 		body.add_child(arm)
+		_sph(arm, Vector3(0, -0.02, 0), 0.13, shirt)
 		if bool(opts.get("bare_arms", false)):
-			_box(arm, Vector3(0, -0.14, 0), Vector3(0.2, 0.3, 0.24), shirt)
-			_box(arm, Vector3(0, -0.42, 0), Vector3(0.16, 0.34, 0.2), skin)
+			_cap(arm, Vector3(0, -0.15, 0), 0.115, 0.34, shirt)
+			_rbox(arm, Vector3(0, -0.31, 0), Vector3(0.23, 0.04, 0.23), 0.015, shirt.darkened(0.18))
+			_cap(arm, Vector3(0, -0.47, 0), 0.085, 0.4, skin)
 		else:
-			_box(arm, Vector3(0, -0.3, 0), Vector3(0.18, 0.62, 0.22), shirt)
-			_box(arm, Vector3(0, -0.6, 0), Vector3(0.2, 0.07, 0.24), shirt.darkened(0.2))
-		_sph(arm, Vector3(0, -0.68, 0), 0.1, skin)
-		if opts.has("armor"):
-			_sph(arm, Vector3(0, 0.02, 0), 0.17, opts["armor"], Vector3(1, 0.7, 1.1), 0.35, 0.65)
+			_cap(arm, Vector3(0, -0.3, 0), 0.105, 0.66, shirt)
+			_rbox(arm, Vector3(0, -0.57, 0), Vector3(0.22, 0.07, 0.22), 0.03, shirt.darkened(0.2))
+		_sph(arm, Vector3(0, -0.68, 0), 0.095, skin)
+		if has_armor:
+			_ell(arm, Vector3(0, 0.02, 0), 0.19, Vector3(1, 0.7, 1.1), opts["armor"], Vector3.ZERO, 0.35, 0.65)
+			_ell(arm, Vector3(0, -0.07, 0), 0.18, Vector3(1.0, 0.6, 1.05), (opts["armor"] as Color).darkened(0.08), Vector3.ZERO, 0.35, 0.65)
 	# Cuello y cabeza
-	_box(body, Vector3(0, 1.64, 0), Vector3(0.14, 0.12, 0.14), skin)
-	_sph(body, Vector3(0, 1.8, 0), 0.27, skin, Vector3(1, 1.05, 1))
+	_cyl(body, Vector3(0, 1.64, 0), 0.075, 0.085, 0.14, skin)
+	_sph(body, Vector3(0, 1.8, 0), 0.27, skin, Vector3(1, 1.06, 1))
+	_sph(body, Vector3(0, 1.7, -0.06), 0.21, skin, Vector3(0.98, 0.78, 0.92))
 	_sph(body, Vector3(-0.27, 1.78, 0.0), 0.06, skin, Vector3(0.5, 1.0, 0.8))
 	_sph(body, Vector3(0.27, 1.78, 0.0), 0.06, skin, Vector3(0.5, 1.0, 0.8))
-	_box(body, Vector3(0, 1.755, -0.27), Vector3(0.06, 0.08, 0.06), skin.darkened(0.08))
+	_ell(body, Vector3(0, 1.755, -0.272), 0.04, Vector3(0.9, 1.2, 1.3), skin.darkened(0.06))
+	var es: float = float(opts.get("eye_scale", 1.0))
 	for ex in [-0.1, 0.1]:
-		_sph(body, Vector3(ex, 1.82, -0.235), 0.058, Color(0.97, 0.97, 0.97), Vector3(1, 1.1, 0.5))
-		_sph(body, Vector3(ex, 1.82, -0.255), 0.036, eye_col, Vector3(1, 1.1, 0.5))
-		_sph(body, Vector3(ex + 0.012, 1.835, -0.262), 0.012, Color(1, 1, 1))
+		_sph(body, Vector3(ex, 1.82, -0.235), 0.058 * es, Color(0.97, 0.97, 0.97), Vector3(1, 1.0, 0.5))
+		_sph(body, Vector3(ex, 1.82, -0.256), 0.04 * es, eye_col, Vector3(1, 1.0, 0.5))
+		_sph(body, Vector3(ex, 1.82, -0.264), 0.02 * es, Color(0.02, 0.02, 0.02), Vector3(1, 1, 0.5))
+		_sph(body, Vector3(ex + 0.012, 1.835, -0.268), 0.011, Color(1, 1, 1))
+		_box(body, Vector3(ex, 1.872 + (es - 1.0) * 0.03, -0.25), Vector3(0.125 * es, 0.018, 0.03), skin.darkened(0.2))
+		if bool(opts.get("blush", true)):
+			_ell(body, Vector3(ex * 1.55, 1.735, -0.22), 0.05, Vector3(1, 0.6, 0.3), skin.lerp(Color(0.9, 0.35, 0.3), 0.18))
 	var brow: Color = opts.get("brow", hair.darkened(0.2))
-	_box(body, Vector3(-0.1, 1.9, -0.255), Vector3(0.12, 0.028, 0.03), brow, Vector3(0, 0, -6))
-	_box(body, Vector3(0.1, 1.9, -0.255), Vector3(0.12, 0.028, 0.03), brow, Vector3(0, 0, 6))
-	_box(body, Vector3(0, 1.69, -0.262), Vector3(0.1, 0.02, 0.02), Color(0.65, 0.3, 0.3))
+	var bt: float = float(opts.get("brow_tilt", 6.0))
+	_rbox(body, Vector3(-0.1, 1.915, -0.255), Vector3(0.125, 0.03, 0.03), 0.01, brow, Vector3(0, 0, bt))
+	_rbox(body, Vector3(0.1, 1.915, -0.255), Vector3(0.125, 0.03, 0.03), 0.01, brow, Vector3(0, 0, -bt))
+	var mouth: String = str(opts.get("mouth", "smile"))
+	var lip := Color(0.68, 0.32, 0.3)
+	if mouth == "smile":
+		_rbox(body, Vector3(0, 1.682, -0.262), Vector3(0.07, 0.02, 0.02), 0.008, lip)
+		_rbox(body, Vector3(-0.052, 1.692, -0.256), Vector3(0.05, 0.018, 0.02), 0.007, lip, Vector3(0, 0, -25))
+		_rbox(body, Vector3(0.052, 1.692, -0.256), Vector3(0.05, 0.018, 0.02), 0.007, lip, Vector3(0, 0, 25))
+	elif mouth == "flat":
+		_rbox(body, Vector3(0, 1.682, -0.262), Vector3(0.11, 0.018, 0.02), 0.007, lip)
+	elif mouth == "open":
+		_ell(body, Vector3(0, 1.675, -0.3), 0.04, Vector3(1.3, 1.0, 0.4), Color(0.25, 0.06, 0.06))
 	if bool(opts.get("mustache", false)):
-		_box(body, Vector3(0, 1.72, -0.272), Vector3(0.18, 0.03, 0.03), hair.lightened(0.05))
+		for sxm in [-1.0, 1.0]:
+			_ell(body, Vector3(sxm * 0.06, 1.725, -0.268), 0.05, Vector3(1.5, 0.5, 0.5), hair.lightened(0.05), Vector3(0, 0, sxm * -15.0))
 	if opts.has("beard"):
 		var bc: Color = opts["beard"]
-		_sph(body, Vector3(0, 1.6, -0.14), 0.18, bc, Vector3(1.0, 1.2, 0.8))
-		_box(body, Vector3(0, 1.45, -0.18), Vector3(0.16, 0.2, 0.08), bc)
+		_ell(body, Vector3(0, 1.64, -0.12), 0.21, Vector3(1.0, 1.0, 0.85), bc)
+		_ell(body, Vector3(0, 1.5, -0.15), 0.12, Vector3(1.0, 1.4, 0.9), bc)
+		for sxb in [-1.0, 1.0]:
+			_ell(body, Vector3(sxb * 0.2, 1.76, -0.08), 0.08, Vector3(0.6, 1.2, 1.0), bc)
+			_ell(body, Vector3(sxb * 0.07, 1.735, -0.275), 0.055, Vector3(1.6, 0.55, 0.5), bc.lightened(0.04), Vector3(0, 0, sxb * -18.0))
+		for k in 6:
+			_ell(body, Vector3(-0.13 + 0.052 * float(k), 1.5 + 0.02 * float(k % 2), -0.255), 0.035, Vector3(1, 1.7, 0.6), bc.lightened(0.05))
 	# Pelo
 	if hair_style != "bald":
-		_sph(body, Vector3(0, 1.9, 0.04), 0.29, hair, Vector3(1.0, 0.82, 1.0))
-		_box(body, Vector3(0, 2.0, -0.2), Vector3(0.52, 0.1, 0.14), hair)
+		_sph(body, Vector3(0, 1.9, 0.04), 0.29, hair, Vector3(1.0, 0.85, 1.04))
+		_rbox(body, Vector3(0, 2.0, -0.2), Vector3(0.52, 0.1, 0.14), 0.04, hair)
+	var hl: Color = hair.lightened(0.14)
 	if hair_style == "messy":
-		for k in 5:
-			var tuft := _box(body, Vector3(-0.2 + 0.1 * float(k), 2.12, -0.02 + 0.03 * float(k % 2)), Vector3(0.1, 0.17, 0.1), hair)
-			tuft.rotation_degrees = Vector3(0, 0, -22.0 + 11.0 * float(k))
-		for k2 in 4:
-			_box(body, Vector3(-0.17 + 0.115 * float(k2), 1.99, -0.27), Vector3(0.1, 0.09, 0.05), hair, Vector3(14, 0, -10.0 + 7.0 * float(k2)))
-		_box(body, Vector3(-0.26, 1.88, -0.12), Vector3(0.06, 0.2, 0.12), hair)
-		_box(body, Vector3(0.26, 1.88, -0.12), Vector3(0.06, 0.2, 0.12), hair)
+		# Flequillo ladeado y mechas suaves (como en el retrato)
+		for k in 6:
+			var fx: float = 0.2 - 0.075 * float(k)
+			_ell(body, Vector3(fx, 2.0 - 0.02 * float(k), -0.25 + 0.01 * float(k)), 0.07, Vector3(1.1, 0.8, 0.7), hl if k % 2 == 0 else hair, Vector3(0, 0, 25.0 - 3.0 * float(k)))
+		var tufts: Array = [Vector3(-0.2, 2.05, 0.0), Vector3(-0.08, 2.11, 0.0), Vector3(0.06, 2.12, 0.0), Vector3(0.18, 2.08, 0.02), Vector3(0.0, 2.07, -0.13), Vector3(-0.14, 2.04, -0.13), Vector3(0.15, 2.03, -0.12)]
+		var ti: int = 0
+		for tp in tufts:
+			var tv: Vector3 = tp
+			_ell(body, tv, 0.085, Vector3(0.9, 0.95, 0.9), hl if ti % 2 == 0 else hair, Vector3(0, 0, -tv.x * 100.0))
+			ti += 1
+		_ell(body, Vector3(0.3, 2.02, -0.03), 0.07, Vector3(0.6, 0.6, 0.9), hl)
+		_ell(body, Vector3(-0.31, 2.0, -0.03), 0.07, Vector3(0.6, 0.6, 0.9), hair)
+		for sxl2 in [-1.0, 1.0]:
+			_ell(body, Vector3(sxl2 * 0.265, 1.87, -0.1), 0.08, Vector3(0.55, 1.5, 0.9), hair)
+			_ell(body, Vector3(sxl2 * 0.2, 1.68, 0.2), 0.08, Vector3(0.9, 1.4, 0.8), hair)
+			_ell(body, Vector3(sxl2 * 0.06, 1.66, 0.26), 0.08, Vector3(0.9, 1.4, 0.8), hair.darkened(0.08))
 	elif hair_style == "long":
-		_box(body, Vector3(0, 1.55, 0.2), Vector3(0.56, 0.75, 0.14), hair)
-		_box(body, Vector3(-0.29, 1.75, 0.02), Vector3(0.08, 0.4, 0.3), hair)
-		_box(body, Vector3(0.29, 1.75, 0.02), Vector3(0.08, 0.4, 0.3), hair)
+		_rbox(body, Vector3(0, 1.55, 0.2), Vector3(0.56, 0.78, 0.14), 0.06, hair)
+		_rbox(body, Vector3(-0.29, 1.72, 0.0), Vector3(0.08, 0.5, 0.3), 0.03, hair)
+		_rbox(body, Vector3(0.29, 1.72, 0.0), Vector3(0.08, 0.5, 0.3), 0.03, hair)
+		for sxl3 in [-1.0, 1.0]:
+			_ell(body, Vector3(sxl3 * 0.12, 2.0, -0.26), 0.09, Vector3(1.4, 0.6, 0.6), hl, Vector3(0, 0, sxl3 * 30.0))
 	elif hair_style == "bun":
-		_sph(body, Vector3(0, 2.15, 0.1), 0.13, hair)
-		_sph(body, Vector3(0, 2.05, 0.2), 0.1, hair)
-		_box(body, Vector3(0, 1.75, 0.27), Vector3(0.14, 0.7, 0.1), hair, Vector3(0, 0, 0))   # trenza
+		_sph(body, Vector3(0, 2.17, 0.08), 0.14, hair)
+		_sph(body, Vector3(0, 2.1, 0.12), 0.12, hl)
+		_ell(body, Vector3(0, 2.05, 0.2), 0.11, Vector3(1.0, 0.9, 0.9), hair)
+		for k in 4:
+			_ell(body, Vector3(-0.04 + 0.03 * float(k), 2.15 + 0.01 * float(k), 0.1), 0.03, Vector3(0.5, 2.0, 0.5), hair.darkened(0.1), Vector3(0, 0, -30 + 20.0 * float(k)))
+		_ell(body, Vector3(-0.23, 1.8, -0.17), 0.025, Vector3(0.4, 3.0, 0.4), hair, Vector3(0, 0, 8))
+		_ell(body, Vector3(0.21, 1.78, -0.19), 0.022, Vector3(0.4, 3.0, 0.4), hair, Vector3(0, 0, -10))
+		_ell(body, Vector3(0.1, 2.0, -0.27), 0.02, Vector3(0.4, 3.5, 0.4), hair, Vector3(0, 0, -20))
+		_box(body, Vector3(0, 1.75, 0.27), Vector3(0.14, 0.7, 0.1), hair)
 		_box(body, Vector3(0, 1.36, 0.28), Vector3(0.09, 0.06, 0.09), Color(0.85, 0.3, 0.25))
+	elif hair_style == "short" and has_armor:
+		pass
 	elif hair_style == "short":
-		_box(body, Vector3(-0.27, 1.88, -0.05), Vector3(0.05, 0.16, 0.2), hair)
-		_box(body, Vector3(0.27, 1.88, -0.05), Vector3(0.05, 0.16, 0.2), hair)
+		_rbox(body, Vector3(-0.27, 1.88, -0.05), Vector3(0.05, 0.16, 0.2), 0.02, hair)
+		_rbox(body, Vector3(0.27, 1.88, -0.05), Vector3(0.05, 0.16, 0.2), 0.02, hair)
+		for k in 4:
+			_ell(body, Vector3(-0.15 + 0.1 * float(k), 2.02, -0.24), 0.06, Vector3(1.2, 0.6, 0.6), hl if k % 2 == 0 else hair, Vector3(0, 0, -10.0 + 7.0 * float(k)))
 	elif hair_style == "bald":
-		_box(body, Vector3(-0.27, 1.82, 0.1), Vector3(0.05, 0.14, 0.2), hair)
-		_box(body, Vector3(0.27, 1.82, 0.1), Vector3(0.05, 0.14, 0.2), hair)
-		_box(body, Vector3(0, 1.8, 0.27), Vector3(0.38, 0.14, 0.05), hair)
+		_rbox(body, Vector3(-0.27, 1.82, 0.1), Vector3(0.05, 0.14, 0.2), 0.02, hair)
+		_rbox(body, Vector3(0.27, 1.82, 0.1), Vector3(0.05, 0.14, 0.2), 0.02, hair)
+		_rbox(body, Vector3(0, 1.8, 0.27), Vector3(0.38, 0.14, 0.05), 0.02, hair)
 	if hood:
-		_sph(body, Vector3(0, 1.62, 0.2), 0.24, shirt, Vector3(1.2, 0.8, 0.8))
+		_ell(body, Vector3(0, 1.6, 0.18), 0.25, Vector3(1.25, 0.75, 0.85), shirt)
+		_ell(body, Vector3(0, 1.57, 0.14), 0.19, Vector3(1.2, 0.5, 0.9), shirt.darkened(0.1))
+		if opts.has("tee"):
+			# Cenefa griega en los bordes de la capucha
+			for sxk in [-1.0, 1.0]:
+				for k in 5:
+					_box(body, Vector3(sxk * (0.2 - 0.02 * float(k)), 1.56 + 0.0, -0.19 - 0.01 * float(k % 2)), Vector3(0.035, 0.025, 0.012), Color(0.92, 0.92, 0.95))
 	# Casco de bronce (Curete)
-	if opts.has("armor"):
+	if has_armor:
 		var hc: Color = opts["armor"]
-		_sph(body, Vector3(0, 1.93, 0.0), 0.3, hc, Vector3(1.0, 0.85, 1.05), 0.3, 0.7)
-		_box(body, Vector3(0, 1.84, -0.3), Vector3(0.05, 0.2, 0.03), hc, Vector3.ZERO, 0.3, 0.7)
-		_box(body, Vector3(-0.285, 1.78, -0.04), Vector3(0.05, 0.28, 0.2), hc, Vector3.ZERO, 0.3, 0.7)
-		_box(body, Vector3(0.285, 1.78, -0.04), Vector3(0.05, 0.28, 0.2), hc, Vector3.ZERO, 0.3, 0.7)
+		_sph(body, Vector3(0, 1.94, 0.0), 0.3, hc, Vector3(1.0, 0.86, 1.08), 0.3, 0.7)
+		_rbox(body, Vector3(0, 1.975, -0.04), Vector3(0.62, 0.07, 0.6), 0.03, hc.lightened(0.1), Vector3.ZERO, 0.3, 0.75)
+		_rbox(body, Vector3(0, 1.77, -0.31), Vector3(0.05, 0.24, 0.03), 0.012, hc, Vector3.ZERO, 0.3, 0.7)
+		for sxh in [-1.0, 1.0]:
+			_rbox(body, Vector3(sxh * 0.29, 1.74, -0.06), Vector3(0.05, 0.3, 0.24), 0.02, hc, Vector3.ZERO, 0.3, 0.7)
+			_ell(body, Vector3(sxh * 0.27, 1.62, 0.03), 0.085, Vector3(0.7, 1.9, 1.0), Color(0.08, 0.06, 0.05))
+		_rbox(body, Vector3(0, 2.2, 0.0), Vector3(0.08, 0.09, 0.4), 0.03, hc.darkened(0.1), Vector3.ZERO, 0.3, 0.75)
 		var pl: Color = opts.get("plume", Color(0.7, 0.15, 0.12))
-		_box(body, Vector3(0, 2.2, 0.0), Vector3(0.07, 0.2, 0.46), pl)
+		for k in 11:
+			var tt: float = float(k) / 10.0
+			var cz: float = lerpf(-0.34, 0.4, tt)
+			var cy: float = 2.26 + 0.17 * sin(tt * PI)
+			_rbox(body, Vector3(0, cy, cz), Vector3(0.07, 0.2 + 0.1 * sin(tt * PI), 0.085), 0.025, pl if k % 2 == 0 else pl.darkened(0.12), Vector3((tt - 0.5) * 55.0, 0, 0), 0.95)
 	return root
 
 
@@ -226,11 +427,11 @@ static func animate(model: Node3D, t: float, speed: float) -> void:
 
 static func preset(label: String, col: Color) -> Node3D:
 	if label == "Aris":
-		return build(Color(0.15, 0.3, 0.72), Color(0.2, 0.28, 0.5), Color(0.95, 0.76, 0.6), Color(0.33, 0.2, 0.1), "messy", true, Color(0.95, 0.95, 0.97), {"eye": Color(0.25, 0.15, 0.08)})
+		return build(Color(0.25, 0.42, 0.72), Color(0.22, 0.28, 0.45), Color(0.94, 0.73, 0.56), Color(0.45, 0.28, 0.14), "messy", true, Color(0.95, 0.95, 0.97), {"eye": Color(0.38, 0.24, 0.12), "tee": Color(0.96, 0.92, 0.82), "necklace": true, "brow": Color(0.3, 0.18, 0.09)})
 	if label == "Nika":
-		return build(Color(0.2, 0.55, 0.33), Color(0.45, 0.3, 0.2), Color(0.9, 0.7, 0.55), Color(0.2, 0.11, 0.06), "bun", false, Color(0.3, 0.2, 0.12), {"tunic": Color(0.2, 0.55, 0.33), "belt": Color(0.4, 0.26, 0.14), "bandolier": Color(0.45, 0.3, 0.18), "quiver": true, "bare_arms": true, "sandals": true, "eye": Color(0.1, 0.3, 0.2)})
-	if label == "Curete":
-		return build(Color(0.62, 0.45, 0.22), Color(0.82, 0.62, 0.48), Color(0.85, 0.65, 0.5), Color(0.12, 0.08, 0.06), "short", false, Color(0.35, 0.24, 0.14), {"armor": Color(0.72, 0.5, 0.22), "sandals": true, "beard": Color(0.14, 0.1, 0.08), "bare_arms": true})
+		return build(Color(0.42, 0.47, 0.24), Color(0.45, 0.3, 0.2), Color(0.82, 0.6, 0.43), Color(0.22, 0.14, 0.09), "bun", false, Color(0.3, 0.2, 0.12), {"tunic": Color(0.4, 0.45, 0.24), "belt": Color(0.4, 0.26, 0.14), "vest": Color(0.42, 0.27, 0.16), "harness": Color(0.4, 0.26, 0.15), "quiver": true, "bare_arms": true, "sandals": true, "eye": Color(0.3, 0.27, 0.22), "mouth": "flat", "brow_tilt": -10.0, "brow": Color(0.15, 0.09, 0.06)})
+	if label == "Curete" or label == "Cirbas":
+		return build(Color(0.5, 0.45, 0.38), Color(0.78, 0.56, 0.4), Color(0.78, 0.56, 0.4), Color(0.1, 0.07, 0.05), "short", false, Color(0.35, 0.24, 0.14), {"armor": Color(0.72, 0.5, 0.22), "sandals": true, "beard": Color(0.1, 0.07, 0.05), "bare_arms": true, "bulk": 1.1, "pteruges": Color(0.6, 0.15, 0.12), "eye_scale": 1.2, "mouth": "open", "brow_tilt": -8.0, "eye": Color(0.3, 0.18, 0.1), "plume": Color(0.72, 0.12, 0.1)})
 	if label == "Anciano":
 		return build(Color(0.78, 0.72, 0.6), Color(0.85, 0.7, 0.55), Color(0.85, 0.68, 0.55), Color(0.88, 0.88, 0.88), "bald", false, Color(0.35, 0.25, 0.16), {"tunic": Color(0.72, 0.66, 0.52), "cloak": Color(0.4, 0.28, 0.2), "beard": Color(0.9, 0.9, 0.9), "belt": Color(0.45, 0.35, 0.22), "sandals": true, "patch": Color(0.5, 0.4, 0.3), "brow": Color(0.85, 0.85, 0.85)})
 	if label == "Aldeana":

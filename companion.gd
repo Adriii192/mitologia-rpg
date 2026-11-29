@@ -42,34 +42,108 @@ static func _cone(r: float, h: float) -> CylinderMesh:
 	return cm
 
 
+static func _el(parent: Node3D, pos: Vector3, r: float, sc: Vector3, color: Color, rot: Vector3 = Vector3.ZERO, emission: float = 0.0) -> MeshInstance3D:
+	var sm := SphereMesh.new()
+	sm.radius = r
+	sm.height = r * 2.0
+	sm.radial_segments = 14
+	sm.rings = 7
+	var mi: MeshInstance3D = _part(parent, sm, pos, color, rot, emission)
+	mi.scale = sc
+	return mi
+
+
 # Amaltea: cabrita juvenil. Mira hacia -Z.
 static func build() -> Node3D:
 	var root := Node3D.new()
 	var body := Node3D.new()
 	body.name = "Body"
 	root.add_child(body)
-	var cream := Color(0.98, 0.95, 0.88)
-	var tan := Color(0.86, 0.76, 0.6)
+	var cream := Color(0.99, 0.96, 0.9)
+	var fleece := Color(0.97, 0.93, 0.85)
+	var tan := Color(0.86, 0.74, 0.58)
 	var gold := Color(1.0, 0.8, 0.25)
+	var pink := Color(0.95, 0.68, 0.66)
+	var brown := Color(0.42, 0.26, 0.14)
 	var cap := CapsuleMesh.new()
 	cap.radius = 0.3
 	cap.height = 1.0
+	cap.radial_segments = 14
 	_part(body, cap, Vector3(0, 0.58, 0.05), cream, Vector3(90, 0, 0))
-	_part(body, _sphere(0.3), Vector3(0, 0.95, -0.5), cream)
-	_part(body, _sphere(0.12), Vector3(0, 0.84, -0.76), Color(0.96, 0.78, 0.72))
-	_part(body, _sphere(0.05), Vector3(-0.13, 1.0, -0.72), Color(0.05, 0.05, 0.05))
-	_part(body, _sphere(0.05), Vector3(0.13, 1.0, -0.72), Color(0.05, 0.05, 0.05))
-	var ear_mesh := BoxMesh.new()
-	ear_mesh.size = Vector3(0.3, 0.05, 0.16)
-	_part(body, ear_mesh, Vector3(-0.32, 0.98, -0.48), tan, Vector3(0, 0, 35))
-	_part(body, ear_mesh, Vector3(0.32, 0.98, -0.48), tan, Vector3(0, 0, -35))
-	_part(body, _cone(0.06, 0.34), Vector3(-0.12, 1.3, -0.5), gold, Vector3(0, 0, 18), 0.6)
-	_part(body, _cone(0.06, 0.26), Vector3(0.12, 1.26, -0.5), gold, Vector3(0, 0, -18), 0.6)
-	_part(body, _sphere(0.045), Vector3(-0.2, 1.46, -0.5), Color(1.0, 0.9, 0.5), Vector3.ZERO, 3.0)
+	# Vellon esponjoso: mechones sobre el cuerpo
+	var fluff: Array = [Vector3(0, 0.88, 0.1), Vector3(-0.2, 0.8, 0.25), Vector3(0.2, 0.8, 0.25), Vector3(-0.22, 0.7, -0.15), Vector3(0.22, 0.7, -0.15), Vector3(0, 0.9, 0.35), Vector3(-0.12, 0.84, -0.18), Vector3(0.12, 0.84, -0.18), Vector3(0, 0.3, -0.0), Vector3(-0.22, 0.45, 0.3), Vector3(0.22, 0.45, 0.3), Vector3(0, 0.78, -0.34)]
+	var fi: int = 0
+	for fp in fluff:
+		_el(body, fp as Vector3, 0.15, Vector3(1.0, 0.85, 1.0), fleece if fi % 2 == 0 else cream)
+		fi += 1
+	# Pecho y cuello
+	_el(body, Vector3(0, 0.78, -0.42), 0.22, Vector3(1.0, 1.1, 0.9), cream)
+	_el(body, Vector3(0, 0.62, -0.5), 0.17, Vector3(1.0, 1.0, 0.9), fleece)
+	_el(body, Vector3(0, 0.88, -0.48), 0.24, Vector3(0.95, 1.1, 1.0), cream)
+	# Cabeza
+	_part(body, _sphere(0.3), Vector3(0, 0.98, -0.52), cream)
+	_el(body, Vector3(0, 1.28, -0.5), 0.2, Vector3(1.0, 0.55, 0.9), fleece)
+	_el(body, Vector3(-0.06, 1.34, -0.46), 0.1, Vector3(1.0, 0.8, 1.0), cream, Vector3(0, 0, 20))
+	_el(body, Vector3(0.1, 1.33, -0.52), 0.09, Vector3(1.0, 0.8, 1.0), fleece, Vector3(0, 0, -20))
+	# Hocico
+	_el(body, Vector3(0, 0.88, -0.74), 0.12, Vector3(0.95, 0.8, 1.0), cream)
+	_el(body, Vector3(0, 0.9, -0.84), 0.04, Vector3(1.3, 0.8, 0.6), pink)
+	_el(body, Vector3(-0.02, 0.9, -0.865), 0.01, Vector3(1, 1.4, 0.5), Color(0.5, 0.25, 0.25))
+	_el(body, Vector3(0.02, 0.9, -0.865), 0.01, Vector3(1, 1.4, 0.5), Color(0.5, 0.25, 0.25))
+	# Sonrisa picara
+	_part(body, _cyl(0.008, 0.14), Vector3(0, 0.82, -0.8), Color(0.55, 0.3, 0.3), Vector3(0, 0, 90))
+	_part(body, _cyl(0.008, 0.07), Vector3(0.08, 0.84, -0.79), Color(0.55, 0.3, 0.3), Vector3(0, 0, 55))
+	_part(body, _cyl(0.008, 0.07), Vector3(-0.08, 0.84, -0.79), Color(0.55, 0.3, 0.3), Vector3(0, 0, -55))
+	# Ojos grandes y vivaces
+	for ex in [-0.13, 0.13]:
+		_el(body, Vector3(ex, 1.02, -0.74), 0.07, Vector3(1.0, 1.0, 0.5), Color(1, 1, 1))
+		_el(body, Vector3(ex, 1.02, -0.77), 0.052, Vector3(1.0, 1.0, 0.5), Color(0.42, 0.27, 0.12))
+		_el(body, Vector3(ex, 1.02, -0.785), 0.026, Vector3(1.0, 1.0, 0.5), Color(0.03, 0.03, 0.03))
+		_el(body, Vector3(ex + 0.02, 1.045, -0.795), 0.014, Vector3(1, 1, 1), Color(1, 1, 1))
+		_el(body, Vector3(ex, 1.085, -0.74), 0.07, Vector3(1.2, 0.18, 0.5), cream.darkened(0.12))
+	# Cejas picaras (una levantada)
+	_part(body, _cyl(0.012, 0.13), Vector3(-0.13, 1.13, -0.74), brown, Vector3(0, 0, 70))
+	_part(body, _cyl(0.012, 0.13), Vector3(0.13, 1.15, -0.74), brown, Vector3(0, 0, 100))
+	# Orejas caidas con interior rosa
+	for sx in [-1.0, 1.0]:
+		_el(body, Vector3(sx * 0.36, 0.98, -0.46), 0.14, Vector3(1.5, 0.4, 0.85), cream, Vector3(0, 0, sx * -28))
+		_el(body, Vector3(sx * 0.36, 0.975, -0.485), 0.1, Vector3(1.4, 0.3, 0.7), pink, Vector3(0, 0, sx * -28))
+	# Cuernos dorados con anillos y brillo
+	for sx2 in [-1.0, 1.0]:
+		var horn := Node3D.new()
+		horn.position = Vector3(sx2 * 0.13, 1.28, -0.5)
+		horn.rotation_degrees = Vector3(-8, 0, sx2 * -20)
+		body.add_child(horn)
+		_part(horn, _cone(0.075, 0.38), Vector3(0, 0.17, 0), gold, Vector3.ZERO, 0.5)
+		for k in 3:
+			var rr: float = 0.07 - 0.017 * float(k)
+			var ring := CylinderMesh.new()
+			ring.top_radius = rr
+			ring.bottom_radius = rr + 0.008
+			ring.height = 0.025
+			_part(horn, ring, Vector3(0, 0.05 + 0.1 * float(k), 0), Color(0.85, 0.62, 0.15), Vector3.ZERO, 0.3)
+	# Collar de cuero con anforita
+	var collar := CylinderMesh.new()
+	collar.top_radius = 0.2
+	collar.bottom_radius = 0.22
+	collar.height = 0.07
+	_part(body, collar, Vector3(0, 0.74, -0.45), brown, Vector3(-14, 0, 0))
+	_el(body, Vector3(0, 0.62, -0.62), 0.045, Vector3(0.9, 1.35, 0.8), Color(0.78, 0.55, 0.22))
+	_part(body, _cyl(0.016, 0.05), Vector3(0, 0.69, -0.62), Color(0.78, 0.55, 0.22))
+	_el(body, Vector3(0.07, 0.64, -0.61), 0.025, Vector3(0.6, 1.3, 0.4), Color(0.4, 0.65, 0.3), Vector3(0, 0, -25))
+	# Patas con pezunas oscuras
 	for lx in [-0.16, 0.16]:
 		for lz in [-0.22, 0.34]:
-			_part(body, _cyl(0.05, 0.42), Vector3(lx, 0.21, lz), tan)
-	_part(body, _sphere(0.09), Vector3(0, 0.7, 0.6), cream)
+			var leg := CylinderMesh.new()
+			leg.top_radius = 0.075
+			leg.bottom_radius = 0.045
+			leg.height = 0.4
+			_part(body, leg, Vector3(lx, 0.22, lz), tan)
+			_el(body, Vector3(lx, 0.4, lz), 0.085, Vector3(1, 0.9, 1), cream)
+			_part(body, _cyl(0.05, 0.06), Vector3(lx, 0.03, lz), Color(0.25, 0.18, 0.14))
+	# Colita esponjosa
+	_el(body, Vector3(0, 0.78, 0.6), 0.1, Vector3(1.0, 1.0, 1.1), fleece)
+	_el(body, Vector3(0, 0.84, 0.66), 0.06, Vector3.ONE, cream)
 	return root
 
 

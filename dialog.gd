@@ -106,7 +106,7 @@ func abort() -> void:
 
 
 static var _ptex: Dictionary = {}
-const PORTRAIT_IDS := {"Aris": "aris", "Amaltea": "amaltea", "Nika": "nika", "Curete": "curete", "Anciano": "anciano", "Aldeana": "aldeana", "Pastor": "pastor", "Aldeano": "aldeano", "Niño": "nino", "Mamá": "mama", "Papá": "papa"}
+const PORTRAIT_IDS := {"Aris": "aris", "Amaltea": "amaltea", "Nika": "nika", "Curete": "curete", "Cirbas": "curete", "Anciano": "anciano", "Aldeana": "aldeana", "Pastor": "pastor", "Aldeano": "aldeano", "Niño": "nino", "Mamá": "mama", "Papá": "papa"}
 
 
 # Retrato opcional: si existe res://portraits/<id>.png se muestra junto al cuadro.
@@ -130,7 +130,7 @@ func _speaker_color(sp: String) -> Color:
 		return Color(0.85, 0.65, 0.15)
 	if sp == "Mamá":
 		return Color(0.75, 0.35, 0.55)
-	if sp == "Curete":
+	if sp == "Curete" or sp == "Cirbas":
 		return Color(0.65, 0.5, 0.2)
 	if sp == "Papá":
 		return Color(0.25, 0.55, 0.5)

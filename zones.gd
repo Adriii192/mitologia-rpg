@@ -334,7 +334,7 @@ static func build_camp(root: Node3D) -> Dictionary:
 	camp_tent(root, int(State.flags.get("tent_lv", 0)))
 	Zones_interact_tent(root)
 	if State.flags.has("curete_joined"):
-		var cur: Node3D = Companion.person(Color(0.62, 0.45, 0.22), "Curete")
+		var cur: Node3D = Companion.person(Color(0.62, 0.45, 0.22), "Cirbas")
 		cur.name = "CureteCamp"
 		cur.position = Vector3(-4.6, 0, -2.6)
 		cur.rotation.y = deg_to_rad(-40.0)

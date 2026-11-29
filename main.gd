@@ -836,9 +836,9 @@ func _talk(id: String) -> void:
 	elif id == "curete_camp":
 		var tl: int = int(State.flags.get("tent_lv", 1))
 		if tl < 4:
-			lines = [["Curete", "La tienda aguanta, pero con dracmas puedo mejorarla: más lona, más mantas, mejor sueño. Habla con la tienda cuando quieras."], ["Amaltea", "Y que haya paja para mí."]]
+			lines = [["Cirbas", "La tienda aguanta, pero con dracmas puedo mejorarla: más lona, más mantas, mejor sueño. Habla con la tienda cuando quieras."], ["Amaltea", "Y que haya paja para mí."]]
 		else:
-			lines = [["Curete", "Esta tienda ya es un palacio. Si vienen más manos al campamento, habrá trabajo para todos."]]
+			lines = [["Cirbas", "Esta tienda ya es un palacio. Si vienen más manos al campamento, habrá trabajo para todos."]]
 	elif id == "nino":
 		lines = [["Niño", "¡Qué cabra más bonita! Tiene cara de saber cosas."], ["Amaltea", "Este niño tiene muy buen ojo."]]
 	if lines.is_empty():
@@ -953,7 +953,7 @@ func _use_tent() -> void:
 				State.flags["tent_lv"] = lv + 1
 				Zones.camp_tent(zone, lv + 1)
 				ui.queue_redraw()
-				await _run_dialog([["Curete", "¡Hecho! Mira qué tienda más digna. Ahora se descansa mejor."]])
+				await _run_dialog([["Cirbas", "¡Hecho! Mira qué tienda más digna. Ahora se descansa mejor."]])
 				_autosave()
 		else:
 			return
@@ -967,7 +967,7 @@ func _play_curete_camp() -> void:
 	companion.position = Vector3(-0.7, 0, 6.2)
 	_face(player_model, -1.5, -13.0)
 	_face(companion, 0.7, -13.0)
-	var cur: Node3D = Companion.person(Color(0.62, 0.45, 0.22), "Curete")
+	var cur: Node3D = Companion.person(Color(0.62, 0.45, 0.22), "Cirbas")
 	cur.name = "CureteCamp"
 	cur.position = Vector3(1.0, 0, -19.0)
 	zone.add_child(cur)
@@ -982,9 +982,11 @@ func _play_curete_camp() -> void:
 		["Amaltea", "Pues aquí hay fuego, sitio de sobra y una cabra encantadora. Siéntate."],
 		["Curete", "¿Cómo habéis hecho aparecer un campamento de la nada? Esto no estaba ahí esta mañana."],
 		["Amaltea", "Un cuerno, algo de magia y mucha cara dura."],
-		["Curete", "...Soy buen carpintero y mejor herrero. Si me dejáis quedarme, esa tienda rota puede volver a ser una tienda."],
-		["Amaltea", "Curete, bienvenido al campamento. Aquí se trabaja, se come y se descansa. Y yo elijo el orden."],
-		["Curete", "Tomad mi casco, entonces. Ya no me hace falta esconderme."],
+		["Aris", "Por cierto, no sé cómo te llamas. \"Curete\" es el nombre de tu pueblo, ¿no?"],
+		["Curete", "Sí... los Curetes. Yo me llamo Cirbas."],
+		["Cirbas", "...Soy buen carpintero y mejor herrero. Si me dejáis quedarme, esa tienda rota puede volver a ser una tienda."],
+		["Amaltea", "Cirbas, bienvenido al campamento. Aquí se trabaja, se come y se descansa. Y yo elijo el orden."],
+		["Cirbas", "Tomad mi casco, entonces. Ya no me hace falta esconderme."],
 	])
 	State.give_item("casco_bronce")
 	await _cd([["", "¡Has recibido: Casco de bronce! Equípalo desde el MENÚ."]])
@@ -997,8 +999,8 @@ func _play_curete_camp() -> void:
 	cur.rotation.y = deg_to_rad(-40.0)
 	Zones.interact(zone, cur.position, "talk", "curete_camp", "HABLAR", "")
 	await _cd([
-		["Curete", "Ya está. Podéis descansar en ella: duerme uno y se repone. Con dracmas puedo ampliarla para que se descanse mejor."],
-		["Aris", "Gracias, Curete."],
+		["Cirbas", "Ya está. Podéis descansar en ella: duerme uno y se repone. Con dracmas puedo ampliarla para que se descanse mejor."],
+		["Aris", "Gracias, Cirbas."],
 	])
 	_cine_end()
 	_show_hint("Acércate a la tienda y toca TIENDA para descansar o mejorarla", 7.0)
