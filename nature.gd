@@ -64,6 +64,8 @@ static func _bmat(k: String) -> Material:
 		m = Tex.mat("rock", Color(1, 1, 1), 3.0).duplicate() as StandardMaterial3D
 	elif k == "cyl":
 		m = Tex.mat("bark", Color(1, 1, 1), 1.5).duplicate() as StandardMaterial3D
+	elif k == "plank":
+		m = Tex.mat("wood", Color(1, 1, 1), 1.2).duplicate() as StandardMaterial3D
 	else:
 		m = StandardMaterial3D.new()
 		m.roughness = 0.9
@@ -78,6 +80,13 @@ static func add(k: String, pos: Vector3, sc: Vector3, rot: Vector3, col: Color) 
 	var e := Vector3(deg_to_rad(rot.x), deg_to_rad(rot.y), deg_to_rad(rot.z))
 	var bs: Basis = Basis.from_euler(e) * Basis.from_scale(sc)
 	_b[k][0].append(Transform3D(bs, pos))
+	_b[k][1].append(col)
+
+
+static func add_xf(k: String, xf: Transform3D, col: Color) -> void:
+	if not _b.has(k):
+		_b[k] = [[], []]
+	_b[k][0].append(xf)
 	_b[k][1].append(col)
 
 

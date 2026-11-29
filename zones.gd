@@ -5,6 +5,7 @@ const Tex = preload("res://textures.gd")
 const State = preload("res://state.gd")
 const Nature = preload("res://nature.gd")
 const Forest = preload("res://forest.gd")
+const BeachFx = preload("res://beachfx.gd")
 
 
 static func mat(color: Color, emission: float = 0.0) -> StandardMaterial3D:
@@ -412,15 +413,10 @@ static func build_beach(root: Node3D) -> Dictionary:
 	var stw := sea.create_tween().set_loops()
 	stw.tween_property(sea, "position:y", -0.88, 3.0).set_trans(Tween.TRANS_SINE)
 	stw.tween_property(sea, "position:y", -0.97, 3.0).set_trans(Tween.TRANS_SINE)
-	# Espuma (dos olas desfasadas)
-	var foam := deco_box(root, Vector3(0, 0.03, -6.5), Vector3(120, 0.05, 1.0), Color(1, 1, 1, 1))
-	var tw := foam.create_tween().set_loops()
-	tw.tween_property(foam, "position:z", -4.8, 2.4).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(foam, "position:z", -6.8, 2.4).set_trans(Tween.TRANS_SINE)
-	var foam2 := deco_box(root, Vector3(0, 0.02, -8.5), Vector3(120, 0.04, 0.6), Color(0.95, 0.98, 1.0))
-	var tw2 := foam2.create_tween().set_loops()
-	tw2.tween_property(foam2, "position:z", -6.4, 3.0).set_trans(Tween.TRANS_SINE)
-	tw2.tween_property(foam2, "position:z", -9.0, 3.0).set_trans(Tween.TRANS_SINE)
+	# Espuma con encaje (dos olas desfasadas) y franja de arena mojada
+	BeachFx.foam_strip(root, -6.0, 1.8, 0.9, 2.4, 0.0)
+	BeachFx.foam_strip(root, -8.4, 1.2, 1.2, 3.0, 1.0)
+	BeachFx.wet_sand(root)
 	# Paredes invisibles
 	wall(root, Vector3(0, 1.5, -7.6), Vector3(120, 3, 0.6))
 	wall(root, Vector3(-59.5, 1.5, 26), Vector3(0.6, 3, 70))
@@ -445,14 +441,25 @@ static func build_beach(root: Node3D) -> Dictionary:
 	Nature.sea_stack(root, Vector3(58, 0, -22), 3.0, 9.0, rng)
 	Nature.sea_stack(root, Vector3(-18, 0, -40), 2.2, 5.0, rng)
 	Nature.sea_stack(root, Vector3(16, 0, -52), 2.6, 6.0, rng)
-	# Rincon escondido tras las rocas: cofre del palo
-	Nature.boulders(root, Vector3(-30.0, 0, -2.0), 2, 1.2, 1.3, 2.0, rng)
-	chest(root, Vector3(-33.0, 0.0, -4.6), "palo_chest", 40.0)
-	for k in 5:
-		Nature.add("slab", Vector3(-32.0 + rng.randf_range(-2.0, 2.0), 0.06, -4.0 + rng.randf_range(-1.6, 1.6)), Vector3(rng.randf_range(0.6, 1.4), 0.1, 0.2), Vector3(0, rng.randf() * 180.0, 0), Color(0.5, 0.4, 0.3))
-	for k2 in 6:
-		Nature.add("blob", Vector3(-32.0 + rng.randf_range(-2.5, 2.5), 0.03, -4.5 + rng.randf_range(-2.0, 2.0)), Vector3(0.16, 0.08, 0.12), Vector3(0, rng.randf() * 180.0, 0), Color(0.98, 0.9, 0.85))
-	Nature.add("blob", Vector3(-34.6, 0.1, -5.4), Vector3(0.9, 0.35, 0.7), Vector3(0, 30, 0), Color(0.25, 0.4, 0.22))
+	# Rincon escondido tras las rocas del extremo derecho: cofre del palo
+	Nature.boulders(root, Vector3(36.5, 0, -1.5), 2, 1.2, 1.6, 2.4, rng)
+	Nature.boulders(root, Vector3(36.0, 0, -8.5), 2, 1.0, 1.5, 2.4, rng)
+	Nature.boulders(root, Vector3(30.5, 0, 0.8), 1, 0.5, 1.0, 1.4, rng)
+	chest(root, Vector3(33.0, 0.0, -4.4), "palo_chest", -40.0)
+	for k in 6:
+		Nature.add("slab", Vector3(32.0 + rng.randf_range(-2.2, 2.2), 0.06, -4.0 + rng.randf_range(-1.8, 1.8)), Vector3(rng.randf_range(0.6, 1.4), 0.1, 0.2), Vector3(0, rng.randf() * 180.0, 0), Color(0.5, 0.4, 0.3))
+	for k2 in 8:
+		Nature.add("blob", Vector3(32.0 + rng.randf_range(-2.5, 2.5), 0.03, -4.5 + rng.randf_range(-2.0, 2.0)), Vector3(0.16, 0.08, 0.12), Vector3(0, rng.randf() * 180.0, 0), Color(0.98, 0.9, 0.85))
+	Nature.add("blob", Vector3(35.2, 0.1, -3.0), Vector3(0.9, 0.35, 0.7), Vector3(0, 30, 0), Color(0.25, 0.4, 0.22))
+	# Baliza: palo con trapo rojo y un brillo calido para que se distinga desde lejos
+	deco_box(root, Vector3(30.6, 1.3, -3.0), Vector3(0.12, 2.6, 0.12), Color(0.45, 0.32, 0.2), Vector3(0, 0, 6))
+	deco_box(root, Vector3(31.1, 2.1, -3.0), Vector3(1.0, 0.55, 0.04), Color(0.75, 0.15, 0.12), Vector3(0, 0, -4))
+	var cglow := OmniLight3D.new()
+	cglow.light_color = Color(1.0, 0.85, 0.5)
+	cglow.light_energy = 0.8
+	cglow.omni_range = 5.0
+	cglow.position = Vector3(32.6, 1.2, -3.6)
+	root.add_child(cglow)
 	# El bosque esta cerrado hasta conseguir el palo
 	if not State.flags.has("palo"):
 		var blk := StaticBody3D.new()
@@ -483,14 +490,9 @@ static func build_beach(root: Node3D) -> Dictionary:
 	var palms: Array = [Vector3(-16, 0, 4), Vector3(18, 0, 10), Vector3(-22, 0, 24), Vector3(25, 0, 28), Vector3(-9, 0, 40), Vector3(12, 0, 44), Vector3(-28, 0, 8), Vector3(30, 0, 14), Vector3(8, 0, 3), Vector3(-4, 0, 22), Vector3(14, 0, 30), Vector3(-30, 0, 38)]
 	for pv in palms:
 		var pp: Vector3 = pv
-		Nature.palm(root, pp, rng.randf_range(-14.0, 14.0), rng.randf_range(5.0, 7.5), rng)
-	# Restos del naufragio
-	deco_box(root, Vector3(-13, 0.9, 13), Vector3(0.5, 2.0, 8.0), Color(0.42, 0.28, 0.16), Vector3(0, 18, 12))
-	deco_box(root, Vector3(-10.5, 0.6, 11.5), Vector3(0.5, 1.4, 6.0), Color(0.48, 0.32, 0.18), Vector3(0, 28, -15))
-	deco_box(root, Vector3(-15.5, 3.0, 15), Vector3(0.35, 6.0, 0.35), Color(0.4, 0.27, 0.15), Vector3(18, 0, 22))
-	deco_box(root, Vector3(-14.4, 3.6, 15.2), Vector3(0.05, 2.8, 2.2), Color(0.95, 0.93, 0.88), Vector3(18, 0, 22))
-	deco_box(root, Vector3(-12.2, 0.5, 8.4), Vector3(0.4, 1.0, 3.6), Color(0.38, 0.25, 0.14), Vector3(0, -12, 8))
-	deco_box(root, Vector3(-14.8, 0.45, 17.6), Vector3(0.4, 0.9, 3.0), Color(0.45, 0.3, 0.17), Vector3(0, 40, -10))
+		BeachFx.palm(root, pp, rng.randf_range(-14.0, 14.0), rng.randf_range(5.5, 8.0), rng)
+	# Restos del naufragio: casco escorado con costillas, palo partido y vela rota
+	BeachFx.wreck(root, Vector3(-17.0, 0.0, 15.0), 62.0, 7.0, rng)
 	box(root, Vector3(-6, 0.45, 9), Vector3(1.0, 0.9, 1.0), Color(0.5, 0.33, 0.18))
 	box(root, Vector3(-7.1, 0.35, 10.2), Vector3(0.8, 0.7, 0.8), Color(0.45, 0.3, 0.17))
 	box(root, Vector3(8, 0.3, 17), Vector3(2.0, 0.6, 1.4), Color(0.55, 0.52, 0.48))
@@ -500,17 +502,12 @@ static func build_beach(root: Node3D) -> Dictionary:
 		Nature.add("slab", Vector3(wx, 0.08, wz), Vector3(rng.randf_range(1.5, 3.2), 0.12, 0.3), Vector3(0, rng.randf() * 180.0, rng.randf_range(-6, 6)), Color(0.45, 0.32, 0.2))
 	Nature.add("cyl", Vector3(-4.2, 0.45, 12.0), Vector3(0.5, 0.9, 0.5), Vector3.ZERO, Color(0.55, 0.38, 0.22))
 	Nature.add("cyl", Vector3(-9.5, 0.3, 6.5), Vector3(0.5, 0.9, 0.5), Vector3(0, 0, 80), Color(0.5, 0.35, 0.2))
-	# Conchas, estrellas de mar y algas en la orilla
-	for i in 34:
-		var sx: float = rng.randf_range(-36.0, 36.0)
-		var sz: float = rng.randf_range(-6.5, 3.0)
-		if rng.randf() < 0.5:
-			Nature.add("blob", Vector3(sx, 0.03, sz), Vector3(0.16, 0.08, 0.12), Vector3(0, rng.randf() * 180.0, 0), Color(0.98, 0.9, 0.85))
-		else:
-			Nature.add("blob", Vector3(sx, 0.02, sz), Vector3(0.22, 0.03, 0.22), Vector3(0, rng.randf() * 180.0, 0), Color(0.95, 0.45, 0.3))
-	for i in 18:
-		var ax: float = rng.randf_range(-36.0, 36.0)
-		Nature.add("blob", Vector3(ax, 0.02, rng.randf_range(-8.0, -5.5)), Vector3(0.7, 0.06, 0.4), Vector3(0, rng.randf() * 180.0, 0), Color(0.2, 0.35, 0.2))
+	# Arena con detalle: dunas, guijarros, conchas, algas, troncos, carrizo
+	BeachFx.sand_details(rng)
+	for ci in 6:
+		BeachFx.crab(root, Vector3(rng.randf_range(-30.0, 30.0), 0.0, rng.randf_range(-4.5, -1.0)), rng)
+	for gi in 4:
+		BeachFx.gull(root, Vector3(rng.randf_range(-20.0, 20.0), 14.0 + float(gi) * 2.0, rng.randf_range(-20.0, 0.0)), rng.randf_range(10.0, 22.0), rng.randf_range(14.0, 24.0), rng)
 	# Hierba, arbustos y flores al pie de las montanas y hacia el bosque
 	for i in 70:
 		var gx: float = rng.randf_range(-44.0, 44.0)

@@ -474,7 +474,7 @@ static func animate(model: Node3D, t: float, speed: float) -> void:
 
 static func preset(label: String, col: Color) -> Node3D:
 	if label == "Aris":
-		return build(Color(0.25, 0.42, 0.72), Color(0.22, 0.28, 0.45), Color(0.94, 0.73, 0.56), Color(0.45, 0.28, 0.14), "messy", true, Color(0.95, 0.95, 0.97), {"eye": Color(0.38, 0.24, 0.12), "tee": Color(0.96, 0.92, 0.82), "necklace": true, "brow": Color(0.3, 0.18, 0.09), "face_tex": "res://faces/aris_face.png"})
+		return build(Color(0.25, 0.42, 0.72), Color(0.22, 0.28, 0.45), Color(0.94, 0.73, 0.56), Color(0.45, 0.28, 0.14), "messy", true, Color(0.95, 0.95, 0.97), {"eye": Color(0.38, 0.24, 0.12), "tee": Color(0.96, 0.92, 0.82), "necklace": true, "brow": Color(0.3, 0.18, 0.09)})
 	if label == "Nika":
 		return build(Color(0.42, 0.47, 0.24), Color(0.45, 0.3, 0.2), Color(0.82, 0.6, 0.43), Color(0.22, 0.14, 0.09), "bun", false, Color(0.3, 0.2, 0.12), {"tunic": Color(0.4, 0.45, 0.24), "belt": Color(0.4, 0.26, 0.14), "vest": Color(0.42, 0.27, 0.16), "harness": Color(0.4, 0.26, 0.15), "quiver": true, "bare_arms": true, "sandals": true, "eye": Color(0.3, 0.27, 0.22), "mouth": "flat", "brow_tilt": -10.0, "brow": Color(0.15, 0.09, 0.06)})
 	if label == "Curete" or label == "Cirbas":
