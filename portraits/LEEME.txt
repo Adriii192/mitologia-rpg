@@ -1,0 +1,15 @@
+RETRATOS PARA LOS DIALOGOS
+==========================
+Sube aqui imagenes PNG (cuadradas, 512x512) con EXACTAMENTE estos nombres
+(todo en minusculas). Si el archivo existe, el juego lo muestra encima del
+cuadro de dialogo cuando habla ese personaje. Si no existe, no pasa nada.
+
+aris.png  amaltea.png  nika.png  curete.png  anciano.png
+aldeana.png  pastor.png  aldeano.png  nino.png  mama.png  papa.png
+
+ESTILO RECOMENDADO (para todos igual)
+-------------------------------------
+"Retrato de personaje de videojuego, estilo ilustracion pintada a mano
+suave, colores calidos, contornos limpios, NO realista, fondo liso de color
+suave, mitologia griega antigua, busto de frente, expresion [..]."
+Cada personaje: pega la frase de arriba y anade su descripcion.

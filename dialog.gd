@@ -105,6 +105,24 @@ func abort() -> void:
 	finished.emit()
 
 
+static var _ptex: Dictionary = {}
+const PORTRAIT_IDS := {"Aris": "aris", "Amaltea": "amaltea", "Nika": "nika", "Curete": "curete", "Anciano": "anciano", "Aldeana": "aldeana", "Pastor": "pastor", "Aldeano": "aldeano", "Niño": "nino", "Mamá": "mama", "Papá": "papa"}
+
+
+# Retrato opcional: si existe res://portraits/<id>.png se muestra junto al cuadro.
+func _portrait(sp: String) -> Texture2D:
+	if not PORTRAIT_IDS.has(sp):
+		return null
+	if _ptex.has(sp):
+		return _ptex[sp]
+	var path: String = "res://portraits/" + str(PORTRAIT_IDS[sp]) + ".png"
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		tex = load(path) as Texture2D
+	_ptex[sp] = tex
+	return tex
+
+
 func _speaker_color(sp: String) -> Color:
 	if sp == "Aris":
 		return Color(0.3, 0.5, 0.9)
@@ -142,6 +160,17 @@ func _draw_ui() -> void:
 		ui.draw_style_box(tb, tag)
 		var font: Font = ThemeDB.fallback_font
 		ui.draw_string(font, Vector2(tag.position.x, tag.position.y + tag.size.y * 0.5 + 14.0 * s), sp, HORIZONTAL_ALIGNMENT_CENTER, tag.size.x, int(38.0 * s), Color(1, 1, 1))
+		var pt: Texture2D = _portrait(sp)
+		if pt != null:
+			var ps: float = 270.0 * s
+			var pr := Rect2(b.position.x + 36.0 * s, b.position.y - 50.0 * s - ps, ps, ps)
+			var pb := StyleBoxFlat.new()
+			pb.bg_color = Color(0.05, 0.07, 0.16, 0.94)
+			pb.border_color = Color(0.85, 0.7, 0.3)
+			pb.set_border_width_all(4)
+			pb.set_corner_radius_all(14)
+			ui.draw_style_box(pb, pr.grow(6.0 * s))
+			ui.draw_texture_rect(pt, pr, false)
 	if shown >= float(_full_text().length()):
 		var bob: float = sin(Time.get_ticks_msec() / 160.0) * 6.0 * s
 		var c: Vector2 = Vector2(b.end.x - 60.0 * s, b.end.y - 40.0 * s + bob)
