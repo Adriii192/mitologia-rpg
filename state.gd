@@ -5,6 +5,7 @@ const HERO_NAME := "Aris"
 
 static var party: Array = []
 static var defeated: Dictionary = {}
+static var defeat_t: Dictionary = {}
 static var flags: Dictionary = {}
 static var inventory: Array = []
 static var cons: Dictionary = {}
@@ -28,6 +29,7 @@ const ITEMS := {
 	"lanza_cretense": {"name": "Lanza cretense", "slot": "weapon", "desc": "Punta de bronce y asta de fresno. Alguien la dejó clavada en la roca.", "atk": 9, "crit": 2},
 	"escudo_hoplita": {"name": "Escudo hoplita", "slot": "shield", "desc": "Redondo y pesado. Tiene plumas oscuras enganchadas.", "def": 5, "sdef": 3, "spd": -1},
 	"yelmo_forja": {"name": "Yelmo de forja", "slot": "helmet", "desc": "Bronce recién martillado. Aún conserva el calor de la fragua.", "def": 4, "sdef": 3, "hp": 8},
+	"espada_trueno": {"name": "Espada del trueno", "slot": "weapon", "desc": "Forjada por los cíclopes. El bronce zumba como antes de una tormenta.", "atk": 14, "crit": 4},
 	"espada_bronce": {"name": "Espada de bronce", "slot": "weapon", "desc": "Una hoja antigua con aire de leyenda.", "atk": 7, "crit": 3},
 }
 const CONSUMABLES := {
@@ -37,6 +39,7 @@ const CONSUMABLES := {
 const KEY_ITEMS := {
 	"_libro": {"name": "Libro de mitología", "desc": "El libro que te trajo hasta aquí. Guarda tu viaje en el campamento."},
 	"_cuerno": {"name": "Cuerno de Amaltea", "desc": "Te lleva al campamento desde los sitios tranquilos."},
+	"_rayo": {"name": "Esquirla de rayo", "desc": "Un trozo de metal azulado que chispea. Los cíclopes dicen que es el comienzo de algo enorme."},
 	"_pluma": {"name": "Pluma de Aelo", "desc": "Una pluma grande y oscura. Aún está tibia y huele a miel."},
 	"_sello": {"name": "Sello antiguo", "desc": "Un sello grabado que abre una puerta olvidada."},
 }
@@ -215,6 +218,8 @@ static func enemy_info(kind: String) -> Dictionary:
 		return {"name": "Arpía", "color": Color(0.55, 0.25, 0.65), "scale": 1.0, "hp": 24, "atk": 9, "def": 2, "sdef": 2, "spd": 7, "xp": 16, "dr": 8, "crit": 4.0, "eva": 6.0}
 	if kind == "aelo":
 		return {"name": "Arpía Aelo", "color": Color(0.8, 0.2, 0.35), "scale": 1.9, "hp": 150, "atk": 14, "def": 5, "sdef": 4, "spd": 6, "xp": 100, "dr": 60, "crit": 6.0, "eva": 3.0}
+	if kind == "campe":
+		return {"name": "Campe", "color": Color(0.25, 0.4, 0.3), "scale": 1.5, "hp": 260, "atk": 18, "def": 7, "sdef": 6, "spd": 7, "xp": 220, "dr": 120, "crit": 6.0, "eva": 3.0}
 	if kind == "lobo":
 		return {"name": "Lobo", "color": Color(0.5, 0.5, 0.55), "scale": 1.0, "hp": 24, "atk": 9, "def": 2, "sdef": 1, "spd": 8, "xp": 15, "dr": 6, "crit": 8.0, "eva": 4.0}
 	return {"name": "Jabalí", "color": Color(0.38, 0.27, 0.2), "scale": 1.0, "hp": 30, "atk": 9, "def": 4, "sdef": 1, "spd": 4, "xp": 15, "dr": 6, "crit": 3.0, "eva": 1.0}
@@ -243,6 +248,7 @@ static func make_enemy(kind: String):
 static func reset() -> void:
 	party = []
 	defeated = {}
+	defeat_t = {}
 	flags = {}
 	inventory = []
 	cons = {}

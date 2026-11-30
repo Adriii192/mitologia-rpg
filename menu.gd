@@ -203,6 +203,23 @@ func _plus_rect(i: int) -> Rect2:
 	return Rect2(_cr() - 120.0 * s, (118.0 + float(i) * 52.0) * s, 110.0 * s, 44.0 * s)
 
 
+func _minus_rect(i: int) -> Rect2:
+	var s: float = _s()
+	return Rect2(_cr() - 240.0 * s, (118.0 + float(i) * 52.0) * s, 110.0 * s, 44.0 * s)
+
+
+func _accept_rect() -> Rect2:
+	var s: float = _s()
+	return Rect2(320.0 * s, (118.0 + float(State.STAT_KEYS.size()) * 52.0 + 8.0) * s, 420.0 * s, 54.0 * s)
+
+
+func _pend_total(f) -> int:
+	var t: int = 0
+	for k in f.pend.keys():
+		t += int(f.pend[k])
+	return t
+
+
 func _ov_panel() -> Rect2:
 	var s: float = _s()
 	var w: float = minf(900.0 * s, _v().x - 360.0 * s)
@@ -359,9 +376,26 @@ func handle_touch(pos: Vector2) -> void:
 						_note("Toca a quién quieres darle el objeto (personajes de la derecha).")
 					return
 	elif page == 3:
+		if _pend_total(f) > 0 and _accept_rect().has_point(pos):
+			f.pend = {}
+			_note("Puntos fijados. Ya no se pueden quitar.")
+			return
 		for i in State.STAT_KEYS.size():
+			var km: String = State.STAT_KEYS[i]
+			if _minus_rect(i).has_point(pos) and int(f.pend.get(km, 0)) > 0:
+				f.pend[km] = int(f.pend[km]) - 1
+				f.pts[km] = int(f.pts[km]) - 1
+				f.free_pts += 1
+				var oldhp2: int = f.max_hp
+				State.refresh(f)
+				if km == "hp":
+					f.hp = maxi(1, mini(f.hp, f.max_hp))
+				if km == "mp":
+					f.mp = mini(f.mp, f.max_mp)
+				return
 			if _plus_rect(i).has_point(pos) and f.free_pts > 0:
 				var k: String = State.STAT_KEYS[i]
+				f.pend[k] = int(f.pend.get(k, 0)) + 1
 				f.pts[k] = int(f.pts[k]) + 1
 				f.free_pts -= 1
 				var oldhp: int = f.max_hp
@@ -722,7 +756,17 @@ func _draw_stats(f) -> void:
 		var pk: int = int(f.pts[k])
 		if pk > 0:
 			_txt("puntos: %d" % pk, Vector2(r.position.x + 500.0 * s, y + 30.0 * s), 18.0, Color(1.0, 0.88, 0.4))
+		if int(f.pend.get(k, 0)) > 0:
+			var mr: Rect2 = _minus_rect(i)
+			_panel(mr, Color(0.55, 0.2, 0.2, 1.0), Color(0.95, 0.5, 0.5))
+			_ctr("−", mr, 30.0)
 		if f.free_pts > 0:
 			var pr: Rect2 = _plus_rect(i)
 			_panel(pr, Color(0.2, 0.5, 0.25, 1.0), Color(0.5, 0.9, 0.5))
 			_ctr("+", pr, 30.0)
+	if _pend_total(f) > 0:
+		var ar: Rect2 = _accept_rect()
+		_pulse(ar)
+		_panel(ar, Color(0.2, 0.5, 0.25, 1.0), Color(0.6, 1.0, 0.6), 3)
+		_ctr("ACEPTAR (fijar %d puntos)" % _pend_total(f), ar, 24.0)
+		_txt("Mientras no aceptes, puedes quitar puntos con −", Vector2(ar.position.x, ar.end.y + 26.0 * s), 18.0, Color(0.75, 0.8, 0.9))

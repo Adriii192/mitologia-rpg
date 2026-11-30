@@ -411,6 +411,7 @@ func _load_zone(zone_name: String) -> void:
 		remove_child(zone)
 		zone.queue_free()
 	companion = null
+	cur_defs = []
 	zone = Node3D.new()
 	add_child(zone)
 	current_zone = zone_name
@@ -474,10 +475,45 @@ func _place_companion() -> void:
 	companion.position = player.position + Vector3(-2.0, -0.9, 1.5)
 
 
+const RESPAWN_SECS := 240.0
+var cur_defs: Array = []
+var respawn_t: float = 0.0
+
+
+# Los enemigos vencidos reaparecen tras un rato (los jefes no).
+func _is_defeated(id: String) -> bool:
+	if not State.defeated.has(id):
+		return false
+	if id == "boss" or id == "campe":
+		return true
+	var now: float = Time.get_unix_time_from_system()
+	if not State.defeat_t.has(id):
+		State.defeat_t[id] = now
+	return now - float(State.defeat_t[id]) < RESPAWN_SECS
+
+
+func _respawn_tick() -> void:
+	var alive: Dictionary = {}
+	for n in get_tree().get_nodes_in_group("enemies"):
+		alive[str(n.get_meta("id"))] = true
+	for d in cur_defs:
+		var id: String = d[0]
+		if alive.has(id) or not State.defeated.has(id) or _is_defeated(id):
+			continue
+		var hp: Vector3 = d[1]
+		if Vector2(hp.x - player.global_position.x, hp.z - player.global_position.z).length() < 30.0:
+			continue
+		State.defeated.erase(id)
+		State.defeat_t.erase(id)
+		_spawn_enemies([d])
+
+
 func _spawn_enemies(defs: Array) -> void:
+	if defs.size() > 1 or cur_defs.is_empty():
+		cur_defs = defs
 	for d in defs:
 		var id: String = d[0]
-		if State.defeated.has(id):
+		if _is_defeated(id):
 			continue
 		var kinds: Array = d[2]
 		var n := Node3D.new()
@@ -558,7 +594,7 @@ func _update_enemies(delta: float) -> void:
 		var dir := Vector2.ZERO
 		var spd: float = 0.0
 		if st == "idle":
-			if dp < 10.0 and absf(pp.y - pos.y) < 5.0 and grace <= 0.0:
+			if dp < 10.0 and absf(pp.y - pos.y) < 5.0 and grace <= 0.0 and tnow > float(en.get_meta("cool", 0.0)):
 				st = "chase"
 			else:
 				var wt: float = float(en.get_meta("wt", 1.0)) - delta
@@ -575,8 +611,9 @@ func _update_enemies(delta: float) -> void:
 					dir = dw.normalized()
 					spd = 1.3
 		elif st == "chase":
-			if dp > 19.0 or dh > 28.0:
+			if dp > 13.0 or dh > 22.0:
 				st = "return"
+				en.set_meta("cool", tnow + 6.0)
 			else:
 				dir = dpv.normalized()
 				spd = 4.3
@@ -585,15 +622,16 @@ func _update_enemies(delta: float) -> void:
 			spd = 5.0
 			if dh < 0.7:
 				st = "idle"
-			elif dp < 6.0 and dh < 14.0 and grace <= 0.0:
+			elif dp < 5.0 and dh < 12.0 and grace <= 0.0 and tnow > float(en.get_meta("cool", 0.0)):
 				st = "chase"
 		if str(en.get_meta("state", "")) != st:
 			en.set_meta("state", st)
 			(en.get_node("Alert") as Node3D).visible = (st == "chase")
 		pos.x += dir.x * spd * delta
 		pos.z += dir.y * spd * delta
-		pos.x = clampf(pos.x, -47.0, 47.0)
-		pos.z = clampf(pos.z, -29.0, 47.0)
+		if current_zone == "cap1":
+			pos.x = clampf(pos.x, -47.0, 47.0)
+			pos.z = clampf(pos.z, -29.0, 47.0)
 		pos.y = Zones.ground_y(pos.x, pos.z)
 		en.position = pos
 		var body: Node3D = en.get_node("Body")
@@ -1798,9 +1836,13 @@ func _on_battle_finished(result: String) -> void:
 	if battle_enemy != null and is_instance_valid(battle_enemy):
 		if result == "win":
 			State.defeated[str(battle_enemy.get_meta("id"))] = true
+			State.defeat_t[str(battle_enemy.get_meta("id"))] = Time.get_unix_time_from_system()
 			battle_enemy.queue_free()
 		elif result == "flee":
 			grace = 4.0
+			battle_enemy.set_meta("state", "return")
+			battle_enemy.set_meta("cool", Time.get_ticks_msec() / 1000.0 + 12.0)
+			(battle_enemy.get_node("Alert") as Node3D).visible = false
 			var away: Vector3 = player.global_position - battle_enemy.global_position
 			away.y = 0.0
 			if away.length() < 0.1:
@@ -2045,6 +2087,11 @@ func _process(delta: float) -> void:
 	cam_pivot.global_position = player.global_position + Vector3(0, 1.5, 0)
 	cam_pivot.rotation = Vector3(pitch, yaw, 0)
 	grace = maxf(0.0, grace - delta)
+	respawn_t -= delta
+	if respawn_t <= 0.0:
+		respawn_t = 5.0
+		if not in_battle and not cur_defs.is_empty():
+			_respawn_tick()
 	if hint_timer > 0.0:
 		hint_timer -= delta
 		if hint_timer <= 0.0:

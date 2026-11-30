@@ -160,3 +160,54 @@ static func person(col: Color, label: String) -> Node3D:
 	root.add_child(model)
 	root.set_meta("fwd_pz", true)
 	return root
+
+
+# Cíclope: persona gigante con un solo ojo grande en mitad de la cara.
+static func cyclops(col: Color, label: String, size: float = 2.3) -> Node3D:
+	var root := Node3D.new()
+	var p: Node3D = person(col, label)
+	p.scale = Vector3(size, size, size)
+	root.add_child(p)
+	var eye := Node3D.new()
+	eye.name = "Eye"
+	eye.position = Vector3(0, 1.62 * size, 0.2 * size)
+	root.add_child(eye)
+	var white := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.15 * size
+	sm.height = 0.3 * size
+	white.mesh = sm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(1.0, 0.95, 0.8)
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.6, 0.2)
+	m.emission_energy_multiplier = 0.6
+	white.material_override = m
+	white.scale = Vector3(1.0, 0.85, 0.5)
+	eye.add_child(white)
+	var iris := MeshInstance3D.new()
+	var im := SphereMesh.new()
+	im.radius = 0.075 * size
+	im.height = 0.15 * size
+	iris.mesh = im
+	var m2 := StandardMaterial3D.new()
+	m2.albedo_color = Color(0.9, 0.35, 0.1)
+	m2.emission_enabled = true
+	m2.emission = Color(1.0, 0.4, 0.1)
+	iris.material_override = m2
+	iris.position = Vector3(0, 0, 0.06 * size)
+	iris.scale = Vector3(1, 1, 0.5)
+	eye.add_child(iris)
+	var pupil := MeshInstance3D.new()
+	var pm := SphereMesh.new()
+	pm.radius = 0.035 * size
+	pm.height = 0.07 * size
+	pupil.mesh = pm
+	var m3 := StandardMaterial3D.new()
+	m3.albedo_color = Color(0.03, 0.02, 0.02)
+	pupil.material_override = m3
+	pupil.position = Vector3(0, 0, 0.085 * size)
+	pupil.scale = Vector3(1, 1, 0.5)
+	eye.add_child(pupil)
+	root.set_meta("fwd_pz", true)
+	return root

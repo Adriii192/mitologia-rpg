@@ -23,6 +23,7 @@ var base: Dictionary = {}
 var gain: Dictionary = {}
 var pts: Dictionary = {}
 var free_pts: int = 0
+var pend: Dictionary = {}   # puntos repartidos aun sin aceptar (se pueden quitar con "-")
 var equip: Dictionary = {"weapon": "", "helmet": "", "armor": "", "shield": ""}
 var skill_defs: Array = []   # [[id, nivel_de_desbloqueo], ...] (3 huecos)
 var color: Color = Color(1, 1, 1)

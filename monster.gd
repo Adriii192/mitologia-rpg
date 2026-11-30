@@ -67,6 +67,8 @@ static func height(kind: String) -> float:
 		return 1.9
 	if kind == "lobo":
 		return 1.8
+	if kind == "campe":
+		return 4.2
 	return 3.6
 
 
@@ -133,6 +135,37 @@ static func build(kind: String, col: Color) -> Node3D:
 		_part(b2, _sph(0.1), Vector3(0, 0.7, 1.2), Color(0.9, 0.88, 0.85))
 		for k2 in 5:
 			_part(b2, _cone(0.07, 0.24), Vector3(0, 1.34 - absf(float(k2) - 2.0) * 0.03, -0.55 + float(k2) * 0.28), dark2, Vector3(-10, 0, 0))
+		return root
+	if kind == "campe":
+		# Campe, carcelera: cuerpo de serpiente con escamas, cuatro patas, cuernos y cola con aguijon
+		var sc: Color = col
+		var scd: Color = col.darkened(0.45)
+		var body3 := Node3D.new()
+		body3.name = "Beast"
+		root.add_child(body3)
+		for k in 9:
+			var t: float = float(k) / 8.0
+			var r: float = 0.75 - 0.35 * t
+			_part(body3, _sph(r), Vector3(sin(t * 3.0) * 0.55, 0.85 + 0.15 * sin(t * 5.0), 0.2 + t * 2.4), sc.lerp(scd, t * 0.6), Vector3(1.0, 0.9, 1.3))
+			_part(body3, _cone(r * 0.4, r * 0.9), Vector3(sin(t * 3.0) * 0.55, 1.5 + 0.15 * sin(t * 5.0) - t * 0.35, 0.2 + t * 2.4), Color(0.85, 0.75, 0.55))
+		_part(body3, _cone(0.22, 1.1), Vector3(sin(3.0) * 0.55, 1.0, 3.1), Color(0.8, 0.2, 0.15), Vector3(75, 0, 0))
+		_part(body3, _sph(0.14), Vector3(sin(3.0) * 0.55, 0.95, 3.7), Color(0.95, 0.4, 0.2))
+		_part(body3, _cap(0.6, 1.6), Vector3(0, 1.3, -0.5), sc, Vector3(70, 0, 0))
+		_part(body3, _sph(0.52), Vector3(0, 2.0, -1.05), sc.lightened(0.1), Vector3(1.0, 0.9, 1.2))
+		_part(body3, _box(0.5, 0.35, 0.8), Vector3(0, 1.9, -1.65), sc.darkened(0.15))
+		_part(body3, _box(0.46, 0.08, 0.6), Vector3(0, 1.68, -1.6), Color(0.9, 0.4, 0.3))
+		for sx5 in [-1.0, 1.0]:
+			var s5: float = sx5
+			_part(body3, _cone(0.1, 0.95), Vector3(s5 * 0.35, 2.7, -0.8), Color(0.9, 0.85, 0.7), Vector3(-25, 0, -s5 * 28.0))
+			_part(body3, _sph(0.08), Vector3(s5 * 0.28, 2.1, -1.45), Color(1.0, 0.75, 0.1))
+			_part(body3, _cone(0.05, 0.2), Vector3(s5 * 0.14, 1.65, -1.95), Color(1, 1, 0.95), Vector3(180, 0, 0))
+			for sz5 in [-0.1, 1.2]:
+				var leg3 := Node3D.new()
+				leg3.name = "Leg" + ("F" if sz5 < 0.0 else "B") + ("L" if s5 < 0.0 else "R")
+				leg3.position = Vector3(s5 * 0.7, 0.9, sz5)
+				body3.add_child(leg3)
+				_part(leg3, _cyl(0.22, 0.14, 0.85), Vector3(s5 * 0.15, -0.4, 0), scd, Vector3(0, 0, s5 * 12.0))
+				_part(leg3, _box(0.4, 0.14, 0.5), Vector3(s5 * 0.25, -0.85, -0.1), Color(0.2, 0.15, 0.12))
 		return root
 	if kind == "satiro":
 		var fur: Color = Color(0.45, 0.28, 0.17)

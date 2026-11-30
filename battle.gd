@@ -34,6 +34,7 @@ var target_side: String = "enemy"
 var floats: Array = []
 var fled: bool = false
 static var speed: int = 1
+static var auto_mode: bool = false
 var speed_open: bool = false
 const SPEEDS := [1, 2, 4, 8, 16]
 var ui: Control
@@ -655,10 +656,73 @@ func _player_turn(f) -> void:
 	current = f
 	f.defending = false
 	f.mp = mini(f.max_mp, f.mp + 1)
-	state = "menu"
-	message = "%s: ¿qué hacemos?" % f.fname
-	await chosen
+	if auto_mode:
+		state = "anim"
+		message = "%s actúa (automático)..." % f.fname
+		await get_tree().create_timer(0.35).timeout
+		if auto_mode:
+			_auto_pick(f)
+		else:
+			state = "menu"
+			message = "%s: ¿qué hacemos?" % f.fname
+			await chosen
+	else:
+		state = "menu"
+		message = "%s: ¿qué hacemos?" % f.fname
+		await chosen
 	await _resolve_player(f)
+
+
+# Decision automatica de un personaje (modo automatico)
+func _auto_pick(f) -> void:
+	var living: Array = []
+	for e in enemies:
+		if e.hp > 0:
+			living.append(e)
+	pick_skill = ""
+	pick_target = null
+	pending_skill = ""
+	if living.is_empty():
+		pick_kind = "defend"
+		return
+	# curar a un aliado herido si se puede
+	for id in f.known_skills():
+		var sk: Dictionary = State.SKILLS[id]
+		if str(sk["kind"]) == "heal" and f.mp >= int(sk["cost"]):
+			for a in party:
+				if a.hp > 0 and float(a.hp) / float(a.max_hp) < 0.4:
+					pick_kind = "skill"
+					pick_skill = id
+					pick_target = a
+					return
+	if float(f.hp) / float(f.max_hp) < 0.2 and randf() < 0.5:
+		pick_kind = "defend"
+		return
+	# objetivo: el enemigo mas debil
+	var tgt = living[0]
+	for e in living:
+		if e.hp < tgt.hp:
+			tgt = e
+	# mejor habilidad ofensiva con PM suficientes
+	var best: String = ""
+	var best_pw: float = 0.0
+	for id2 in f.known_skills():
+		var sk2: Dictionary = State.SKILLS[id2]
+		if str(sk2["kind"]) == "heal" or f.mp < int(sk2["cost"]):
+			continue
+		var pw: float = float(sk2["power"])
+		if str(sk2["kind"]) == "all":
+			pw *= float(living.size())
+		if pw > best_pw:
+			best_pw = pw
+			best = id2
+	if best != "" and best_pw > 1.3:
+		pick_kind = "skill"
+		pick_skill = best
+		pick_target = tgt
+		return
+	pick_kind = "attack"
+	pick_target = tgt
 
 
 func _resolve_player(f) -> void:
@@ -807,12 +871,24 @@ func _speed_rect() -> Rect2:
 	return Rect2(40.0 * s, 140.0 * s, 330.0 * s, 46.0 * s)
 
 
+func _auto_rect() -> Rect2:
+	var s: float = _s()
+	return Rect2(40.0 * s, 196.0 * s, 330.0 * s, 46.0 * s)
+
+
 func _speed_opt_rect(i: int) -> Rect2:
 	var s: float = _s()
 	return Rect2((386.0 + float(i) * 84.0) * s, 140.0 * s, 76.0 * s, 46.0 * s)
 
 
 func handle_touch(pos: Vector2) -> void:
+	if _auto_rect().has_point(pos):
+		auto_mode = not auto_mode
+		if auto_mode and current != null and (state == "menu" or state == "skills" or state == "target"):
+			_auto_pick(current)
+			state = "anim"
+			chosen.emit()
+		return
 	if _speed_rect().has_point(pos):
 		speed_open = not speed_open
 		return
@@ -972,6 +1048,9 @@ func _draw_ui() -> void:
 	var sr: Rect2 = _speed_rect()
 	_panel(sr, Color(0.08, 0.1, 0.2, 0.9), Color(0.8, 0.7, 0.3) if speed > 1 else Color(0.45, 0.5, 0.7), 3)
 	_text("Velocidad de combate: x%d  %s" % [speed, "◄" if speed_open else "►"], sr, 22.0 * s, Color(1, 1, 1))
+	var ar: Rect2 = _auto_rect()
+	_panel(ar, Color(0.08, 0.1, 0.2, 0.9), Color(0.5, 1.0, 0.5) if auto_mode else Color(0.45, 0.5, 0.7), 3)
+	_text("Combate: %s" % ("AUTOMÁTICO" if auto_mode else "Manual"), ar, 22.0 * s, Color(0.7, 1.0, 0.7) if auto_mode else Color(1, 1, 1))
 	if speed_open:
 		for i in SPEEDS.size():
 			var orr: Rect2 = _speed_opt_rect(i)
