@@ -373,7 +373,7 @@ static func build_camp(root: Node3D) -> Dictionary:
 	Zones_interact_tent(root)
 	if State.flags.has("camp_seen"):
 		camp_book(root)
-	if State.flags.has("curete_joined"):
+	if State.flags.has("tent_built"):
 		var cur: Node3D = Companion.person(Color(0.62, 0.45, 0.22), "Cirbas")
 		cur.name = "CureteCamp"
 		cur.position = Vector3(-4.6, 0, -2.6)
@@ -998,17 +998,24 @@ static func build_cap1(root: Node3D) -> Dictionary:
 	tbox(root, Vector3(-27.5, 5, -34), Vector3(43, 10, 3), "rock", Color(1, 1, 1), 3.0)
 	tbox(root, Vector3(27.5, 5, -34), Vector3(43, 10, 3), "rock", Color(1, 1, 1), 3.0)
 	tbox(root, Vector3(0, 8.5, -34), Vector3(12, 3, 3), "rock", Color(1, 1, 1), 3.0)
-	# Paredes de la cueva
-	tbox(root, Vector3(-16, 4, -42), Vector3(1, 8, 16), "rock", Color(0.6, 0.58, 0.62), 2.5)
-	tbox(root, Vector3(16, 4, -42), Vector3(1, 8, 16), "rock", Color(0.6, 0.58, 0.62), 2.5)
-	tbox(root, Vector3(0, 4, -49.5), Vector3(32, 8, 1), "rock", Color(0.6, 0.58, 0.62), 2.5)
-	deco_box(root, Vector3(0, 0.02, -42), Vector3(30, 0.04, 14), Color(0.4, 0.37, 0.34))
-	portal(root, Vector3(0, Forest.gy(0.0, -46.5), -46.5), "cave", "Entrar en la cueva", Color(0.9, 0.6, 0.3))
+	# Boca de la cueva: pasillo estrecho, oscuro y con techo de roca
+	var dark := Color(0.34, 0.32, 0.34)
+	tbox(root, Vector3(-5.8, 4, -42.5), Vector3(1.6, 8, 14), "rock", dark, 2.5)
+	tbox(root, Vector3(5.8, 4, -42.5), Vector3(1.6, 8, 14), "rock", dark, 2.5)
+	tbox(root, Vector3(0, 4, -49.6), Vector3(14, 8, 1.2), "rock", dark, 2.5)
+	tbox(root, Vector3(0, 8.6, -42.5), Vector3(14, 1.6, 14), "rock", Color(0.28, 0.27, 0.3), 2.5)
+	deco_box(root, Vector3(0, 0.03, -42.5), Vector3(10, 0.04, 13), Color(0.22, 0.2, 0.19))
+	for i in 7:
+		var sx := -4.0 + float(i % 3) * 4.0 + float(i) * 0.3
+		var sz := -37.5 - float(i) * 1.7
+		deco_box(root, Vector3(sx, 7.2, sz), Vector3(0.5, 1.4, 0.5), Color(0.3, 0.29, 0.31))
+		deco_box(root, Vector3(-sx * 0.8, 0.5, sz + 0.8), Vector3(0.9, 1.0, 0.8), Color(0.3, 0.29, 0.3))
+	portal(root, Vector3(0, Forest.gy(0.0, -46.5), -47.0), "cave", "Entrar en la cueva", Color(0.9, 0.6, 0.3))
 	var cave_light := OmniLight3D.new()
-	cave_light.light_color = Color(1.0, 0.8, 0.5)
-	cave_light.light_energy = 1.6
-	cave_light.omni_range = 22.0
-	cave_light.position = Vector3(0, 6, -42)
+	cave_light.light_color = Color(1.0, 0.6, 0.3)
+	cave_light.light_energy = 0.9
+	cave_light.omni_range = 11.0
+	cave_light.position = Vector3(0, 4, -43)
 	root.add_child(cave_light)
 	# Puerta de piedra
 	var gate := StaticBody3D.new()

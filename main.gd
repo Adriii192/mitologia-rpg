@@ -798,7 +798,7 @@ func _play_intro() -> void:
 		["Aris", "¡Ay! ...Vale. Eso ha dolido demasiado para ser un sueño."],
 		["Amaltea", "Bienvenido a Creta, en los tiempos en que los dioses aún eran jóvenes. Pero dime, náufrago, ¿cómo te llamas?"],
 		["Aris", "Aris. Me llamo Aris."],
-		["Amaltea", "¿Aris...? Qué curioso. Ese nombre me suena a alguien que conozco... pero eso es otra historia."],
+		["Amaltea", "¿Aris...? Qué curioso. Ese nombre me suena muchísimo... como si lo hubiera gritado en medio de una batalla. Qué cosas tengo en la cabeza."],
 		["Aris", "¿Creta? ¿Los dioses? ¿Estoy dentro de mi libro? ¿Y cómo vuelvo a casa?"],
 		["Amaltea", "Pues... no tengo ni idea, la verdad. Solo sé que te encontré tirado en la arena con un libro brillando a tu lado."],
 		["Amaltea", "Mira, al menos algo útil: este cuerno dorado se me rompió un día que cuidaba a un niño muy fuerte y muy travieso. Desde entonces da abundancia a quien lo sostiene."],
@@ -1051,8 +1051,44 @@ func _use_tent() -> void:
 			return
 
 
-func _play_curete_camp() -> void:
+func _play_curete_exit() -> void:
 	State.flags["curete_joined"] = true
+	_cine_start()
+	var gy: float = Zones.ground_y(0.0, -29.0)
+	player.position = Vector3(0.0, gy + 1.1, -29.0)
+	player.velocity = Vector3.ZERO
+	companion.position = Vector3(-1.4, gy, -29.6)
+	_face(player_model, 0.0, 1.0)
+	_face(companion, 0.7, 1.0)
+	var cur: Node3D = Companion.person(Color(0.62, 0.45, 0.22), "Cirbas")
+	cur.name = "CureteCamp"
+	cur.position = Vector3(9.0, Zones.ground_y(9.0, -16.0), -16.0)
+	zone.add_child(cur)
+	_cset(Vector3(0.0, gy + 2.6, -23.0), Vector3(0.0, gy + 1.4, -30.0))
+	await _cd([["", "Una luz dorada os escupe fuera de la cueva. Entre los árboles reluce algo metálico: alguien se acerca, mirando atrás a cada paso."]])
+	await _cwalk(cur, Vector3(1.5, Zones.ground_y(1.5, -26.0), -26.0), 4.0)
+	await _cd([
+		["Curete", "¡No ataquéis! Soy yo... el del bosque. El que os mandó bajar la voz."],
+		["Aris", "¡Curete! ¿Qué haces aquí?"],
+		["Curete", "Os esperaba. Vi caer a la gran arpía... y el bosque entero respiró. Hacía años que no lo oía respirar."],
+		["Curete", "Mis hermanos Curetes se fueron hace mucho. Yo me quedé golpeando el escudo, solo, por si acaso. Dentro de esa cueva duerme algo que hay que proteger, y yo ya no podía hacerlo solo."],
+		["Aris", "Por cierto, no sé cómo te llamas. \"Curete\" es el nombre de tu pueblo, ¿no?"],
+		["Curete", "Sí... los Curetes. Yo me llamo Cirbas. Soy buen carpintero y mejor herrero."],
+		["Cirbas", "Una cosa más: mientras estabais dentro, he apartado todas las piedras que cerraban el camino junto a la fuente de la aldea. Ya podéis pasar hacia el este."],
+		["Amaltea", "¡Qué manitas! Pues ven con nosotros, Cirbas. Tenemos un campamento: fuego, sitio de sobra y una cabra encantadora."],
+		["Cirbas", "¿Un campamento? ...Iré. Tomad mi casco; ya no me hace falta esconderme."],
+	])
+	State.give_item("casco_bronce")
+	await _cd([["", "¡Has recibido: Casco de bronce! Equípalo desde el MENÚ."]])
+	await _cwalk(cur, Vector3(8.0, Zones.ground_y(8.0, -20.0), -20.0), 2.5)
+	cur.queue_free()
+	_cine_end()
+	_show_hint("Cirbas irá al campamento. Abre el MENÚ y usa el cuerno cuando quieras", 7.0)
+	_autosave()
+
+
+func _play_curete_camp() -> void:
+	State.flags["tent_built"] = true
 	_cine_start()
 	player.position = Vector3(1.5, 1.1, 5.5)
 	player.velocity = Vector3.ZERO
@@ -1061,30 +1097,13 @@ func _play_curete_camp() -> void:
 	_face(companion, 0.7, -13.0)
 	var cur: Node3D = Companion.person(Color(0.62, 0.45, 0.22), "Cirbas")
 	cur.name = "CureteCamp"
-	cur.position = Vector3(1.0, 0, -19.0)
+	cur.position = Vector3(-6.2, 0, -2.2)
 	zone.add_child(cur)
-	_cset(Vector3(0.5, 2.4, 11.0), Vector3(0.5, 1.4, -5.0))
-	await _cd([["", "Entre los árboles reluce algo metálico. Alguien se acerca al fuego, mirando atrás a cada paso."]])
-	await _cwalk(cur, Vector3(0.5, 0, -6.0), 4.0)
-	await _cd([
-		["Curete", "¡No ataquéis! Soy yo... el del bosque. El que os mandó bajar la voz."],
-		["Aris", "¡Curete! ¿Qué haces aquí? ¿Cómo has encontrado este sitio?"],
-		["Curete", "Seguí la luz del fuego. Vi caer a la gran arpía... y el bosque entero respiró. Hacía años que no lo oía respirar."],
-		["Curete", "Mis hermanos Curetes se fueron hace mucho. Yo me quedé golpeando el escudo, solo, por si acaso. Estoy tan cansado de tener miedo..."],
-		["Amaltea", "Pues aquí hay fuego, sitio de sobra y una cabra encantadora. Siéntate."],
-		["Curete", "¿Cómo habéis hecho aparecer un campamento de la nada? Esto no estaba ahí esta mañana."],
-		["Amaltea", "Un cuerno, algo de magia y mucha cara dura."],
-		["Aris", "Por cierto, no sé cómo te llamas. \"Curete\" es el nombre de tu pueblo, ¿no?"],
-		["Curete", "Sí... los Curetes. Yo me llamo Cirbas."],
-		["Cirbas", "...Soy buen carpintero y mejor herrero. Si me dejáis quedarme, esa tienda rota puede volver a ser una tienda."],
-		["Amaltea", "Cirbas, bienvenido al campamento. Aquí se trabaja, se come y se descansa. Y yo elijo el orden."],
-		["Cirbas", "Tomad mi casco, entonces. Ya no me hace falta esconderme."],
-	])
-	State.give_item("casco_bronce")
-	await _cd([["", "¡Has recibido: Casco de bronce! Equípalo desde el MENÚ."]])
-	await _cwalk(cur, Vector3(-6.2, 0, -2.2), 2.4)
 	_cset(Vector3(-2.0, 2.6, 4.0), Vector3(-8.0, 1.4, -5.0))
-	await _cd([["", "Curete trabaja un buen rato con martillo y cuerdas... y la tienda se levanta de nuevo."]])
+	await _cd([
+		["Cirbas", "Ya estoy aquí. Esa tienda rota puede volver a ser una tienda; dadme un momento."],
+		["", "Cirbas trabaja un buen rato con martillo y cuerdas... y la tienda se levanta de nuevo."],
+	])
 	State.flags["tent_lv"] = 1
 	Zones.camp_tent(zone, 1)
 	cur.position = Vector3(-4.6, 0, -2.6)
@@ -1792,14 +1811,18 @@ func _boss_defeated() -> void:
 
 func _end_chapter() -> void:
 	await _run_dialog([
-		["", "Al fondo de la cueva, en una cuna hecha de ramas y miel, algo se mueve entre las mantas."],
-		["Aris", "Amaltea... ¿esto qué es?"],
-		["Amaltea", "Ay, mira tú qué casualidad. Vamos a dejarlo dormir, que ha sido un día muy largo."],
-		["", "FIN DEL CAPÍTULO 1 - Continuará..."],
+		["", "Al fondo de la cueva, en una cuna hecha de ramas y miel, un bebé se mueve entre las mantas y se ríe."],
+		["Aris", "Amaltea... ¿esto es un bebé? ¿Qué hace un bebé aquí?"],
+		["Amaltea", "...Este bebé. Esta cuna. Esta miel. Ya he estado aquí. O eso creo; tengo los recuerdos borrosos, como un sueño que se escapa."],
+		["Amaltea", "Es Zeus. Estoy segura. Y tengo la sensación de haberme despedido de él hace mucho, mucho tiempo."],
+		["Aris", "¿Despedirte? Pero si acaba de nacer."],
+		["Amaltea", "Lo sé. Algo en ese libro tuyo no respeta el orden del tiempo. Dejémoslo dormir; una luz nos sacará de la cueva."],
 	])
 	State.flags["cap1_done"] = true
+	if current_zone == "cave":
+		Zones.portal(zone, Cave.cradle_pos() + Vector3(0, 0, 5.0), "cap1", "Salir de la cueva", Color(1.0, 0.95, 0.7))
 	_autosave()
-	_show_hint("Capítulo 1 completado. Abre el MENÚ y usa el cuerno para ir al campamento", 7.0)
+	_show_hint("Una luz dorada te sacará de la cueva", 6.0)
 
 
 # ---------- Combate ----------
@@ -1895,7 +1918,7 @@ func _travel(target: String, remember: bool = true) -> void:
 		spawn_point = player.position
 		_place_companion()
 	if dest == "cap1" and from_zone == "cave":
-		player.position = Vector3(0.0, Zones.ground_y(0.0, -42.0) + 1.1, -42.0)
+		player.position = Vector3(0.0, Zones.ground_y(0.0, -29.0) + 1.1, -29.0)
 		yaw = 0.0
 		spawn_point = player.position
 		_place_companion()
@@ -1916,8 +1939,10 @@ func _travel(target: String, remember: bool = true) -> void:
 		await _play_village()
 	if current_zone == "camp" and not State.flags.has("camp_seen"):
 		await _play_camp_first()
-	if current_zone == "camp" and State.flags.has("cap1_done") and not State.flags.has("curete_joined"):
+	if current_zone == "camp" and State.flags.has("curete_joined") and not State.flags.has("tent_built"):
 		await _play_curete_camp()
+	if current_zone == "cap1" and from_zone == "cave" and State.flags.has("cap1_done") and not State.flags.has("curete_joined"):
+		await _play_curete_exit()
 	if current_zone == "cap2" and not State.flags.has("cap2_enter"):
 		State.flags["cap2_enter"] = true
 		await _run_dialog([["", "Más allá de la aldea el aire cambia: huele a hierro caliente y a ceniza. El suelo está tibio bajo las botas."], ["Aris", "¿Oyes eso? Como... martillazos. Muy lejos, y muy grandes."], ["Amaltea", "Yo no oigo nada. Qué casualidad que justo ahora se me hayan puesto las orejas planas."]])

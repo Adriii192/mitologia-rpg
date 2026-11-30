@@ -85,7 +85,7 @@ static func layout() -> void:
 	_rect(14, 26, 18, 27, 3)
 	_rect(17, 23, 21, 24, 3)
 	_rect(15, 20, 19, 21, 3)
-	_rect(10, 23, 12, 24, 3)
+	_rect(10, 23, 16, 24, 3)
 	_rect(10, 17, 26, 18, 1)
 	# 6. Pasillo y guarida
 	_rect(17, 14, 19, 16, 1)
@@ -366,6 +366,9 @@ static func build(root: Node3D) -> Dictionary:
 	# Pinchos
 	for i in 4:
 		_spike_row(root, wz(70.0 - float(i) * 2.0), float(i) * 1.1)
+	_spike_row(root, wz(33.5), 0.3)
+	_spike_row(root, wz(31.5), 1.7)
+	_spike_row(root, wz(15.5), 0.9)
 	# Cofres de los nichos
 	Zones.chest(root, Vector3(wx(5.5), 0, wz(56.5)), "cave_c1", 90.0)
 	Zones.chest(root, Vector3(wx(30.5), 0, wz(56.5)), "cave_c2", -90.0)
@@ -376,6 +379,8 @@ static func build(root: Node3D) -> Dictionary:
 	_gem(root, "blue", Vector3(wx(18.0), 0, wz(39.5)), open_door)
 	_gem(root, "gold", Vector3(wx(23.0), 0, wz(43.0)), open_door)
 	_glyphs(root)
+	if State_flag("cap1_done"):
+		Zones.portal(root, cradle_pos() + Vector3(0, 0, 5.0), "cap1", "Salir de la cueva", Color(1.0, 0.95, 0.7))
 	if not open_door:
 		var door := StaticBody3D.new()
 		door.name = "CaveDoor"
