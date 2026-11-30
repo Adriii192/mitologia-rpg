@@ -10,7 +10,8 @@ static var _meshes: Dictionary = {}
 static var _mats: Dictionary = {}
 
 
-static func _mesh(k: String) -> Mesh:
+static func _mesh(kk: String) -> Mesh:
+	var k: String = kk.split("@")[0]
 	if _meshes.has(k):
 		return _meshes[k]
 	var m: Mesh = null
@@ -56,7 +57,8 @@ static func _mesh(k: String) -> Mesh:
 	return m
 
 
-static func _bmat(k: String) -> Material:
+static func _bmat(kk: String) -> Material:
+	var k: String = kk.split("@")[0]
 	if _mats.has(k):
 		return _mats[k]
 	var m: StandardMaterial3D
@@ -105,7 +107,7 @@ static func flush(root: Node3D) -> void:
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		mi.material_override = _bmat(k)
-		if k == "rock" or k == "cyl":
+		if k.begins_with("rock") or k.begins_with("cyl"):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		else:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

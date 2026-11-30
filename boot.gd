@@ -1,6 +1,6 @@
 extends Node
 
-const FILES := ["res://main.gd", "res://zones.gd", "res://state.gd", "res://fighter.gd", "res://battle.gd", "res://dialog.gd", "res://companion.gd", "res://textures.gd", "res://house.gd", "res://character.gd", "res://nature.gd", "res://forest.gd", "res://monster.gd", "res://village.gd", "res://menu.gd", "res://beachfx.gd", "res://animals.gd", "res://vfx.gd", "res://cave.gd"]
+const FILES := ["res://main.gd", "res://zones.gd", "res://state.gd", "res://fighter.gd", "res://battle.gd", "res://dialog.gd", "res://companion.gd", "res://textures.gd", "res://house.gd", "res://character.gd", "res://nature.gd", "res://forest.gd", "res://monster.gd", "res://village.gd", "res://menu.gd", "res://beachfx.gd", "res://animals.gd", "res://vfx.gd", "res://cave.gd", "res://cavefx.gd"]
 
 
 func _ready() -> void:

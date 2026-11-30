@@ -9,6 +9,7 @@ const Nature = preload("res://nature.gd")
 const Tex = preload("res://textures.gd")
 const Forest = preload("res://forest.gd")
 const State = preload("res://state.gd")
+const Fx = preload("res://cavefx.gd")
 
 const COLS := 36
 const ROWS := 80
@@ -193,18 +194,18 @@ static func _dress(root: Node3D, rng: RandomNumberGenerator) -> void:
 				for k in 2:
 					var off: Vector3 = tang * rng.randf_range(-1.8, 1.8)
 					var s: float = rng.randf_range(0.7, 1.7)
-					Nature.add("rock", edge + off + Vector3(0, 0.2, 0) - Vector3(float(dv.x), 0, float(dv.y)) * 0.3, Vector3(s, s * 0.8, s), Vector3(0, rng.randf() * 180.0, 0), Color(0.42, 0.4, 0.42).lerp(Color(0.3, 0.28, 0.32), rng.randf()))
+					Nature.add(Fx.ck("rock", center.z), edge + off + Vector3(0, 0.2, 0) - Vector3(float(dv.x), 0, float(dv.y)) * 0.3, Vector3(s, s * 0.8, s), Vector3(0, rng.randf() * 180.0, 0), Color(0.42, 0.4, 0.42).lerp(Color(0.3, 0.28, 0.32), rng.randf()))
 				if rng.randf() < 0.45:
 					var h: float = rng.randf_range(0.8, 2.6)
-					Nature.add("cone", edge + tang * rng.randf_range(-1.5, 1.5) - Vector3(float(dv.x), 0, float(dv.y)) * 0.6 + Vector3(0, h * 0.5, 0), Vector3(rng.randf_range(0.3, 0.6), h, rng.randf_range(0.3, 0.6)), Vector3.ZERO, Color(0.4, 0.37, 0.4))
+					Nature.add(Fx.ck("cone", center.z), edge + tang * rng.randf_range(-1.5, 1.5) - Vector3(float(dv.x), 0, float(dv.y)) * 0.6 + Vector3(0, h * 0.5, 0), Vector3(rng.randf_range(0.3, 0.6), h, rng.randf_range(0.3, 0.6)), Vector3.ZERO, Color(0.4, 0.37, 0.4))
 				# antorchas en la pared
 				if (c * 7 + r * 13 + dv.x * 3) % 11 == 0:
-					torch(root, edge + Vector3(0, 2.6, 0) - Vector3(float(dv.x), 0, float(dv.y)) * 0.15, Vector2(float(dv.x), float(dv.y)), lights % 2 == 0 and lights < 26)
+					torch(root, edge + Vector3(0, 2.6, 0) - Vector3(float(dv.x), 0, float(dv.y)) * 0.15, Vector2(float(dv.x), float(dv.y)), lights % 3 == 0 and lights < 12)
 					lights += 1
 			# estalactitas
 			if rng.randf() < 0.28:
 				var h2: float = rng.randf_range(2.0, 5.5)
-				Nature.add("cone", center + Vector3(rng.randf_range(-1.7, 1.7), WALL_H - h2 * 0.5, rng.randf_range(-1.7, 1.7)), Vector3(rng.randf_range(0.4, 1.1), h2, rng.randf_range(0.4, 1.1)), Vector3(180, 0, 0), Color(0.3, 0.28, 0.32))
+				Nature.add(Fx.ck("cone", center.z), center + Vector3(rng.randf_range(-1.7, 1.7), WALL_H - h2 * 0.5, rng.randf_range(-1.7, 1.7)), Vector3(rng.randf_range(0.4, 1.1), h2, rng.randf_range(0.4, 1.1)), Vector3(180, 0, 0), Color(0.22, 0.2, 0.25))
 	# cristales brillantes
 	for k in 40:
 		var cc: int = rng.randi_range(5, 31)
@@ -220,7 +221,7 @@ static func _dress(root: Node3D, rng: RandomNumberGenerator) -> void:
 			var hh: float = rng.randf_range(0.5, 1.4)
 			var m: MeshInstance3D = Zones.deco_box(root, base + Vector3(rng.randf_range(-0.4, 0.4), hh * 0.5, rng.randf_range(-0.4, 0.4)), Vector3(0.22, hh, 0.22), col, Vector3(rng.randf_range(-15, 15), rng.randf() * 90.0, rng.randf_range(-15, 15)), 1.8)
 			m.scale = Vector3.ONE
-		if k % 4 == 0:
+		if k % 8 == 0:
 			var l := OmniLight3D.new()
 			l.light_color = col
 			l.light_energy = 0.7
@@ -348,7 +349,13 @@ static func build(root: Node3D) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5150
 	_build_terrain(root)
+	Fx.grid = grid
+	for ch in root.get_children():
+		if ch is DirectionalLight3D:
+			(ch as DirectionalLight3D).visible = false
 	_dress(root, rng)
+	Fx.walls_and_ceiling(root, rng)
+	Fx.floor_detail(root, rng)
 	# Entrada: pilares, friso y portal de vuelta
 	for sx in [-1.0, 1.0]:
 		var s: float = sx
@@ -412,6 +419,13 @@ static func build(root: Node3D) -> Dictionary:
 		root.add_child(ll)
 	# Guarida de Aelo
 	_lair(root, rng)
+	Fx.hall(root, rng)
+	Fx.spike_hall(root, rng)
+	Fx.gruta(root, rng)
+	Fx.crystal_room(root, rng, [Vector3(wx(13.0), 0, wz(43.0)), Vector3(wx(18.0), 0, wz(39.5)), Vector3(wx(23.0), 0, wz(43.0))], wz(35.0))
+	Fx.pit(root, rng)
+	Fx.lair(root, rng, cradle_pos())
+	Fx.flush_glow(root)
 	# Luces de las salas
 	for lp in [Vector3(0, 7, wz(76.0)), Vector3(0, 7, wz(56.0)), Vector3(0, 7, wz(42.0)), Vector3(0, 7, wz(8.0)), Vector3(0, 7, wz(30.0))]:
 		var l1 := OmniLight3D.new()
