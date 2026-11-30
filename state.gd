@@ -7,6 +7,7 @@ static var party: Array = []
 static var defeated: Dictionary = {}
 static var flags: Dictionary = {}
 static var inventory: Array = []
+static var cons: Dictionary = {}
 static var dracmas: int = 0
 static var last_zone: String = "beach"
 static var last_pos: Vector3 = Vector3.ZERO
@@ -24,6 +25,15 @@ const ITEMS := {
 	"zamarra": {"name": "Zamarra de pastor", "slot": "armor", "desc": "Piel de cabra curtida. Huele a cabra, pero abriga.", "def": 3, "sdef": 1, "hp": 8},
 	"arco": {"name": "Arco de cazadora", "slot": "weapon", "desc": "Un arco ligero de madera de fresno.", "atk": 4, "spd": 2, "crit": 3},
 	"espada_bronce": {"name": "Espada de bronce", "slot": "weapon", "desc": "Una hoja antigua con aire de leyenda.", "atk": 7, "crit": 3},
+}
+const CONSUMABLES := {
+	"pocion": {"name": "Poción", "hp": 30, "desc": "Un frasco de brebaje de hierbas. Recupera 30 PV."},
+	"eter": {"name": "Éter", "mp": 10, "desc": "Un trago de néctar azul. Recupera 10 PM."},
+}
+const KEY_ITEMS := {
+	"_libro": {"name": "Libro de mitología", "desc": "El libro que te trajo hasta aquí. Guarda tu viaje en el campamento."},
+	"_cuerno": {"name": "Cuerno de Amaltea", "desc": "Te lleva al campamento desde los sitios tranquilos."},
+	"_sello": {"name": "Sello antiguo", "desc": "Un sello grabado que abre una puerta olvidada."},
 }
 const SLOT_NAMES := {"weapon": "Arma", "helmet": "Casco", "armor": "Armadura", "shield": "Escudo"}
 
@@ -166,6 +176,10 @@ static func add_nika() -> void:
 	party.append(n)
 
 
+static func add_cons(id: String, n: int) -> void:
+	cons[id] = int(cons.get(id, 0)) + n
+
+
 static func give_item(id: String) -> void:
 	if not inventory.has(id):
 		inventory.append(id)
@@ -226,6 +240,7 @@ static func reset() -> void:
 	defeated = {}
 	flags = {}
 	inventory = []
+	cons = {}
 	dracmas = 0
 	last_zone = "beach"
 	last_pos = Vector3.ZERO
@@ -256,6 +271,7 @@ static func save_game(zone: String, pos: Vector3) -> void:
 	cf.set_value("s", "flags", flags)
 	cf.set_value("s", "inventory", inventory)
 	cf.set_value("s", "dracmas", dracmas)
+	cf.set_value("s", "cons", cons)
 	cf.set_value("s", "zone", zone)
 	cf.set_value("s", "pos", pos)
 	cf.set_value("s", "last_zone", last_zone)
@@ -298,6 +314,7 @@ static func load_game() -> Dictionary:
 	flags = cf.get_value("s", "flags", {})
 	inventory = cf.get_value("s", "inventory", [])
 	dracmas = int(cf.get_value("s", "dracmas", 0))
+	cons = cf.get_value("s", "cons", {})
 	last_zone = str(cf.get_value("s", "last_zone", "beach"))
 	if last_zone == "cap1":
 		last_zone = "beach"

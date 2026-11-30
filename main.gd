@@ -808,6 +808,8 @@ func _do_action(node: Node3D) -> void:
 		_use_tent()
 	elif action == "save":
 		_save_book()
+	elif action == "pet":
+		_pet_dog(node)
 	elif action == "end":
 		_end_chapter()
 
@@ -1072,9 +1074,111 @@ func _play_camp_first() -> void:
 		["Amaltea", "Exacto. Y, Aris... este sitio necesita tu ayuda. Hay que arreglarlo y darle vidilla: tienda, herramientas, quizá algún vecino."],
 		["Amaltea", "Yo sola con un cuerno no puedo. Tú, con dracmas y buen ánimo, sí."],
 		["Aris", "Cuenta conmigo."],
+		["Amaltea", "Toma, unas provisiones que guardo aquí: dos frasquitos de poción y uno de éter."],
+		["", "Has recibido: 2 Pociones y 1 Éter. Los encontrarás en el MENÚ, pestaña Bolsa."],
 	])
+	State.add_cons("pocion", 2)
+	State.add_cons("eter", 1)
 	_cine_end()
 	_show_hint("Para guardar la partida, toca el libro del campamento", 7.0)
+
+
+func _walk_legs(a: Node3D, moving: bool, t: float, amp: float) -> void:
+	var legs: Array = a.get_meta("legs", []) as Array
+	for i in legs.size():
+		var lg := legs[i] as Node3D
+		if lg == null:
+			continue
+		var tgt: float = sin(t * 9.0 + float(i % 2) * PI + float(i / 2) * PI * 0.5) * amp if moving else 0.0
+		lg.rotation.x = lerpf(lg.rotation.x, tgt, 0.3)
+
+
+func _update_wander(delta: float) -> void:
+	var tnow: float = Time.get_ticks_msec() / 1000.0
+	var pp: Vector3 = player.global_position
+	for n in get_tree().get_nodes_in_group("wander"):
+		var a := n as Node3D
+		if a == null:
+			continue
+		var home: Vector3 = a.get_meta("home") as Vector3
+		var r: float = float(a.get_meta("r"))
+		var sp: float = float(a.get_meta("sp"))
+		var wait: float = float(a.get_meta("wait", 0.0))
+		var moving: bool = false
+		if wait > 0.0:
+			a.set_meta("wait", wait - delta)
+			var hd: Node3D = a.get_node_or_null("Rig/Head") as Node3D
+			if hd != null:
+				hd.rotation.x = lerpf(hd.rotation.x, 0.35 + sin(tnow * 2.0 + float(a.get_meta("ph"))) * 0.08, 0.1)
+		else:
+			var tg: Vector3 = a.get_meta("tgt", home) as Vector3
+			var d: Vector3 = tg - a.position
+			d.y = 0.0
+			if d.length() < 0.25:
+				a.set_meta("wait", randf_range(1.5, 5.0))
+				var ang: float = randf() * TAU
+				var rad: float = randf() * r
+				a.set_meta("tgt", home + Vector3(cos(ang) * rad, 0, sin(ang) * rad))
+			else:
+				var yaw: float = atan2(d.x, d.z)
+				a.rotation.y = lerp_angle(a.rotation.y, yaw, minf(1.0, delta * 4.0))
+				a.position += d.normalized() * sp * delta
+				moving = true
+		_walk_legs(a, moving, tnow, 0.5)
+	for n in get_tree().get_nodes_in_group("dogs"):
+		var dg := n as Node3D
+		if dg == null:
+			continue
+		var home2: Vector3 = dg.get_meta("home") as Vector3
+		var to_p: Vector3 = pp - dg.position
+		to_p.y = 0.0
+		var dist: float = to_p.length()
+		var mv: bool = false
+		var tail := dg.get_meta("tail") as Node3D
+		if dist < 16.0 and dist > 1.7:
+			var spd: float = 5.0 if dist > 5.0 else 3.0
+			dg.rotation.y = lerp_angle(dg.rotation.y, atan2(to_p.x, to_p.z), minf(1.0, delta * 8.0))
+			dg.position += to_p.normalized() * spd * delta
+			mv = true
+		elif dist <= 1.7:
+			dg.rotation.y = lerp_angle(dg.rotation.y, atan2(to_p.x, to_p.z), minf(1.0, delta * 8.0))
+		elif dist > 24.0 and dg.position.distance_to(home2) > 1.0:
+			var back: Vector3 = home2 - dg.position
+			back.y = 0.0
+			dg.rotation.y = lerp_angle(dg.rotation.y, atan2(back.x, back.z), minf(1.0, delta * 4.0))
+			dg.position += back.normalized() * 3.0 * delta
+			mv = true
+		_walk_legs(dg, mv, tnow * 1.6, 0.7)
+		if tail != null:
+			var happy: bool = dist < 8.0
+			tail.rotation.y = sin(tnow * (22.0 if happy else 6.0)) * (0.7 if happy else 0.25)
+
+
+func _pet_dog(dg: Node3D) -> void:
+	var parent := dg.get_parent() as Node3D
+	var lines: Array = [["", "Te agachas y rascas al perrito tras las orejas. Mueve la cola tan fuerte que se le va el cuerpo entero."], ["Aris", "¡Qué bueno eres! ¿Quién es un buen chico?"], ["", "El perro te lame la mano y se tumba panza arriba para que sigas. Te sientes mejor."]]
+	if State.flags.has("dog_petted"):
+		lines = [["", "El perrito cierra los ojos y suspira feliz mientras lo acaricias."]]
+	State.flags["dog_petted"] = true
+	if parent != null:
+		for k in 6:
+			var h := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.09
+			sm.height = 0.18
+			h.mesh = sm
+			var m := StandardMaterial3D.new()
+			m.albedo_color = Color(1.0, 0.35, 0.5)
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			h.material_override = m
+			h.position = dg.position + Vector3(randf_range(-0.4, 0.4), 1.3, randf_range(-0.4, 0.4))
+			parent.add_child(h)
+			var tw := create_tween()
+			tw.tween_property(h, "position:y", h.position.y + 1.4, 1.6)
+			tw.parallel().tween_property(m, "albedo_color:a", 0.0, 1.6)
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			tw.tween_callback(h.queue_free)
+	await _run_dialog(lines)
 
 
 func _use_fountain() -> void:
@@ -1794,6 +1898,8 @@ func _process(delta: float) -> void:
 	if in_battle or traveling:
 		return
 	_update_companion(delta)
+	if current_zone == "village":
+		_update_wander(delta)
 	if locked or in_dialog or in_charmenu or in_choice:
 		return
 	var found: Node3D = null

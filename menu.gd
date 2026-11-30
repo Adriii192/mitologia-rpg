@@ -15,6 +15,8 @@ var who: int = 0           # indice del personaje
 var sel_mode: bool = false # false = lista del grupo, true = ficha del personaje
 var ov: Dictionary = {}    # cuadro de ayuda: {"title", "text", "pulse"}
 var ov_key: String = ""
+var bag_tab: int = 0
+var bag_sel: String = ""
 var _tex: Dictionary = {}
 var slot_sel: String = "weapon"
 var horn_ok: bool = true
@@ -27,12 +29,14 @@ var svc: SubViewportContainer
 var model: Node3D
 var spin: float = 0.0
 const SLOTS := ["weapon", "helmet", "armor", "shield"]
-const TABS := ["Estado", "Equipo", "Habilidades", "Parámetros"]
+const TABS := ["Estado", "Equipo", "Habilidades", "Parámetros", "Bolsa"]
+const BAG_TABS := ["Equipo", "Consumibles", "Artefactos", "Clave"]
 const INFO := {
 	"0": ["ESTADO", "Aquí ves de un vistazo la vida (PV), los puntos de magia (PM) y la experiencia del personaje.\n\nAbajo aparece su punto fuerte: si equipas lo que le va, gana un plus extra en sus parámetros."],
 	"1": ["EQUIPO", "Cada personaje tiene 4 huecos: ARMA, CASCO, ARMADURA y ESCUDO.\n\n1) Toca un hueco de la izquierda.\n2) A la derecha elige el objeto para equiparlo. «Quitar» lo desequipa.\n\nLo que llevas puesto se ve en combate y cambia tus parámetros (en verde)."],
 	"2": ["HABILIDADES", "Las habilidades se usan en combate gastando PM.\n\nLos huecos con «?» están bloqueados: se desbloquean al subir de nivel, y cada personaje aprende las suyas."],
 	"3": ["PARÁMETROS", "Al subir de nivel ganas puntos (5 por nivel, 10 cada 10 niveles). Pulsa «+» para gastarlos:\n\nVida: aguantas más golpes.  PM: más magia.\nAtaque: más daño.  Defensa: menos daño físico.\nAt. Especial: más poder mágico.  Def. Especial: menos daño mágico.\nVelocidad: actúas antes.  Crítico: más golpes críticos.\nEvasión: esquivas más ataques."],
+	"4": ["BOLSA", "Aquí guardas todo lo que vas encontrando, ordenado en pestañas:\n\nEQUIPO: armas, cascos, armaduras y escudos (se equipan en la pestaña Equipo).\nCONSUMIBLES: pociones y éteres. Toca uno y luego toca a un personaje de la derecha para usarlo.\nARTEFACTOS: los objetos míticos especiales que irás consiguiendo.\nCLAVE: objetos importantes de la historia."],
 	"horn": ["EL CUERNO DE AMALTEA", "Aquí, en el MENÚ (el botón de arriba a la derecha de la pantalla), está el Cuerno de Amaltea, abajo a la izquierda.\n\nPúlsalo para viajar al campamento y volver después al mismo sitio.\n\nSolo funciona en lugares tranquilos: donde hay peligro, el cuerno se niega."],
 }
 
@@ -119,7 +123,7 @@ func _process(delta: float) -> void:
 
 func _tab_rect(i: int) -> Rect2:
 	var s: float = _s()
-	return Rect2((320.0 + float(i) * 188.0) * s, 14.0 * s, 180.0 * s, 52.0 * s)
+	return Rect2((320.0 + float(i) * 168.0) * s, 14.0 * s, 160.0 * s, 52.0 * s)
 
 
 func _close_rect() -> Rect2:
@@ -136,6 +140,39 @@ func _card_rect(i: int) -> Rect2:
 	var n: int = maxi(State.party.size(), 1)
 	var h: float = minf(120.0, (720.0 - 110.0) / float(n) - 10.0)
 	return Rect2(_v().x - 280.0 * s, (92.0 + float(i) * (h + 10.0)) * s, 260.0 * s, h * s)
+
+
+func _list_rect(i: int) -> Rect2:
+	var s: float = _s()
+	return Rect2(320.0 * s, (132.0 + float(i) * 166.0) * s, _v().x - 420.0 * s, 154.0 * s)
+
+
+func _sub_rect(i: int) -> Rect2:
+	var s: float = _s()
+	return Rect2((320.0 + float(i) * 176.0) * s, 84.0 * s, 166.0 * s, 44.0 * s)
+
+
+func _bag_row(i: int) -> Rect2:
+	var s: float = _s()
+	return Rect2(320.0 * s, (140.0 + float(i) * 72.0) * s, _cr() - 320.0 * s, 64.0 * s)
+
+
+func _bag_items() -> Array:
+	var out: Array = []
+	if bag_tab == 0:
+		for id in State.inventory:
+			out.append(str(id))
+	elif bag_tab == 1:
+		for id in State.cons.keys():
+			if int(State.cons[id]) > 0:
+				out.append(str(id))
+	elif bag_tab == 3:
+		if State.flags.has("intro_done"):
+			out.append("_libro")
+			out.append("_cuerno")
+		if State.flags.has("sello"):
+			out.append("_sello")
+	return out
 
 
 func _back_rect() -> Rect2:
@@ -229,7 +266,7 @@ func handle_touch(pos: Vector2) -> void:
 			return
 		closed.emit()
 		return
-	for i in 4:
+	for i in 5:
 		if _tab_rect(i).has_point(pos):
 			if tut >= 0 and i != 1:
 				return
@@ -257,13 +294,22 @@ func handle_touch(pos: Vector2) -> void:
 					tutorial_done.emit()
 			return
 		return
-	for i in State.party.size():
-		if _card_rect(i).has_point(pos):
-			who = i
-			_build_model()
-			if not sel_mode:
+	if not sel_mode:
+		for i in State.party.size():
+			if _list_rect(i).has_point(pos):
+				who = i
+				_build_model()
 				_enter_page(0)
-			return
+				return
+	else:
+		for i in State.party.size():
+			if _card_rect(i).has_point(pos):
+				if page == 4 and bag_tab == 1 and bag_sel != "":
+					_use_cons(bag_sel, State.party[i])
+					return
+				who = i
+				_build_model()
+				return
 	if _horn_rect().has_point(pos):
 		if horn_ok:
 			horn_pressed.emit()
@@ -295,6 +341,20 @@ func handle_touch(pos: Vector2) -> void:
 				State.equip_item(f, id)
 				_build_model()
 				return
+	elif page == 4:
+		for i in 4:
+			if _sub_rect(i).has_point(pos):
+				bag_tab = i
+				bag_sel = ""
+				return
+		if bag_tab == 1:
+			var its: Array = _bag_items()
+			for i in its.size():
+				if _bag_row(i).has_point(pos):
+					bag_sel = "" if bag_sel == str(its[i]) else str(its[i])
+					if bag_sel != "":
+						_note("Toca a quién quieres darle el objeto (personajes de la derecha).")
+					return
 	elif page == 3:
 		for i in State.STAT_KEYS.size():
 			if _plus_rect(i).has_point(pos) and f.free_pts > 0:
@@ -308,6 +368,25 @@ func handle_touch(pos: Vector2) -> void:
 				if k == "mp":
 					f.mp = mini(f.max_mp, f.mp + 2)
 				return
+
+
+func _use_cons(id: String, f) -> void:
+	var d: Dictionary = State.CONSUMABLES[id]
+	var healed: bool = false
+	if d.has("hp") and f.hp < f.max_hp:
+		f.hp = mini(f.max_hp, f.hp + int(d["hp"]))
+		healed = true
+	if d.has("mp") and f.mp < f.max_mp:
+		f.mp = mini(f.max_mp, f.mp + int(d["mp"]))
+		healed = true
+	if not healed:
+		_note("%s ya está al máximo." % f.fname)
+		return
+	State.cons[id] = int(State.cons[id]) - 1
+	if int(State.cons[id]) <= 0:
+		State.cons.erase(id)
+		bag_sel = ""
+	_note("%s usa %s." % [f.fname, str(d["name"])])
 
 
 func _note(t: String) -> void:
@@ -375,16 +454,16 @@ func _draw() -> void:
 	ui.draw_rect(Rect2(0, 0, v.x, 80.0 * s), Color(0.1, 0.12, 0.25, 1.0))
 	_txt("MENÚ", Vector2(30.0 * s, 52.0 * s), 38.0, Color(0.95, 0.8, 0.35))
 	var f = State.party[who]
-	for i in 4:
+	for i in 5:
 		var r: Rect2 = _tab_rect(i)
 		var sel: bool = sel_mode and i == page
 		_panel(r, Color(0.3, 0.38, 0.65, 1.0) if sel else Color(0.13, 0.16, 0.3, 1.0), gold if sel else Color(0.4, 0.45, 0.6))
-		_ctr(TABS[i], r, 23.0, Color(1, 1, 1) if (tut < 0 or i == 1) else Color(0.5, 0.5, 0.55))
+		_ctr(TABS[i], r, 22.0, Color(1, 1, 1) if (tut < 0 or i == 1) else Color(0.5, 0.5, 0.55))
 		if i == 3 and f.free_pts > 0:
 			_dot(r.position + Vector2(r.size.x - 8.0 * s, 8.0 * s))
 	_panel(_close_rect(), Color(0.4, 0.15, 0.15, 1.0), Color(0.9, 0.5, 0.4))
 	_ctr("X", _close_rect(), 28.0)
-	_txt("Dracmas: %d" % State.dracmas, Vector2(v.x - 420.0 * s, 52.0 * s), 28.0, Color(1.0, 0.88, 0.4))
+	_txt("Dracmas: %d" % State.dracmas, Vector2(v.x - 400.0 * s, 52.0 * s), 26.0, Color(1.0, 0.88, 0.4))
 	# Panel izquierdo
 	_panel(Rect2(20.0 * s, 78.0 * s, 270.0 * s, v.y - 98.0 * s), Color(0.09, 0.1, 0.2, 1.0), Color(0.3, 0.35, 0.55))
 	if sel_mode:
@@ -403,8 +482,8 @@ func _draw() -> void:
 	var hr: Rect2 = _horn_rect()
 	_panel(hr, Color(0.55, 0.42, 0.12, 1.0) if horn_ok else Color(0.2, 0.2, 0.24, 1.0), gold if horn_ok else Color(0.4, 0.4, 0.45))
 	_ctr("Cuerno de Amaltea", hr, 22.0, Color(1, 1, 1) if horn_ok else Color(0.6, 0.6, 0.65))
-	# Columna derecha: grupo con retrato y nombre
-	for i in State.party.size():
+	# Columna derecha: grupo con retrato y nombre (solo en las fichas)
+	for i in (State.party.size() if sel_mode else 0):
 		var cr: Rect2 = _card_rect(i)
 		var p = State.party[i]
 		var on: bool = i == who
@@ -431,6 +510,8 @@ func _draw() -> void:
 		_draw_equip(f)
 	elif page == 2:
 		_draw_skills(f)
+	elif page == 4:
+		_draw_bag()
 	else:
 		_draw_stats(f)
 	if note_t > 0.0:
@@ -472,22 +553,76 @@ func _draw_overlay() -> void:
 
 func _draw_list() -> void:
 	var s: float = _s()
-	_txt("Grupo", Vector2(320.0 * s, 112.0 * s), 30.0, Color(0.95, 0.8, 0.35))
-	var hint := Rect2(320.0 * s, 128.0 * s, _cr() - 320.0 * s, 70.0 * s)
-	_panel(hint, Color(0.11, 0.13, 0.26, 1.0), Color(0.3, 0.35, 0.55), 2)
-	_ctr("Elige un personaje de la derecha (o una pestaña de arriba).", hint, 24.0, Color(0.85, 0.88, 1.0))
+	var gold := Color(0.85, 0.7, 0.3)
+	_txt("Grupo — toca un personaje", Vector2(320.0 * s, 112.0 * s), 28.0, Color(0.95, 0.8, 0.35))
 	for i in State.party.size():
 		var p = State.party[i]
-		var y: float = (210.0 + float(i) * 150.0) * s
-		var r := Rect2(320.0 * s, y, _cr() - 320.0 * s, 136.0 * s)
-		_panel(r, Color(0.11, 0.13, 0.26, 1.0), Color(0.3, 0.35, 0.55), 2)
-		_txt("%s  —  %s" % [p.fname, str((State.CHARS[p.fname] as Dictionary).get("role", ""))], Vector2(r.position.x + 20.0 * s, y + 38.0 * s), 28.0)
-		_txt("Nv %d" % p.level, Vector2(r.position.x + 20.0 * s, y + 72.0 * s), 22.0, Color(0.85, 0.85, 0.9))
-		_txt("PV %d/%d" % [p.hp, p.max_hp], Vector2(r.position.x + 20.0 * s, y + 104.0 * s), 20.0, Color(0.9, 0.9, 0.9))
-		_bar(Rect2(r.position.x + 170.0 * s, y + 90.0 * s, 260.0 * s, 12.0 * s), float(p.hp) / float(maxi(p.max_hp, 1)), Color(0.3, 0.85, 0.35))
-		_bar(Rect2(r.position.x + 170.0 * s, y + 112.0 * s, 260.0 * s, 12.0 * s), float(p.mp) / float(maxi(p.max_mp, 1)), Color(0.3, 0.55, 0.95))
+		var r: Rect2 = _list_rect(i)
+		_panel(r, Color(0.3, 0.38, 0.65, 1.0) if i == who else Color(0.11, 0.13, 0.26, 1.0), gold if i == who else Color(0.3, 0.35, 0.55), 3)
+		var ph: float = r.size.y - 20.0 * s
+		var pr := Rect2(r.position + Vector2(10.0 * s, 10.0 * s), Vector2(ph, ph))
+		var tex: Texture2D = _portrait(str(p.fname))
+		if tex != null:
+			ui.draw_texture_rect(tex, pr, false)
+		else:
+			ui.draw_rect(pr, Color(0.2, 0.22, 0.35))
+		ui.draw_rect(pr, gold, false, 2.0)
+		var x0: float = pr.end.x + 24.0 * s
+		_txt("%s  —  %s" % [p.fname, str((State.CHARS[p.fname] as Dictionary).get("role", ""))], Vector2(x0, r.position.y + 48.0 * s), 30.0)
+		_txt("Nivel %d" % p.level, Vector2(x0, r.position.y + 82.0 * s), 22.0, Color(0.85, 0.85, 0.9))
+		_txt("PV %d/%d" % [p.hp, p.max_hp], Vector2(x0, r.position.y + 114.0 * s), 20.0, Color(0.9, 0.9, 0.9))
+		_bar(Rect2(x0 + 150.0 * s, r.position.y + 100.0 * s, 300.0 * s, 12.0 * s), float(p.hp) / float(maxi(p.max_hp, 1)), Color(0.3, 0.85, 0.35))
+		_bar(Rect2(x0 + 150.0 * s, r.position.y + 122.0 * s, 300.0 * s, 12.0 * s), float(p.mp) / float(maxi(p.max_mp, 1)), Color(0.3, 0.55, 0.95))
 		if p.free_pts > 0:
-			_txt("%d puntos sin gastar (pestaña Parámetros)" % p.free_pts, Vector2(r.position.x + 470.0 * s, y + 80.0 * s), 20.0, Color(1.0, 0.88, 0.4))
+			_txt("%d puntos sin gastar" % p.free_pts, Vector2(x0 + 480.0 * s, r.position.y + 112.0 * s), 20.0, Color(1.0, 0.88, 0.4))
+			_dot(r.position + Vector2(r.size.x - 14.0 * s, 14.0 * s))
+
+
+func _draw_bag() -> void:
+	var s: float = _s()
+	var gold := Color(0.85, 0.7, 0.3)
+	for i in 4:
+		var sr: Rect2 = _sub_rect(i)
+		_panel(sr, Color(0.3, 0.38, 0.65, 1.0) if i == bag_tab else Color(0.13, 0.16, 0.3, 1.0), gold if i == bag_tab else Color(0.4, 0.45, 0.6))
+		_ctr(BAG_TABS[i], sr, 21.0)
+	var its: Array = _bag_items()
+	if bag_tab == 2:
+		var pr := Rect2(320.0 * s, 150.0 * s, _cr() - 320.0 * s, 200.0 * s)
+		_panel(pr, Color(0.11, 0.13, 0.26, 1.0), Color(0.3, 0.35, 0.55), 2)
+		ui.draw_multiline_string(ThemeDB.fallback_font, Vector2(pr.position.x + 24.0 * s, pr.position.y + 50.0 * s), "Aún no tienes ningún artefacto especial.\nAquí se guardarán los objetos míticos que encuentres en tu viaje: reliquias de dioses y titanes que potencian al grupo.", HORIZONTAL_ALIGNMENT_LEFT, pr.size.x - 48.0 * s, int(22.0 * s), -1, Color(0.85, 0.88, 1.0))
+		return
+	if its.is_empty():
+		var er := Rect2(320.0 * s, 150.0 * s, _cr() - 320.0 * s, 90.0 * s)
+		_panel(er, Color(0.11, 0.13, 0.26, 1.0), Color(0.3, 0.35, 0.55), 2)
+		_ctr("Vacío por ahora.", er, 24.0, Color(0.7, 0.72, 0.8))
+		return
+	for i in its.size():
+		var id: String = str(its[i])
+		var r: Rect2 = _bag_row(i)
+		var sel: bool = id == bag_sel
+		_panel(r, Color(0.3, 0.38, 0.65, 1.0) if sel else Color(0.11, 0.13, 0.26, 1.0), gold if sel else Color(0.3, 0.35, 0.55), 2)
+		var nm: String = id
+		var ds: String = ""
+		var right: String = ""
+		if bag_tab == 0 and State.ITEMS.has(id):
+			var it: Dictionary = State.ITEMS[id]
+			nm = str(it["name"])
+			ds = str(it.get("desc", ""))
+			var owner = State.equipped_by(id)
+			right = ("Equipado: %s" % owner.fname) if owner != null else "Libre"
+			right += "  (%s)" % str(State.SLOT_NAMES.get(str(it["slot"]), ""))
+		elif bag_tab == 1 and State.CONSUMABLES.has(id):
+			var cd: Dictionary = State.CONSUMABLES[id]
+			nm = str(cd["name"])
+			ds = str(cd["desc"])
+			right = "x%d" % int(State.cons[id])
+		elif bag_tab == 3 and State.KEY_ITEMS.has(id):
+			nm = str((State.KEY_ITEMS[id] as Dictionary)["name"])
+			ds = str((State.KEY_ITEMS[id] as Dictionary)["desc"])
+		_txt(nm, Vector2(r.position.x + 18.0 * s, r.position.y + 28.0 * s), 24.0)
+		_txt(ds, Vector2(r.position.x + 18.0 * s, r.position.y + 54.0 * s), 17.0, Color(0.75, 0.78, 0.88))
+		if right != "":
+			_txt(right, Vector2(r.end.x - 260.0 * s, r.position.y + 38.0 * s), 20.0, Color(1.0, 0.9, 0.5))
 
 
 func _draw_state(f) -> void:

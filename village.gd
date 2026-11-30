@@ -6,6 +6,8 @@ const Zones = preload("res://zones.gd")
 const Nature = preload("res://nature.gd")
 const Tex = preload("res://textures.gd")
 const Companion = preload("res://companion.gd")
+const Vfx = preload("res://vfx.gd")
+const Animals = preload("res://animals.gd")
 
 
 static func _prism(parent: Node3D, pos: Vector3, size: Vector3, col: Color, tex_name: String) -> void:
@@ -21,7 +23,7 @@ static func _prism(parent: Node3D, pos: Vector3, size: Vector3, col: Color, tex_
 	parent.add_child(mi)
 
 
-static func house(root: Node3D, pos: Vector3, w: float, d: float, h: float, wallc: Color, roofc: Color, doorc: Color) -> void:
+static func house(root: Node3D, pos: Vector3, w: float, d: float, h: float, wallc: Color, roofc: Color, doorc: Color, rng: RandomNumberGenerator = null, idx: int = 0) -> void:
 	var g := Node3D.new()
 	g.position = pos
 	var dir := Vector3(-pos.x, 0, -pos.z)
@@ -41,6 +43,8 @@ static func house(root: Node3D, pos: Vector3, w: float, d: float, h: float, wall
 		Zones.deco_box(g, Vector3(wx + 0.62, 1.9, d * 0.5 + 0.09), Vector3(0.34, 0.95, 0.06), doorc)
 		Zones.deco_box(g, Vector3(wx, 1.3, d * 0.5 + 0.2), Vector3(1.0, 0.25, 0.3), Color(0.45, 0.3, 0.18))
 	Zones.deco_box(g, Vector3(w * 0.3, h + 1.6, -d * 0.2), Vector3(0.6, 1.2, 0.6), Color(0.92, 0.9, 0.85))
+	if rng != null:
+		Vfx.house_detail(g, w, d, h, rng, doorc, idx)
 
 
 static func well(root: Node3D, pos: Vector3) -> void:
@@ -233,6 +237,10 @@ static func stable(root: Node3D, pos: Vector3, yaw_deg: float) -> void:
 		if k < 5:
 			Zones.deco_box(g, Vector3(fx + 0.8, 0.95, 5.2), Vector3(1.6, 0.1, 0.1), wood)
 			Zones.deco_box(g, Vector3(fx + 0.8, 0.55, 5.2), Vector3(1.6, 0.1, 0.1), wood)
+	var srng := RandomNumberGenerator.new()
+	srng.seed = 4242
+	Vfx.stable_detail(g, srng)
+	Vfx.paddock(root, g, srng)
 	Zones.tag(g, Vector3(0, 6.0, 0), "Establo")
 
 
@@ -296,7 +304,7 @@ static func build(root: Node3D) -> Dictionary:
 		var an2: float = float(a) * TAU / 8.0
 		_road_pts.append(fpos + Vector3(cos(an2) * 5.0, 0, sin(an2) * 5.0))
 	_road_pts.append(fpos)
-	fountain(root, fpos)
+	Vfx.fountain_grand(root, fpos)
 	var spos := Vector3(-52, 0, -6)
 	stable(root, spos, 90.0)
 	for a in 5:
@@ -311,9 +319,9 @@ static func build(root: Node3D) -> Dictionary:
 	var i: int = 0
 	for sp in spots:
 		var v: Vector3 = sp
-		house(root, v, rng.randf_range(6.0, 8.5), rng.randf_range(5.5, 7.5), rng.randf_range(3.1, 3.8), wall_c[i % 4], roof_c[i % 4], door_c[i % 4])
+		house(root, v, rng.randf_range(6.0, 8.5), rng.randf_range(5.5, 7.5), rng.randf_range(3.1, 3.8), wall_c[i % 4], roof_c[i % 4], door_c[i % 4], rng, i)
 		i += 1
-	house(root, Vector3(0, 0, -38), 11.0, 7.5, 3.8, Color(0.98, 0.97, 0.94), Color(0.78, 0.45, 0.35), Color(0.1, 0.3, 0.62))
+	house(root, Vector3(0, 0, -38), 11.0, 7.5, 3.8, Color(0.98, 0.97, 0.94), Color(0.78, 0.45, 0.35), Color(0.1, 0.3, 0.62), rng, 1)
 	Zones.tag(root, Vector3(0, 8.0, -38), "Casa del anciano")
 	# Cantaros, sacos, barriles
 	for k in 40:
@@ -349,7 +357,7 @@ static func build(root: Node3D) -> Dictionary:
 			var v2: Vector3 = sp2
 			if Vector2(tx - v2.x, tz - v2.z).length() < 8.0:
 				near = true
-		if Vector2(tx, tz + 38.0).length() < 10.0 or Vector2(tx - fpos.x, tz - fpos.z).length() < 8.0 or Vector2(tx - spos.x, tz - spos.z).length() < 9.0:
+		if Vector2(tx, tz + 38.0).length() < 10.0 or Vector2(tx - fpos.x, tz - fpos.z).length() < 11.0 or Vector2(tx - spos.x, tz - spos.z).length() < 17.0:
 			near = true
 		if near:
 			continue
@@ -377,8 +385,34 @@ static func build(root: Node3D) -> Dictionary:
 	_npc(root, "Niño", Color(0.9, 0.7, 0.2), Vector3(46.0, 0, 13.0), "nino", 200.0)
 	if State_has_nika(root):
 		_npc(root, "Nika", Color(0.2, 0.6, 0.35), Vector3(-8.0, 0, -14.0), "nika", 30.0)
-	Zones.interact(root, fpos + Vector3(0, 0, 3.6), "fountain", "fuente", "BEBER", "")
+	Zones.interact(root, fpos + Vector3(0, 0, 5.6), "fountain", "fuente", "BEBER", "")
 	Zones.portal(root, Vector3(0, 0, 62), "cap1", "Volver al bosque", Color(0.3, 0.6, 1.0))
+	Vfx.ground_detail(root, rng, half)
+	for k in range(_road_pts.size() - 1):
+		var pa: Vector3 = _road_pts[k]
+		var pb: Vector3 = _road_pts[k + 1]
+		if pa.distance_to(pb) < 4.0:
+			Vfx.road_edges(root, pa, pb, 3.0, rng)
+	for tp in [Vector3(-3, 0, 56), Vector3(3, 0, 56), Vector3(-6, 0, 22), Vector3(7, 0, 22), Vector3(-4, 0, -22), Vector3(5, 0, -22)]:
+		Vfx.torch_post(root, tp)
+	Vfx.scarecrow(root, Vector3(-30, 0, 24))
+	Vfx.scarecrow(root, Vector3(24, 0, 26))
+	Vfx.cart(root, Vector3(12, 0, 8), 25.0)
+	Vfx.cart(root, Vector3(-44, 0, 6), 80.0)
+	# Perros carinosos
+	var drng := RandomNumberGenerator.new()
+	drng.seed = 31
+	var dog_spots: Array = [Vector3(5, 0, 50), Vector3(-46, 0, 8)]
+	var di: int = 0
+	for dp in dog_spots:
+		var dg: Node3D = Animals.dog(drng)
+		dg.position = dp
+		dg.name = "Perro%d" % di
+		root.add_child(dg)
+		dg.set_meta("home", dp)
+		dg.add_to_group("dogs")
+		Zones.interact(dg, Vector3(0, 0, 0), "pet", "perro", "ACARICIAR", "")
+		di += 1
 	Nature.flush(root)
 	return {"spawn": Vector3(0, 1.1, 55)}
 
