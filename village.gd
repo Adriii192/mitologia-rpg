@@ -344,13 +344,36 @@ static func build(root: Node3D) -> Dictionary:
 			Nature.tuft(Vector3(fx, 0, fz), rng, 1.2)
 		else:
 			Nature.bush(Vector3(fx, 0, fz), rng, 1.0)
+	# Salida al este desde la fuente: sendero, valla y puerta (cerrada por un derrumbe hasta acabar el capitulo 1)
+	_road(root, [Vector3(56, 0, 8), Vector3(60, 0, 10), Vector3(64.5, 0, 10)], 3.4)
+	for k in 31:
+		var fz: float = -62.0 + float(k) * 4.0
+		if fz > 2.0 and fz < 18.0:
+			continue
+		Zones.deco_box(root, Vector3(62.0, 0.7, fz), Vector3(0.25, 1.4, 0.25), Color(0.5, 0.35, 0.2))
+		Zones.deco_box(root, Vector3(62.0, 0.5, fz + 2.0), Vector3(0.12, 0.12, 4.0), Color(0.5, 0.35, 0.2))
+		Zones.deco_box(root, Vector3(62.0, 1.0, fz + 2.0), Vector3(0.12, 0.12, 4.0), Color(0.5, 0.35, 0.2))
+	Zones.wall(root, Vector3(62.0, 1.5, -30.0), Vector3(0.6, 3, 64.0))
+	Zones.wall(root, Vector3(62.0, 1.5, 42.0), Vector3(0.6, 3, 48.0))
+	if Vfx.State_flag("cap1_done"):
+		for sx in [-1.0, 1.0]:
+			Zones.deco_box(root, Vector3(62.0, 2.0, 10.0 + sx * 6.5), Vector3(0.7, 4.0, 0.7), Color(0.45, 0.3, 0.18))
+		Zones.deco_box(root, Vector3(62.0, 4.1, 10.0), Vector3(0.8, 0.6, 14.0), Color(0.45, 0.3, 0.18))
+		Zones.deco_box(root, Vector3(61.8, 3.4, 10.0), Vector3(0.1, 0.9, 3.2), Color(0.9, 0.7, 0.3), Vector3.ZERO, 0.4)
+		Zones.portal(root, Vector3(64.6, 0, 10), "cap2", "Camino de las Forjas", Color(1.0, 0.55, 0.2))
+	else:
+		for k in 14:
+			var rs: float = rng.randf_range(1.0, 2.2)
+			Nature.add("rock", Vector3(62.0 + rng.randf_range(-0.8, 0.8), rs * 0.6 + float(k % 4) * 0.5, 4.0 + float(k) * 1.0), Vector3(rs, rs * 0.9, rs), Vector3(0, rng.randf() * 180.0, 0), Color(0.5, 0.46, 0.42).lerp(Color(0.35, 0.32, 0.3), rng.randf()))
+		Zones.wall(root, Vector3(62.0, 2.0, 10.0), Vector3(2.4, 4, 15.0))
+		Zones.interact(root, Vector3(59.5, 0, 10.0), "talk", "derrumbe", "EXAMINAR", "")
 	var placed: int = 0
 	var tries: int = 0
 	while placed < 150 and tries < 1500:
 		tries += 1
 		var tx: float = rng.randf_range(-63.0, 63.0)
 		var tz: float = rng.randf_range(-63.0, 63.0)
-		if Vector2(tx, tz).length() < 12.0 or _near_road(tx, tz, 4.0):
+		if Vector2(tx, tz).length() < 12.0 or _near_road(tx, tz, 4.0) or (tx > 50.0 and absf(tz - 10.0) < 8.0):
 			continue
 		var near: bool = false
 		for sp2 in spots:

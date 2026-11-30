@@ -27,6 +27,7 @@ const ITEMS := {
 	"peto_bronce": {"name": "Peto de bronce", "slot": "armor", "desc": "Un peto antiguo hallado en la cueva. Pesa, pero aguanta.", "def": 5, "sdef": 2, "hp": 10, "spd": -1},
 	"lanza_cretense": {"name": "Lanza cretense", "slot": "weapon", "desc": "Punta de bronce y asta de fresno. Alguien la dejó clavada en la roca.", "atk": 9, "crit": 2},
 	"escudo_hoplita": {"name": "Escudo hoplita", "slot": "shield", "desc": "Redondo y pesado. Tiene plumas oscuras enganchadas.", "def": 5, "sdef": 3, "spd": -1},
+	"yelmo_forja": {"name": "Yelmo de forja", "slot": "helmet", "desc": "Bronce recién martillado. Aún conserva el calor de la fragua.", "def": 4, "sdef": 3, "hp": 8},
 	"espada_bronce": {"name": "Espada de bronce", "slot": "weapon", "desc": "Una hoja antigua con aire de leyenda.", "atk": 7, "crit": 3},
 }
 const CONSUMABLES := {

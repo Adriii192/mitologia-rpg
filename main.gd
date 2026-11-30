@@ -9,6 +9,7 @@ const House = preload("res://house.gd")
 const Monster = preload("res://monster.gd")
 const Village = preload("res://village.gd")
 const Cave = preload("res://cave.gd")
+const Valley = preload("res://valley.gd")
 const Character = preload("res://character.gd")
 const Menu = preload("res://menu.gd")
 
@@ -208,7 +209,7 @@ func _act_pos() -> Vector2:
 	return Vector2(_view().x - 370, _view().y - 130)
 
 
-const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "cave": "Cueva del monte", "village": "Aldea de Melisia", "camp": "Campamento"}
+const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "cave": "Cueva del monte", "cap2": "Valle de las Forjas", "village": "Aldea de Melisia", "camp": "Campamento"}
 
 
 func _draw_hud() -> void:
@@ -423,6 +424,9 @@ func _load_zone(zone_name: String) -> void:
 		house_info = info
 	elif zone_name == "village":
 		info = Village.build(zone)
+	elif zone_name == "cap2":
+		info = Valley.build(zone)
+		_spawn_enemies(Valley.enemies())
 	elif zone_name == "cave":
 		info = Cave.build(zone)
 		_spawn_enemies(Cave.enemies())
@@ -529,7 +533,7 @@ func _spawn_enemies(defs: Array) -> void:
 
 
 func _update_enemies(delta: float) -> void:
-	if current_zone != "cap1" and current_zone != "cave":
+	if current_zone != "cap1" and current_zone != "cave" and current_zone != "cap2":
 		return
 	var pp: Vector3 = player.global_position
 	var tnow: float = Time.get_ticks_msec() / 1000.0
@@ -827,6 +831,8 @@ func _do_action(node: Node3D) -> void:
 		_use_tent()
 	elif action == "save":
 		_save_book()
+	elif action == "gate2":
+		_gate2()
 	elif action == "crystal":
 		_touch_crystal(str(node.get_meta("id")))
 	elif action == "pet":
@@ -875,6 +881,8 @@ func _talk(id: String) -> void:
 			lines = [["Aldeana", "Perdona la pregunta, forastero... ¿Por qué vas vestido con un saco con capucha?"], ["Aris", "...Es una sudadera."], ["Aldeana", "Ah. Y esos zapatos... parecen hechos de nube."], ["Aris", "Son deportivas."], ["Amaltea", "Con más pedigrí que cualquier cosa que lleváis por aquí."]]
 		else:
 			lines = [["Aldeana", "El agua de la fuente del este sienta de maravilla. Dicen que cura hasta el mal humor."]]
+	elif id == "derrumbe":
+		lines = [["", "Un montón de rocas enormes cierra el sendero del este, justo donde acaba la fuente."], ["Aris", "Parece reciente. Pesan demasiado para moverlas."], ["Amaltea", "Y fíjate: están calientes. Las rocas, digo. Qué cosas."]]
 	elif id == "pastor":
 		lines = [["Pastor", "Mis cabras llevan desde anoche mirando hacia la cueva y sin comer. Y la tuya también mira, ¿te has fijado?"], ["Amaltea", "Yo miro lo que me da la gana."]]
 	elif id == "aldeano":
@@ -1200,6 +1208,17 @@ func _pet_dog(dg: Node3D) -> void:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			tw.tween_callback(h.queue_free)
 	await _run_dialog(lines)
+
+
+func _gate2() -> void:
+	await _run_dialog([
+		["", "Una puerta colosal, mucho más alta que cualquier casa. Sobre ella, un único ojo grabado brilla como una brasa."],
+		["Aris", "Esto no lo ha hecho nadie normal. Ni nadie con dos ojos."],
+		["", "Del otro lado llegan golpes lentos y profundos. Cada uno hace temblar las piedras."],
+		["Amaltea", "Yo propongo no llamar. Ni tocar. Ni mirar mucho."],
+		["", "Por ahora, el camino termina aquí... CONTINUARÁ."],
+	])
+	State.flags["cap2_end"] = true
 
 
 func _touch_crystal(id: String) -> void:
@@ -1691,6 +1710,11 @@ func _open_chest(node: Node3D) -> void:
 		State.flags["tutorial_equip"] = true
 		_autosave()
 		return
+	if id == "val_c1":
+		State.give_item("yelmo_forja")
+		State.add_cons("pocion", 2)
+		await _run_dialog([["", "Detrás del círculo de rocas, un yelmo de bronce todavía tibio y dos frascos de poción."], ["Amaltea", "Alguien lo escondió bien. O las rocas se juntaron a charlar."], ["", "¡Has conseguido: Yelmo de forja y 2 Pociones!"]])
+		return
 	if id == "cave_c1":
 		State.add_cons("pocion", 3)
 		State.add_cons("eter", 2)
@@ -1823,6 +1847,11 @@ func _travel(target: String, remember: bool = true) -> void:
 		yaw = deg_to_rad(-90.0)
 		spawn_point = player.position
 		_place_companion()
+	if dest == "village" and from_zone == "cap2":
+		player.position = Vector3(58.5, 1.1, 10.0)
+		yaw = deg_to_rad(90.0)
+		spawn_point = player.position
+		_place_companion()
 	if dest == "cap1" and from_zone == "cave":
 		player.position = Vector3(0.0, Zones.ground_y(0.0, -42.0) + 1.1, -42.0)
 		yaw = 0.0
@@ -1847,6 +1876,12 @@ func _travel(target: String, remember: bool = true) -> void:
 		await _play_camp_first()
 	if current_zone == "camp" and State.flags.has("cap1_done") and not State.flags.has("curete_joined"):
 		await _play_curete_camp()
+	if current_zone == "cap2" and not State.flags.has("cap2_enter"):
+		State.flags["cap2_enter"] = true
+		await _run_dialog([["", "Más allá de la aldea el aire cambia: huele a hierro caliente y a ceniza. El suelo está tibio bajo las botas."], ["Aris", "¿Oyes eso? Como... martillazos. Muy lejos, y muy grandes."], ["Amaltea", "Yo no oigo nada. Qué casualidad que justo ahora se me hayan puesto las orejas planas."]])
+	if current_zone == "village" and State.flags.has("cap1_done") and not State.flags.has("east_open"):
+		State.flags["east_open"] = true
+		_show_hint("El derrumbe del este se ha despejado: hay un camino desde la fuente", 7.0)
 	if current_zone == "cave" and not State.flags.has("cave_enter"):
 		State.flags["cave_enter"] = true
 		await _run_dialog([["", "Dentro hace frío y huele a miel rancia y a plumas mojadas. Las antorchas crepitan solas."], ["Amaltea", "Qué acogedor. Mira por dónde pisas, que aquí no hay moqueta."]])
@@ -2044,6 +2079,8 @@ func _process(delta: float) -> void:
 	if current_zone == "cave":
 		_update_enemies(delta)
 		_update_cave(delta)
+	if current_zone == "cap2":
+		_update_enemies(delta)
 	if current_zone == "cap1":
 		_update_enemies(delta)
 		if not State.flags.has("curete_cine") and player.global_position.z < 41.0 and not cine_active:

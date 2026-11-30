@@ -6,6 +6,7 @@ const Zones = preload("res://zones.gd")
 const Nature = preload("res://nature.gd")
 const Tex = preload("res://textures.gd")
 const Animals = preload("res://animals.gd")
+const State = preload("res://state.gd")
 
 
 # Pieza instanciada (MultiMesh) en el marco local de g.
@@ -496,3 +497,7 @@ static func cart(root: Node3D, pos: Vector3, yaw_deg: float) -> void:
 	Zones.deco_box(g, Vector3(0, 0.55, 2.4), Vector3(0.1, 0.1, 2.2), Color(0.45, 0.3, 0.18), Vector3(-8, 0, 0))
 	for k in 6:
 		Nature.add_xf("blob", g.transform * Transform3D(Basis.from_scale(Vector3(0.28, 0.24, 0.28)), Vector3(-0.5 + float(k % 3) * 0.5, 1.25, -0.6 + float(k / 3) * 0.9)), Color(0.88, 0.25, 0.2) if k % 2 == 0 else Color(0.95, 0.7, 0.2))
+
+
+static func State_flag(f: String) -> bool:
+	return State.flags.has(f)
