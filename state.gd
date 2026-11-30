@@ -24,6 +24,9 @@ const ITEMS := {
 	"casco_bronce": {"name": "Casco de bronce", "slot": "helmet", "desc": "El casco de un Curete. Abolla, pero protege.", "def": 2, "sdef": 3, "hp": 6},
 	"zamarra": {"name": "Zamarra de pastor", "slot": "armor", "desc": "Piel de cabra curtida. Huele a cabra, pero abriga.", "def": 3, "sdef": 1, "hp": 8},
 	"arco": {"name": "Arco de cazadora", "slot": "weapon", "desc": "Un arco ligero de madera de fresno.", "atk": 4, "spd": 2, "crit": 3},
+	"peto_bronce": {"name": "Peto de bronce", "slot": "armor", "desc": "Un peto antiguo hallado en la cueva. Pesa, pero aguanta.", "def": 5, "sdef": 2, "hp": 10, "spd": -1},
+	"lanza_cretense": {"name": "Lanza cretense", "slot": "weapon", "desc": "Punta de bronce y asta de fresno. Alguien la dejó clavada en la roca.", "atk": 9, "crit": 2},
+	"escudo_hoplita": {"name": "Escudo hoplita", "slot": "shield", "desc": "Redondo y pesado. Tiene plumas oscuras enganchadas.", "def": 5, "sdef": 3, "spd": -1},
 	"espada_bronce": {"name": "Espada de bronce", "slot": "weapon", "desc": "Una hoja antigua con aire de leyenda.", "atk": 7, "crit": 3},
 }
 const CONSUMABLES := {
@@ -33,6 +36,7 @@ const CONSUMABLES := {
 const KEY_ITEMS := {
 	"_libro": {"name": "Libro de mitología", "desc": "El libro que te trajo hasta aquí. Guarda tu viaje en el campamento."},
 	"_cuerno": {"name": "Cuerno de Amaltea", "desc": "Te lleva al campamento desde los sitios tranquilos."},
+	"_pluma": {"name": "Pluma de Aelo", "desc": "Una pluma grande y oscura. Aún está tibia y huele a miel."},
 	"_sello": {"name": "Sello antiguo", "desc": "Un sello grabado que abre una puerta olvidada."},
 }
 const SLOT_NAMES := {"weapon": "Arma", "helmet": "Casco", "armor": "Armadura", "shield": "Escudo"}

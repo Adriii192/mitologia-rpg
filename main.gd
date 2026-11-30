@@ -8,6 +8,7 @@ const Companion = preload("res://companion.gd")
 const House = preload("res://house.gd")
 const Monster = preload("res://monster.gd")
 const Village = preload("res://village.gd")
+const Cave = preload("res://cave.gd")
 const Character = preload("res://character.gd")
 const Menu = preload("res://menu.gd")
 
@@ -69,6 +70,8 @@ var hero_portrait: Texture2D = null
 var hero_portrait_tried: bool = false
 var hint_label: Label
 var fade: ColorRect
+var cave_seq: Array = []
+var hurt_cd: float = 0.0
 var char_menu = null
 var in_charmenu := false
 var block_said := false
@@ -205,7 +208,7 @@ func _act_pos() -> Vector2:
 	return Vector2(_view().x - 370, _view().y - 130)
 
 
-const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "village": "Aldea de Melisia", "camp": "Campamento"}
+const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "cave": "Cueva del monte", "village": "Aldea de Melisia", "camp": "Campamento"}
 
 
 func _draw_hud() -> void:
@@ -420,6 +423,9 @@ func _load_zone(zone_name: String) -> void:
 		house_info = info
 	elif zone_name == "village":
 		info = Village.build(zone)
+	elif zone_name == "cave":
+		info = Cave.build(zone)
+		_spawn_enemies(Cave.enemies())
 	else:
 		info = Zones.build_cap1(zone)
 		_spawn_enemies(Zones.cap1_enemies())
@@ -436,6 +442,19 @@ func _load_zone(zone_name: String) -> void:
 	if zone_name != "house":
 		_spawn_companion()
 	near_portal = null
+	var cl: Node = player.get_node_or_null("CaveLight")
+	if zone_name == "cave":
+		if cl == null:
+			var pl := OmniLight3D.new()
+			pl.name = "CaveLight"
+			pl.light_color = Color(1.0, 0.9, 0.75)
+			pl.light_energy = 1.2
+			pl.omni_range = 13.0
+			pl.position = Vector3(0, 2.2, 0)
+			player.add_child(pl)
+		cave_seq = []
+	elif cl != null:
+		cl.queue_free()
 	ui.queue_redraw()
 
 
@@ -510,7 +529,7 @@ func _spawn_enemies(defs: Array) -> void:
 
 
 func _update_enemies(delta: float) -> void:
-	if current_zone != "cap1":
+	if current_zone != "cap1" and current_zone != "cave":
 		return
 	var pp: Vector3 = player.global_position
 	var tnow: float = Time.get_ticks_msec() / 1000.0
@@ -768,7 +787,7 @@ func _play_intro() -> void:
 
 
 func _horn_available() -> bool:
-	if current_zone == "cap1" and State.flags.has("cap1_done"):
+	if (current_zone == "cap1" or current_zone == "cave") and State.flags.has("cap1_done"):
 		return true
 	return State.flags.has("intro_done") and (current_zone == "beach" or current_zone == "village" or current_zone == "camp")
 
@@ -808,6 +827,8 @@ func _do_action(node: Node3D) -> void:
 		_use_tent()
 	elif action == "save":
 		_save_book()
+	elif action == "crystal":
+		_touch_crystal(str(node.get_meta("id")))
 	elif action == "pet":
 		_pet_dog(node)
 	elif action == "end":
@@ -1179,6 +1200,77 @@ func _pet_dog(dg: Node3D) -> void:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			tw.tween_callback(h.queue_free)
 	await _run_dialog(lines)
+
+
+func _touch_crystal(id: String) -> void:
+	if State.flags.has("cave_door"):
+		return
+	cave_seq.append(id)
+	Cave.set_crystal(zone, id, true)
+	var ok: bool = true
+	for i in cave_seq.size():
+		if str(cave_seq[i]) != str(Cave.SEQ[i]):
+			ok = false
+	if not ok:
+		cave_seq = []
+		for k in Cave.SEQ:
+			Cave.set_crystal(zone, str(k), false)
+		_show_hint("Los cristales se apagan de golpe. El orden no era ese. Mira los símbolos de la pared.", 4.0)
+		return
+	if cave_seq.size() == Cave.SEQ.size():
+		State.flags["cave_door"] = true
+		_show_hint("Los tres cristales vibran y la puerta de piedra se abre.", 4.0)
+		var door: Node3D = zone.get_node_or_null("CaveDoor") as Node3D
+		if door != null:
+			(door.get_node("Col") as CollisionShape3D).set_deferred("disabled", true)
+			var tw := door.create_tween()
+			tw.tween_property(door, "position:y", door.position.y - 11.0, 2.5)
+			tw.tween_callback(door.queue_free)
+		return
+	_show_hint("El cristal se enciende... (%d de 3)" % cave_seq.size(), 2.5)
+
+
+func _update_cave(delta: float) -> void:
+	var pp: Vector3 = player.global_position
+	var t: float = Time.get_ticks_msec() / 1000.0
+	hurt_cd = maxf(0.0, hurt_cd - delta)
+	# Trampas de pinchos: seguro / aviso / pinchos
+	for n in get_tree().get_nodes_in_group("traps"):
+		var tr := n as Node3D
+		var ph: float = fmod(t + float(tr.get_meta("phase")), 4.0)
+		var sp := tr.get_node("Spikes") as Node3D
+		var plate := tr.get_node("Plate") as MeshInstance3D
+		var up: bool = ph > 2.8
+		sp.position.y = lerpf(sp.position.y, 0.0 if up else -1.0, minf(1.0, delta * 20.0))
+		var warn: bool = ph > 2.0 and not up
+		plate.material_override = Zones.mat(Color(1.0, 0.35, 0.1), 1.5) if warn else Zones.mat(Color(0.2, 0.18, 0.2))
+		if up and hurt_cd <= 0.0 and absf(pp.x - tr.global_position.x) < 6.0 and absf(pp.z - tr.global_position.z) < 1.8 and pp.y < 1.3:
+			hurt_cd = 1.6
+			for p in State.party:
+				p.hp = maxi(1, p.hp - maxi(2, int(p.max_hp * 0.12)))
+			player.global_position += Vector3(0, 0.3, 4.5)
+			player.velocity = Vector3.ZERO
+			_show_hint("¡Pinchos! Espera a que bajen y cruza con calma.", 2.5)
+			var tw := create_tween()
+			fade.color = Color(0.8, 0.0, 0.0, 0.45)
+			tw.tween_property(fade, "color:a", 0.0, 0.5)
+	# Puntos de control
+	if pp.z < Cave.wz(17.5):
+		spawn_point = Vector3(0, 1.1, Cave.wz(17.0))
+	elif pp.z < Cave.wz(31.5) and pp.z > Cave.wz(29.5) and State.flags.has("cave_door"):
+		spawn_point = Vector3(0, 1.1, Cave.wz(30.5))
+	elif pp.z > Cave.wz(36.0) and pp.z < Cave.wz(47.0) and State.flags.has("cave_door"):
+		spawn_point = Vector3(0, 1.1, Cave.wz(34.0))
+	# Pistas y encuentros
+	if pp.z < Cave.wz(48.5) and pp.z > Cave.wz(46.5) and not State.flags.has("cave_hint1") and not cine_active:
+		State.flags["cave_hint1"] = true
+		_run_dialog([["Aris", "Tres cristales y tres símbolos en la pared. Seguro que el orden importa."], ["Amaltea", "Qué observador. Yo habría empezado a darles golpes."]])
+	if pp.z < Cave.wz(33.0) and pp.z > Cave.wz(30.5) and not State.flags.has("cave_hint2") and not cine_active:
+		State.flags["cave_hint2"] = true
+		_run_dialog([["Amaltea", "Ahí abajo hay lava. Yo saltaría... bueno, tú saltarías. Yo me quedo mirando."], ["Aris", "Gracias por el apoyo."]])
+	if pp.z < Cave.wz(14.5) and not State.flags.has("aelo_seen") and not State.defeated.has("boss") and not cine_active:
+		State.flags["aelo_seen"] = true
+		_run_dialog([["", "Entre plumas, ramas y miel, una enorme sombra se alza sobre un nido."], ["Aelo", "¡CHSSS! ¡Callaos, ratones sin plumas! ¡Vais a despertarle!"], ["Amaltea", "...¿Despertar a quién?"], ["Aelo", "¡NADIE PASA! ¡LARGO, O OS DEJO MÁS CALVOS QUE UN HUEVO!"]])
 
 
 func _use_fountain() -> void:
@@ -1599,6 +1691,24 @@ func _open_chest(node: Node3D) -> void:
 		State.flags["tutorial_equip"] = true
 		_autosave()
 		return
+	if id == "cave_c1":
+		State.add_cons("pocion", 3)
+		State.add_cons("eter", 2)
+		await _run_dialog([["", "Entre huesos de cabra y telarañas hay un petate con tres frascos de poción y dos de éter."], ["", "¡Has conseguido: 3 Pociones y 2 Éter! Mira en la BOLSA."]])
+		return
+	if id == "cave_c2":
+		State.give_item("peto_bronce")
+		await _run_dialog([["", "Un peto de bronce verdoso, olvidado por algún soldado con muy mala suerte."], ["", "¡Has conseguido: Peto de bronce! Equípalo desde el MENÚ."]])
+		return
+	if id == "cave_c3":
+		State.give_item("lanza_cretense")
+		await _run_dialog([["", "Sobre la plataforma, rodeado de lava, había un cofre con una lanza de bronce."], ["Amaltea", "Qué sitio tan sensato para guardar una lanza."], ["", "¡Has conseguido: Lanza cretense! Equípala desde el MENÚ."]])
+		return
+	if id == "cave_boss":
+		State.give_item("escudo_hoplita")
+		State.flags["pluma"] = true
+		await _run_dialog([["", "Bajo el nido, un escudo redondo con plumas oscuras enganchadas. Y una pluma enorme, todavía tibia."], ["", "¡Has conseguido: Escudo hoplita y Pluma de Aelo!"]])
+		return
 	if id == "chest1":
 		State.give_item("escudo_tablas")
 		await _run_dialog([["", "Bajo un montón de hojas hay un escudo de tablas, claveteado a toda prisa. Alguien lo escondió con prisa y con cariño."], ["", "¡Has conseguido: Escudo de tablas! Equípalo desde el MENÚ."]])
@@ -1613,7 +1723,9 @@ func _boss_defeated() -> void:
 		["Aris", "¿Estáis todos bien? ...Creo que ahora sí que ha sido real."],
 		["Amaltea", "Del fondo de la cueva viene una luz. Y un sonido muy bajito... como de hipo."],
 	])
-	Zones.interact(zone, Vector3(0, 0, -46), "end", "fin", "ENTRAR", "Fondo de la cueva")
+	if current_zone == "cave":
+		Zones.chest(zone, Vector3(-9.0, 0.0, Cave.wz(5.0)), "cave_boss", 60.0)
+		Zones.interact(zone, Cave.cradle_pos() + Vector3(0, 0, 2.0), "end", "fin", "ACERCARSE", "")
 
 
 func _end_chapter() -> void:
@@ -1711,6 +1823,11 @@ func _travel(target: String, remember: bool = true) -> void:
 		yaw = deg_to_rad(-90.0)
 		spawn_point = player.position
 		_place_companion()
+	if dest == "cap1" and from_zone == "cave":
+		player.position = Vector3(0.0, Zones.ground_y(0.0, -42.0) + 1.1, -42.0)
+		yaw = 0.0
+		spawn_point = player.position
+		_place_companion()
 	if dest == "beach" and from_zone == "cap1":
 		player.position = Vector3(0.0, 1.1, 46.0)
 		yaw = 0.0
@@ -1730,6 +1847,9 @@ func _travel(target: String, remember: bool = true) -> void:
 		await _play_camp_first()
 	if current_zone == "camp" and State.flags.has("cap1_done") and not State.flags.has("curete_joined"):
 		await _play_curete_camp()
+	if current_zone == "cave" and not State.flags.has("cave_enter"):
+		State.flags["cave_enter"] = true
+		await _run_dialog([["", "Dentro hace frío y huele a miel rancia y a plumas mojadas. Las antorchas crepitan solas."], ["Amaltea", "Qué acogedor. Mira por dónde pisas, que aquí no hay moqueta."]])
 	if current_zone == "cap1" and not State.flags.has("cap1_enter"):
 		State.flags["cap1_enter"] = true
 		await _run_dialog([["", "El bosque de Creta huele a pino y a tierra húmeda. Todo está demasiado silencioso."], ["Amaltea", "Qué raro... normalmente aquí no se calla ni un grillo."]])
@@ -1837,7 +1957,7 @@ func _physics_process(delta: float) -> void:
 	player.move_and_slide()
 	if dir.length() > 0.1:
 		player.rotation.y = lerp_angle(player.rotation.y, atan2(-dir.x, -dir.z), delta * 10.0)
-	if player.position.y < -15.0:
+	if player.position.y < (-4.5 if current_zone == "cave" else -15.0):
 		player.position = spawn_point
 		player.velocity = Vector3.ZERO
 
@@ -1921,6 +2041,9 @@ func _process(delta: float) -> void:
 			_run_dialog([["Aris", "No puedo adentrarme así en el bosque... Debo explorar más esta zona."], ["Amaltea", "Con las manos vacías ni a un conejo asustas. Mira por la playa: las rocas, los restos del barco..."]])
 		elif bz < 38.0:
 			block_said = false
+	if current_zone == "cave":
+		_update_enemies(delta)
+		_update_cave(delta)
 	if current_zone == "cap1":
 		_update_enemies(delta)
 		if not State.flags.has("curete_cine") and player.global_position.z < 41.0 and not cine_active:

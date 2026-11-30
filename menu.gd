@@ -166,6 +166,9 @@ func _bag_items() -> Array:
 		for id in State.cons.keys():
 			if int(State.cons[id]) > 0:
 				out.append(str(id))
+	elif bag_tab == 2:
+		if State.flags.has("pluma"):
+			out.append("_pluma")
 	elif bag_tab == 3:
 		if State.flags.has("intro_done"):
 			out.append("_libro")
@@ -616,7 +619,7 @@ func _draw_bag() -> void:
 			nm = str(cd["name"])
 			ds = str(cd["desc"])
 			right = "x%d" % int(State.cons[id])
-		elif bag_tab == 3 and State.KEY_ITEMS.has(id):
+		elif (bag_tab == 3 or bag_tab == 2) and State.KEY_ITEMS.has(id):
 			nm = str((State.KEY_ITEMS[id] as Dictionary)["name"])
 			ds = str((State.KEY_ITEMS[id] as Dictionary)["desc"])
 		_txt(nm, Vector2(r.position.x + 18.0 * s, r.position.y + 28.0 * s), 24.0)

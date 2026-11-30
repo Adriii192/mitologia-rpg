@@ -744,7 +744,6 @@ static func cap1_enemies() -> Array:
 		["c5", Vector3(-6, 0, 1), ["lobo", "arpia"]],
 		["c6", Vector3(-12, 0, -16), ["arpia", "lobo"]],
 		["c7", Vector3(-2, 0, -26), ["jabali", "arpia"]],
-		["boss", Vector3(0, 0, -41), ["aelo"]],
 	]
 
 
@@ -1004,6 +1003,7 @@ static func build_cap1(root: Node3D) -> Dictionary:
 	tbox(root, Vector3(16, 4, -42), Vector3(1, 8, 16), "rock", Color(0.6, 0.58, 0.62), 2.5)
 	tbox(root, Vector3(0, 4, -49.5), Vector3(32, 8, 1), "rock", Color(0.6, 0.58, 0.62), 2.5)
 	deco_box(root, Vector3(0, 0.02, -42), Vector3(30, 0.04, 14), Color(0.4, 0.37, 0.34))
+	portal(root, Vector3(0, Forest.gy(0.0, -46.5), -46.5), "cave", "Entrar en la cueva", Color(0.9, 0.6, 0.3))
 	var cave_light := OmniLight3D.new()
 	cave_light.light_color = Color(1.0, 0.8, 0.5)
 	cave_light.light_energy = 1.6
