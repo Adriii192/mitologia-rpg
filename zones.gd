@@ -322,6 +322,43 @@ static func camp_tent(root: Node3D, lv: int) -> void:
 	tag(t, Vector3(0, sz.y + 2.6, 0), "Tienda (nivel %d)" % lv)
 
 
+static func camp_book(root: Node3D) -> Node3D:
+	var n := Node3D.new()
+	n.name = "BookStand"
+	n.position = Vector3(6.0, 0.0, -4.0)
+	cylinder(n, Vector3(0, 0.12, 0), 0.9, 0.24, Color(0.4, 0.4, 0.38))
+	cylinder(n, Vector3(0, 0.62, 0), 0.5, 1.0, Color(0.5, 0.5, 0.47))
+	deco_box(n, Vector3(0, 1.2, 0), Vector3(1.3, 0.14, 1.0), Color(0.42, 0.42, 0.4), Vector3(-14, 0, 0))
+	deco_box(n, Vector3(0, 1.33, 0), Vector3(1.25, 0.1, 0.9), Color(0.6, 0.15, 0.1), Vector3(-14, 0, 0), 0.6)
+	deco_box(n, Vector3(0, 1.4, 0), Vector3(1.1, 0.06, 0.78), Color(1.0, 0.92, 0.55), Vector3(-14, 0, 0), 2.5)
+	var bm := MeshInstance3D.new()
+	var bcm := CylinderMesh.new()
+	bcm.top_radius = 0.15
+	bcm.bottom_radius = 0.5
+	bcm.height = 7.0
+	bcm.radial_segments = 8
+	bcm.rings = 1
+	bm.mesh = bcm
+	var bmat := StandardMaterial3D.new()
+	bmat.albedo_color = Color(1.0, 0.88, 0.45, 0.22)
+	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bm.material_override = bmat
+	bm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bm.position = Vector3(0, 4.8, 0)
+	n.add_child(bm)
+	var gl := OmniLight3D.new()
+	gl.light_color = Color(1.0, 0.85, 0.45)
+	gl.light_energy = 1.2
+	gl.omni_range = 6.0
+	gl.position = Vector3(0, 1.8, 0)
+	n.add_child(gl)
+	root.add_child(n)
+	interact(root, n.position, "save", "book", "GUARDAR", "")
+	return n
+
+
 static func build_camp(root: Node3D) -> Dictionary:
 	environment(root, Color(0.04, 0.06, 0.14), Color(0.3, 0.35, 0.55), 0.5, 0.35, Color(0.6, 0.7, 1.0))
 	box(root, Vector3(0, -0.5, 0), Vector3(70, 1, 70), Color(0.2, 0.32, 0.18))
@@ -334,6 +371,8 @@ static func build_camp(root: Node3D) -> Dictionary:
 	# Tienda (cambia segun su nivel) y el Curete si ya vive aqui
 	camp_tent(root, int(State.flags.get("tent_lv", 0)))
 	Zones_interact_tent(root)
+	if State.flags.has("camp_seen"):
+		camp_book(root)
 	if State.flags.has("curete_joined"):
 		var cur: Node3D = Companion.person(Color(0.62, 0.45, 0.22), "Cirbas")
 		cur.name = "CureteCamp"

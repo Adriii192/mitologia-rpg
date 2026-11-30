@@ -33,6 +33,9 @@ var t_anim: float = 0.0
 var target_side: String = "enemy"
 var floats: Array = []
 var fled: bool = false
+static var speed: int = 1
+var speed_open: bool = false
+const SPEEDS := [1, 2, 4, 8, 16]
 var ui: Control
 var menu_labels: Array = ["Atacar", "Habilidad", "Defender", "Huir"]
 
@@ -54,11 +57,13 @@ func setup(p_party: Array, p_enemies: Array, host: Node3D, p_cam: Camera3D) -> v
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.draw.connect(_draw_ui)
 	add_child(ui)
+	Engine.time_scale = float(speed)
 	_build_stage(host)
 	_run()
 
 
 func _exit_tree() -> void:
+	Engine.time_scale = 1.0
 	if stage != null and is_instance_valid(stage):
 		stage.queue_free()
 	if prev_cam != null and is_instance_valid(prev_cam) and prev_cam.is_inside_tree():
@@ -749,6 +754,7 @@ func _do_damage(att, tgt, mult: float, stat: String = "atk") -> void:
 
 func _win() -> void:
 	state = "anim"
+	Engine.time_scale = 1.0
 	var total: int = 0
 	var gold: int = 0
 	for e in enemies:
@@ -776,6 +782,7 @@ func _win() -> void:
 
 func _lose() -> void:
 	state = "anim"
+	Engine.time_scale = 1.0
 	await _say("Todo el grupo ha caído... Despertáis en el campamento.", 1.8)
 	finished.emit("lose")
 
@@ -795,7 +802,28 @@ func _nearest(list: Array, pos: Vector2):
 	return best
 
 
+func _speed_rect() -> Rect2:
+	var s: float = _s()
+	return Rect2(40.0 * s, 140.0 * s, 330.0 * s, 46.0 * s)
+
+
+func _speed_opt_rect(i: int) -> Rect2:
+	var s: float = _s()
+	return Rect2((386.0 + float(i) * 84.0) * s, 140.0 * s, 76.0 * s, 46.0 * s)
+
+
 func handle_touch(pos: Vector2) -> void:
+	if _speed_rect().has_point(pos):
+		speed_open = not speed_open
+		return
+	if speed_open:
+		for i in SPEEDS.size():
+			if _speed_opt_rect(i).has_point(pos):
+				speed = int(SPEEDS[i])
+				Engine.time_scale = float(speed)
+				speed_open = false
+				return
+		speed_open = false
 	if state == "menu":
 		for i in 4:
 			if _menu_rect(i).has_point(pos):
@@ -941,6 +969,15 @@ func _draw_ui() -> void:
 	_panel(mr, Color(0.08, 0.1, 0.2, 0.92), Color(0.8, 0.7, 0.3))
 	_text(message, mr, 38.0 * s, Color(1, 1, 1))
 
+	var sr: Rect2 = _speed_rect()
+	_panel(sr, Color(0.08, 0.1, 0.2, 0.9), Color(0.8, 0.7, 0.3) if speed > 1 else Color(0.45, 0.5, 0.7), 3)
+	_text("Velocidad de combate: x%d  %s" % [speed, "◄" if speed_open else "►"], sr, 22.0 * s, Color(1, 1, 1))
+	if speed_open:
+		for i in SPEEDS.size():
+			var orr: Rect2 = _speed_opt_rect(i)
+			var cur: bool = int(SPEEDS[i]) == speed
+			_panel(orr, Color(0.3, 0.38, 0.65, 0.95) if cur else Color(0.08, 0.1, 0.2, 0.92), Color(1.0, 0.85, 0.3) if cur else Color(0.45, 0.5, 0.7), 3)
+			_text("x%d" % int(SPEEDS[i]), orr, 24.0 * s, Color(1, 1, 1))
 	var picking_enemy: bool = state == "target" and target_side == "enemy"
 	for e in enemies:
 		if e.hp <= 0:

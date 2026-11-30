@@ -170,10 +170,21 @@ func _continue_game() -> void:
 	_show_hint("Partida cargada", 2.5)
 
 
+func _any_points() -> bool:
+	for p in State.party:
+		if p.free_pts > 0:
+			return true
+	return false
+
+
+# El guardado ya no es automatico: solo se guarda con el libro del campamento.
 func _autosave() -> void:
-	if in_menu or current_zone == "house" or not State.flags.has("intro_done"):
-		return
+	return
+
+
+func _save_book() -> void:
 	State.save_game(current_zone, player.global_position)
+	await _run_dialog([["", "Pasas una página del libro y las letras brillan un instante: vuestro viaje queda escrito."], ["", "Partida guardada."]])
 
 
 func _notification(what: int) -> void:
@@ -381,7 +392,7 @@ func _draw_ui() -> void:
 	msb.set_corner_radius_all(14)
 	ui.draw_style_box(msb, mr)
 	ui.draw_string(ThemeDB.fallback_font, Vector2(mr.position.x, mr.position.y + mr.size.y * 0.5 + 10.0), "MENÚ", HORIZONTAL_ALIGNMENT_CENTER, mr.size.x, 30, Color(1, 1, 1))
-	if _menu_visible() and State.party[0].free_pts > 0:
+	if _menu_visible() and _any_points():
 		ui.draw_circle(mr.position + Vector2(mr.size.x - 6.0, 8.0), 13.0, Color(1.0, 0.3, 0.25))
 	if near_portal != null:
 		var aa := 0.45
@@ -609,14 +620,14 @@ func _run_dialog(lines: Array) -> void:
 
 # ---------- Menu de personajes y elecciones ----------
 
-func _open_char_menu(tutorial: bool = false) -> void:
+func _open_char_menu(tutorial: bool = false, horn_tut: bool = false) -> void:
 	if char_menu != null:
 		return
 	_release_touches()
 	in_charmenu = true
 	char_menu = Menu.new()
 	add_child(char_menu)
-	char_menu.open(_horn_available(), _horn_msg(), tutorial)
+	char_menu.open(_horn_available(), _horn_msg(), tutorial, horn_tut)
 	char_menu.closed.connect(_close_char_menu)
 	char_menu.horn_pressed.connect(_use_horn)
 	ui.queue_redraw()
@@ -752,6 +763,8 @@ func _play_intro() -> void:
 	_cine_end()
 	_autosave()
 	_show_hint("Explora la playa. Busca algo que te sirva en el bosque", 7.0)
+	await get_tree().process_frame
+	_open_char_menu(false, true)
 
 
 func _horn_available() -> bool:
@@ -793,6 +806,8 @@ func _do_action(node: Node3D) -> void:
 		_use_fountain()
 	elif action == "tent":
 		_use_tent()
+	elif action == "save":
+		_save_book()
 	elif action == "end":
 		_end_chapter()
 
@@ -1013,6 +1028,53 @@ func _play_curete_camp() -> void:
 	_cine_end()
 	_show_hint("Acércate a la tienda y toca TIENDA para descansar o mejorarla", 7.0)
 	_autosave()
+
+
+func _play_camp_first() -> void:
+	State.flags["camp_seen"] = true
+	_cine_start()
+	player.position = Vector3(0.0, 1.1, 7.0)
+	player.velocity = Vector3.ZERO
+	companion.position = Vector3(-1.6, 0, 6.6)
+	_face(player_model, 0.0, -1.0)
+	_face(companion, 1.0, -1.0)
+	_cset(Vector3(0.0, 3.2, 13.0), Vector3(0.0, 1.2, 2.0))
+	await _cd([
+		["Amaltea", "Ta-chán. Bienvenido al campamento: un rincón seguro que el cuerno abre solo para nosotros."],
+		["Aris", "Esto es... de verdad una locura. Aunque, para ser un campamento, está bastante vacío."],
+		["Amaltea", "Por eso voy a hacerte un pequeño recorrido. Será corto, te lo prometo."],
+	])
+	await _ccam(Vector3(2.0, 2.6, 4.0), Vector3(0.0, 0.6, 0.0), 2.2)
+	await _cd([["Amaltea", "Esta es la hoguera. Nunca se apaga, hagas lo que hagas. Es lo único que funciona bien por aquí."]])
+	await _ccam(Vector3(-1.0, 3.2, 3.0), Vector3(-8.0, 1.2, -6.0), 2.4)
+	if int(State.flags.get("tent_lv", 0)) >= 1:
+		await _cd([["Amaltea", "Y esa es la tienda: aquí se descansa y se recuperan fuerzas. Con dracmas se puede mejorar."]])
+	else:
+		await _cd([
+			["Amaltea", "Y eso del fondo era una tienda. Ahora es más bien... una idea de tienda."],
+			["Aris", "Parece que la hubiera pisado un toro."],
+			["Amaltea", "No me mires a mí. Cuando esté arreglada, podréis descansar y recuperar fuerzas aquí."],
+		])
+	await _ccam(Vector3(2.0, 2.4, 3.0), Vector3(6.0, 1.0, -4.0), 2.2)
+	await _cd([
+		["Amaltea", "Y ahí, sobre esa piedra plana, hay sitio de sobra. ¿No traías un libro contigo?"],
+		["Aris", "Sí... apareció a mi lado en la playa, brillando. No sé si es buena idea soltarlo."],
+		["Amaltea", "Déjalo ahí. Cada vez que quieras guardar tu viaje, vuelve al campamento y pasa una página: el libro recordará todo lo que hayas hecho."],
+	])
+	var stand: Node3D = Zones.camp_book(zone)
+	stand.scale = Vector3(0.01, 0.01, 0.01)
+	var ptw := create_tween()
+	ptw.tween_property(stand, "scale", Vector3(1, 1, 1), 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await _cw(1.0)
+	await _cd([
+		["", "Aris deja el libro sobre la piedra. Las páginas brillan con una luz cálida."],
+		["Aris", "Vale... Entonces para guardar tengo que volver aquí, al campamento."],
+		["Amaltea", "Exacto. Y, Aris... este sitio necesita tu ayuda. Hay que arreglarlo y darle vidilla: tienda, herramientas, quizá algún vecino."],
+		["Amaltea", "Yo sola con un cuerno no puedo. Tú, con dracmas y buen ánimo, sí."],
+		["Aris", "Cuenta conmigo."],
+	])
+	_cine_end()
+	_show_hint("Para guardar la partida, toca el libro del campamento", 7.0)
 
 
 func _use_fountain() -> void:
@@ -1560,6 +1622,8 @@ func _travel(target: String, remember: bool = true) -> void:
 	_autosave()
 	if current_zone == "village" and not State.flags.has("village_seen"):
 		await _play_village()
+	if current_zone == "camp" and not State.flags.has("camp_seen"):
+		await _play_camp_first()
 	if current_zone == "camp" and State.flags.has("cap1_done") and not State.flags.has("curete_joined"):
 		await _play_curete_camp()
 	if current_zone == "cap1" and not State.flags.has("cap1_enter"):

@@ -10,8 +10,12 @@ const State = preload("res://state.gd")
 const Character = preload("res://character.gd")
 
 var ui: Control
-var page: int = 0          # 0 equipo, 1 habilidades, 2 estado
+var page: int = 0          # 0 estado, 1 equipo, 2 habilidades, 3 parametros
 var who: int = 0           # indice del personaje
+var sel_mode: bool = false # false = lista del grupo, true = ficha del personaje
+var ov: Dictionary = {}    # cuadro de ayuda: {"title", "text", "pulse"}
+var ov_key: String = ""
+var _tex: Dictionary = {}
 var slot_sel: String = "weapon"
 var horn_ok: bool = true
 var horn_msg: String = ""
@@ -23,10 +27,17 @@ var svc: SubViewportContainer
 var model: Node3D
 var spin: float = 0.0
 const SLOTS := ["weapon", "helmet", "armor", "shield"]
-const TABS := ["Equipo", "Habilidades", "Estado"]
+const TABS := ["Estado", "Equipo", "Habilidades", "Parámetros"]
+const INFO := {
+	"0": ["ESTADO", "Aquí ves de un vistazo la vida (PV), los puntos de magia (PM) y la experiencia del personaje.\n\nAbajo aparece su punto fuerte: si equipas lo que le va, gana un plus extra en sus parámetros."],
+	"1": ["EQUIPO", "Cada personaje tiene 4 huecos: ARMA, CASCO, ARMADURA y ESCUDO.\n\n1) Toca un hueco de la izquierda.\n2) A la derecha elige el objeto para equiparlo. «Quitar» lo desequipa.\n\nLo que llevas puesto se ve en combate y cambia tus parámetros (en verde)."],
+	"2": ["HABILIDADES", "Las habilidades se usan en combate gastando PM.\n\nLos huecos con «?» están bloqueados: se desbloquean al subir de nivel, y cada personaje aprende las suyas."],
+	"3": ["PARÁMETROS", "Al subir de nivel ganas puntos (5 por nivel, 10 cada 10 niveles). Pulsa «+» para gastarlos:\n\nVida: aguantas más golpes.  PM: más magia.\nAtaque: más daño.  Defensa: menos daño físico.\nAt. Especial: más poder mágico.  Def. Especial: menos daño mágico.\nVelocidad: actúas antes.  Crítico: más golpes críticos.\nEvasión: esquivas más ataques."],
+	"horn": ["EL CUERNO DE AMALTEA", "Aquí, en el MENÚ (el botón de arriba a la derecha de la pantalla), está el Cuerno de Amaltea, abajo a la izquierda.\n\nPúlsalo para viajar al campamento y volver después al mismo sitio.\n\nSolo funciona en lugares tranquilos: donde hay peligro, el cuerno se niega."],
+}
 
 
-func open(p_horn_ok: bool, p_horn_msg: String, tutorial: bool) -> void:
+func open(p_horn_ok: bool, p_horn_msg: String, tutorial: bool, horn_tut: bool = false) -> void:
 	layer = 40
 	horn_ok = p_horn_ok
 	horn_msg = p_horn_msg
@@ -65,6 +76,9 @@ func open(p_horn_ok: bool, p_horn_msg: String, tutorial: bool) -> void:
 	if tutorial:
 		tut = 0
 		page = 0
+		sel_mode = true
+	elif horn_tut:
+		_show_info("horn", true)
 
 
 func _v() -> Vector2:
@@ -105,7 +119,7 @@ func _process(delta: float) -> void:
 
 func _tab_rect(i: int) -> Rect2:
 	var s: float = _s()
-	return Rect2((320.0 + float(i) * 190.0) * s, 14.0 * s, 180.0 * s, 52.0 * s)
+	return Rect2((320.0 + float(i) * 188.0) * s, 14.0 * s, 180.0 * s, 52.0 * s)
 
 
 func _close_rect() -> Rect2:
@@ -113,9 +127,20 @@ func _close_rect() -> Rect2:
 	return Rect2(_v().x - 84.0 * s, 14.0 * s, 64.0 * s, 52.0 * s)
 
 
-func _who_rect(i: int) -> Rect2:
+func _cr() -> float:
+	return _v().x - 300.0 * _s()
+
+
+func _card_rect(i: int) -> Rect2:
 	var s: float = _s()
-	return Rect2((30.0 + float(i) * 128.0) * s, 84.0 * s, 120.0 * s, 54.0 * s)
+	var n: int = maxi(State.party.size(), 1)
+	var h: float = minf(120.0, (720.0 - 110.0) / float(n) - 10.0)
+	return Rect2(_v().x - 280.0 * s, (92.0 + float(i) * (h + 10.0)) * s, 260.0 * s, h * s)
+
+
+func _back_rect() -> Rect2:
+	var s: float = _s()
+	return Rect2(30.0 * s, 84.0 * s, 250.0 * s, 54.0 * s)
 
 
 func _horn_rect() -> Rect2:
@@ -130,12 +155,54 @@ func _slot_rect(i: int) -> Rect2:
 
 func _item_rect(i: int) -> Rect2:
 	var s: float = _s()
-	return Rect2(670.0 * s, (90.0 + float(i) * 66.0) * s, _v().x - 700.0 * s, 58.0 * s)
+	return Rect2(670.0 * s, (90.0 + float(i) * 66.0) * s, _cr() - 670.0 * s, 58.0 * s)
 
 
 func _plus_rect(i: int) -> Rect2:
 	var s: float = _s()
-	return Rect2(_v().x - 150.0 * s, (118.0 + float(i) * 52.0) * s, 110.0 * s, 44.0 * s)
+	return Rect2(_cr() - 120.0 * s, (118.0 + float(i) * 52.0) * s, 110.0 * s, 44.0 * s)
+
+
+func _ov_panel() -> Rect2:
+	var s: float = _s()
+	var w: float = minf(900.0 * s, _v().x - 360.0 * s)
+	var x0: float = 300.0 * s + (_v().x - 300.0 * s - w) * 0.5
+	return Rect2(x0, 100.0 * s, w, _v().y - 200.0 * s)
+
+
+func _ov_button() -> Rect2:
+	var p: Rect2 = _ov_panel()
+	var s: float = _s()
+	return Rect2(p.position.x + p.size.x * 0.5 - 130.0 * s, p.position.y + p.size.y - 76.0 * s, 260.0 * s, 56.0 * s)
+
+
+func _show_info(key: String, force: bool = false) -> void:
+	if not INFO.has(key):
+		return
+	if not force and State.flags.has("mt_" + key):
+		return
+	ov = {"title": str((INFO[key] as Array)[0]), "text": str((INFO[key] as Array)[1])}
+	ov_key = key
+
+
+func _enter_page(i: int) -> void:
+	page = i
+	sel_mode = true
+	if tut < 0:
+		_show_info(str(i))
+
+
+func _portrait(n: String) -> Texture2D:
+	if _tex.has(n):
+		return _tex[n] as Texture2D
+	var t: Texture2D = null
+	for ext in [".png", ".jpg", ".jpeg"]:
+		var p: String = "res://portraits/" + n.to_lower() + str(ext)
+		if ResourceLoader.exists(p):
+			t = load(p) as Texture2D
+			break
+	_tex[n] = t
+	return t
 
 
 func _candidates() -> Array:
@@ -149,19 +216,28 @@ func _candidates() -> Array:
 # ---------- Entrada ----------
 
 func handle_touch(pos: Vector2) -> void:
+	if not ov.is_empty():
+		if _ov_button().has_point(pos):
+			State.flags["mt_" + ov_key] = true
+			ov = {}
+			if ov_key == "horn":
+				tutorial_done.emit()
+		return
 	if _close_rect().has_point(pos):
 		if tut >= 0:
 			_note("Primero completa el tutorial.")
 			return
 		closed.emit()
 		return
-	for i in 3:
+	for i in 4:
 		if _tab_rect(i).has_point(pos):
-			if tut >= 0 and i != 0:
+			if tut >= 0 and i != 1:
 				return
-			page = i
-			if tut == 0 and i == 0:
+			if tut == 0 and i == 1:
+				page = 1
 				tut = 1
+				return
+			_enter_page(i)
 			return
 	if tut >= 0:
 		if tut == 1:
@@ -176,14 +252,17 @@ func handle_touch(pos: Vector2) -> void:
 					State.equip_item(State.party[who], "palo")
 					_build_model()
 					tut = -1
+					State.flags["mt_1"] = true
 					_note("¡Listo! Ahora Aris lleva el palo, y se verá en combate.")
 					tutorial_done.emit()
 			return
 		return
-	for i in 2:
-		if i < State.party.size() and _who_rect(i).has_point(pos):
+	for i in State.party.size():
+		if _card_rect(i).has_point(pos):
 			who = i
 			_build_model()
+			if not sel_mode:
+				_enter_page(0)
 			return
 	if _horn_rect().has_point(pos):
 		if horn_ok:
@@ -191,8 +270,13 @@ func handle_touch(pos: Vector2) -> void:
 		else:
 			_note(horn_msg)
 		return
+	if sel_mode and _back_rect().has_point(pos):
+		sel_mode = false
+		return
+	if not sel_mode:
+		return
 	var f = State.party[who]
-	if page == 0:
+	if page == 1:
 		for i in 4:
 			if _slot_rect(i).has_point(pos):
 				slot_sel = SLOTS[i]
@@ -211,7 +295,7 @@ func handle_touch(pos: Vector2) -> void:
 				State.equip_item(f, id)
 				_build_model()
 				return
-	elif page == 2:
+	elif page == 3:
 		for i in State.STAT_KEYS.size():
 			if _plus_rect(i).has_point(pos) and f.free_pts > 0:
 				var k: String = State.STAT_KEYS[i]
@@ -277,6 +361,12 @@ func _pulse(r: Rect2) -> void:
 	ui.draw_style_box(sb, r.grow(6.0))
 
 
+func _dot(c: Vector2) -> void:
+	var s: float = _s()
+	ui.draw_circle(c, 13.0 * s, Color(1, 1, 1))
+	ui.draw_circle(c, 10.0 * s, Color(1.0, 0.25, 0.22))
+
+
 func _draw() -> void:
 	var v: Vector2 = _v()
 	var s: float = _s()
@@ -284,21 +374,25 @@ func _draw() -> void:
 	ui.draw_rect(Rect2(Vector2.ZERO, v), Color(0.05, 0.06, 0.13, 0.97))
 	ui.draw_rect(Rect2(0, 0, v.x, 80.0 * s), Color(0.1, 0.12, 0.25, 1.0))
 	_txt("MENÚ", Vector2(30.0 * s, 52.0 * s), 38.0, Color(0.95, 0.8, 0.35))
-	for i in 3:
+	var f = State.party[who]
+	for i in 4:
 		var r: Rect2 = _tab_rect(i)
-		var sel: bool = i == page
+		var sel: bool = sel_mode and i == page
 		_panel(r, Color(0.3, 0.38, 0.65, 1.0) if sel else Color(0.13, 0.16, 0.3, 1.0), gold if sel else Color(0.4, 0.45, 0.6))
-		_ctr(TABS[i], r, 26.0, Color(1, 1, 1) if (tut < 0 or i == 0) else Color(0.5, 0.5, 0.55))
+		_ctr(TABS[i], r, 23.0, Color(1, 1, 1) if (tut < 0 or i == 1) else Color(0.5, 0.5, 0.55))
+		if i == 3 and f.free_pts > 0:
+			_dot(r.position + Vector2(r.size.x - 8.0 * s, 8.0 * s))
 	_panel(_close_rect(), Color(0.4, 0.15, 0.15, 1.0), Color(0.9, 0.5, 0.4))
 	_ctr("X", _close_rect(), 28.0)
-	_txt("Dracmas: %d" % State.dracmas, Vector2(v.x - 360.0 * s, 52.0 * s), 28.0, Color(1.0, 0.88, 0.4))
+	_txt("Dracmas: %d" % State.dracmas, Vector2(v.x - 420.0 * s, 52.0 * s), 28.0, Color(1.0, 0.88, 0.4))
 	# Panel izquierdo
-	var f = State.party[who]
 	_panel(Rect2(20.0 * s, 78.0 * s, 270.0 * s, v.y - 98.0 * s), Color(0.09, 0.1, 0.2, 1.0), Color(0.3, 0.35, 0.55))
-	for i in State.party.size():
-		var rr: Rect2 = _who_rect(i)
-		_panel(rr, Color(0.3, 0.38, 0.65, 1.0) if i == who else Color(0.13, 0.16, 0.3, 1.0), gold if i == who else Color(0.4, 0.45, 0.6))
-		_ctr(str(State.party[i].fname), rr, 24.0)
+	if sel_mode:
+		var br: Rect2 = _back_rect()
+		_panel(br, Color(0.13, 0.16, 0.3, 1.0), Color(0.4, 0.45, 0.6))
+		_ctr("◄ Grupo", br, 24.0)
+	else:
+		_txt("Grupo", Vector2(34.0 * s, 124.0 * s), 30.0, Color(0.95, 0.8, 0.35))
 	_txt("%s  Nv %d" % [f.fname, f.level], Vector2(34.0 * s, 480.0 * s), 28.0)
 	_txt("PV %d/%d" % [f.hp, f.max_hp], Vector2(34.0 * s, 508.0 * s), 20.0, Color(0.9, 0.9, 0.9))
 	_bar(Rect2(34.0 * s, 514.0 * s, 240.0 * s, 12.0 * s), float(f.hp) / float(f.max_hp), Color(0.3, 0.85, 0.35))
@@ -309,10 +403,33 @@ func _draw() -> void:
 	var hr: Rect2 = _horn_rect()
 	_panel(hr, Color(0.55, 0.42, 0.12, 1.0) if horn_ok else Color(0.2, 0.2, 0.24, 1.0), gold if horn_ok else Color(0.4, 0.4, 0.45))
 	_ctr("Cuerno de Amaltea", hr, 22.0, Color(1, 1, 1) if horn_ok else Color(0.6, 0.6, 0.65))
+	# Columna derecha: grupo con retrato y nombre
+	for i in State.party.size():
+		var cr: Rect2 = _card_rect(i)
+		var p = State.party[i]
+		var on: bool = i == who
+		_panel(cr, Color(0.3, 0.38, 0.65, 1.0) if on else Color(0.13, 0.16, 0.3, 1.0), gold if on else Color(0.4, 0.45, 0.6))
+		var ph: float = cr.size.y - 16.0 * s
+		var pr := Rect2(cr.position + Vector2(8.0 * s, 8.0 * s), Vector2(ph, ph))
+		var tex: Texture2D = _portrait(str(p.fname))
+		if tex != null:
+			ui.draw_texture_rect(tex, pr, false)
+		else:
+			ui.draw_rect(pr, Color(0.2, 0.22, 0.35))
+		ui.draw_rect(pr, gold, false, 2.0)
+		_txt(str(p.fname), Vector2(pr.end.x + 12.0 * s, cr.position.y + 44.0 * s), 28.0)
+		_txt("Nv %d" % p.level, Vector2(pr.end.x + 12.0 * s, cr.position.y + 74.0 * s), 20.0, Color(0.85, 0.85, 0.9))
+		_bar(Rect2(pr.end.x + 12.0 * s, cr.position.y + 86.0 * s, cr.size.x - ph - 36.0 * s, 8.0 * s), float(p.hp) / float(maxi(p.max_hp, 1)), Color(0.3, 0.85, 0.35))
+		if p.free_pts > 0:
+			_dot(cr.position + Vector2(cr.size.x - 6.0 * s, 6.0 * s))
 	# Contenido
-	if page == 0:
-		_draw_equip(f)
+	if not sel_mode:
+		_draw_list()
+	elif page == 0:
+		_draw_state(f)
 	elif page == 1:
+		_draw_equip(f)
+	elif page == 2:
 		_draw_skills(f)
 	else:
 		_draw_stats(f)
@@ -326,7 +443,7 @@ func _draw() -> void:
 		_panel(tr, Color(0.1, 0.14, 0.3, 0.98), Color(1, 0.9, 0.3), 4)
 		_ctr("Tutorial: " + msgs[tut], tr, 24.0, Color(1, 0.95, 0.6))
 		if tut == 0:
-			_pulse(_tab_rect(0))
+			_pulse(_tab_rect(1))
 		elif tut == 1:
 			_pulse(_slot_rect(0))
 		elif tut == 2:
@@ -334,6 +451,68 @@ func _draw() -> void:
 			for i in cand.size():
 				if str(cand[i]) == "palo":
 					_pulse(_item_rect(i + 1))
+	if not ov.is_empty():
+		_draw_overlay()
+
+
+func _draw_overlay() -> void:
+	var s: float = _s()
+	var v: Vector2 = _v()
+	ui.draw_rect(Rect2(300.0 * s, 78.0 * s, v.x - 300.0 * s, v.y - 78.0 * s), Color(0, 0, 0, 0.7))
+	var p: Rect2 = _ov_panel()
+	_panel(p, Color(0.1, 0.14, 0.3, 1.0), Color(1, 0.9, 0.3), 4)
+	_txt(str(ov["title"]), Vector2(p.position.x + 30.0 * s, p.position.y + 54.0 * s), 34.0, Color(1, 0.9, 0.45))
+	ui.draw_multiline_string(ThemeDB.fallback_font, Vector2(p.position.x + 30.0 * s, p.position.y + 100.0 * s), str(ov["text"]), HORIZONTAL_ALIGNMENT_LEFT, p.size.x - 60.0 * s, int(23.0 * s), -1, Color(1, 1, 1))
+	var b: Rect2 = _ov_button()
+	_panel(b, Color(0.2, 0.5, 0.25, 1.0), Color(0.5, 0.9, 0.5))
+	_ctr("ENTENDIDO", b, 24.0)
+	if ov_key == "horn":
+		_pulse(_horn_rect())
+
+
+func _draw_list() -> void:
+	var s: float = _s()
+	_txt("Grupo", Vector2(320.0 * s, 112.0 * s), 30.0, Color(0.95, 0.8, 0.35))
+	var hint := Rect2(320.0 * s, 128.0 * s, _cr() - 320.0 * s, 70.0 * s)
+	_panel(hint, Color(0.11, 0.13, 0.26, 1.0), Color(0.3, 0.35, 0.55), 2)
+	_ctr("Elige un personaje de la derecha (o una pestaña de arriba).", hint, 24.0, Color(0.85, 0.88, 1.0))
+	for i in State.party.size():
+		var p = State.party[i]
+		var y: float = (210.0 + float(i) * 150.0) * s
+		var r := Rect2(320.0 * s, y, _cr() - 320.0 * s, 136.0 * s)
+		_panel(r, Color(0.11, 0.13, 0.26, 1.0), Color(0.3, 0.35, 0.55), 2)
+		_txt("%s  —  %s" % [p.fname, str((State.CHARS[p.fname] as Dictionary).get("role", ""))], Vector2(r.position.x + 20.0 * s, y + 38.0 * s), 28.0)
+		_txt("Nv %d" % p.level, Vector2(r.position.x + 20.0 * s, y + 72.0 * s), 22.0, Color(0.85, 0.85, 0.9))
+		_txt("PV %d/%d" % [p.hp, p.max_hp], Vector2(r.position.x + 20.0 * s, y + 104.0 * s), 20.0, Color(0.9, 0.9, 0.9))
+		_bar(Rect2(r.position.x + 170.0 * s, y + 90.0 * s, 260.0 * s, 12.0 * s), float(p.hp) / float(maxi(p.max_hp, 1)), Color(0.3, 0.85, 0.35))
+		_bar(Rect2(r.position.x + 170.0 * s, y + 112.0 * s, 260.0 * s, 12.0 * s), float(p.mp) / float(maxi(p.max_mp, 1)), Color(0.3, 0.55, 0.95))
+		if p.free_pts > 0:
+			_txt("%d puntos sin gastar (pestaña Parámetros)" % p.free_pts, Vector2(r.position.x + 470.0 * s, y + 80.0 * s), 20.0, Color(1.0, 0.88, 0.4))
+
+
+func _draw_state(f) -> void:
+	var s: float = _s()
+	var gold := Color(0.85, 0.7, 0.3)
+	var w: float = _cr() - 320.0 * s
+	var cdef: Dictionary = State.CHARS[f.fname]
+	_txt("Estado — %s, Nivel %d" % [f.fname, f.level], Vector2(320.0 * s, 112.0 * s), 28.0, Color(0.95, 0.8, 0.35))
+	var rows: Array = [["Vida (PV)", "%d / %d" % [f.hp, f.max_hp], float(f.hp) / float(maxi(f.max_hp, 1)), Color(0.3, 0.85, 0.35)], ["Magia (PM)", "%d / %d" % [f.mp, f.max_mp], float(f.mp) / float(maxi(f.max_mp, 1)), Color(0.3, 0.55, 0.95)], ["Experiencia", "%d / %d" % [f.xp, f.xp_needed()], float(f.xp) / float(f.xp_needed()), Color(0.85, 0.72, 0.3)]]
+	for i in 3:
+		var y: float = (130.0 + float(i) * 68.0) * s
+		var row: Array = rows[i]
+		_txt(str(row[0]), Vector2(320.0 * s, y + 30.0 * s), 24.0, Color(0.8, 0.85, 1.0))
+		_txt(str(row[1]), Vector2(320.0 * s + w - 190.0 * s, y + 30.0 * s), 24.0)
+		_bar(Rect2(320.0 * s, y + 38.0 * s, w, 14.0 * s), float(row[2]), row[3])
+	var pr := Rect2(320.0 * s, 340.0 * s, w, 250.0 * s)
+	_panel(pr, Color(0.11, 0.13, 0.26, 1.0), gold)
+	_txt("Rol: %s" % str(cdef.get("role", "")), Vector2(pr.position.x + 20.0 * s, pr.position.y + 40.0 * s), 30.0, Color(1, 0.9, 0.45))
+	ui.draw_multiline_string(ThemeDB.fallback_font, Vector2(pr.position.x + 20.0 * s, pr.position.y + 80.0 * s), str(cdef.get("strong", "")), HORIZONTAL_ALIGNMENT_LEFT, pr.size.x - 40.0 * s, int(22.0 * s), -1, Color(0.9, 0.9, 0.95))
+	var aff: Dictionary = cdef.get("aff", {})
+	var on: bool = State.aff_count(f) > 0
+	ui.draw_multiline_string(ThemeDB.fallback_font, Vector2(pr.position.x + 20.0 * s, pr.position.y + 150.0 * s), str(aff.get("text", "")), HORIZONTAL_ALIGNMENT_LEFT, pr.size.x - 40.0 * s, int(22.0 * s), -1, Color(0.6, 0.95, 0.6) if on else Color(0.75, 0.75, 0.8))
+	_txt("Plus activo ahora" if on else "Plus sin activar: equipa lo adecuado en la pestaña Equipo", Vector2(pr.position.x + 20.0 * s, pr.position.y + 220.0 * s), 22.0, Color(0.6, 0.95, 0.6) if on else Color(1.0, 0.75, 0.4))
+	if f.free_pts > 0:
+		_txt("Tienes %d puntos sin gastar → pestaña Parámetros" % f.free_pts, Vector2(320.0 * s, 628.0 * s), 24.0, Color(1.0, 0.88, 0.4))
 
 
 func _draw_equip(f) -> void:
@@ -371,7 +550,7 @@ func _draw_skills(f) -> void:
 	var s: float = _s()
 	_txt("Habilidades", Vector2(320.0 * s, 84.0 * s), 22.0, Color(0.7, 0.75, 0.9))
 	for i in 3:
-		var r := Rect2(320.0 * s, (100.0 + float(i) * 110.0) * s, _v().x - 350.0 * s, 98.0 * s)
+		var r := Rect2(320.0 * s, (100.0 + float(i) * 110.0) * s, _cr() - 320.0 * s, 98.0 * s)
 		var d: Array = f.skill_defs[i]
 		var sid: String = str(d[0])
 		var open_: bool = sid != "" and f.level >= int(d[1])
@@ -388,23 +567,23 @@ func _draw_skills(f) -> void:
 
 func _draw_stats(f) -> void:
 	var s: float = _s()
-	_txt("Estado", Vector2(320.0 * s, 84.0 * s), 22.0, Color(0.7, 0.75, 0.9))
-	_txt("Puntos de habilidad: %d" % f.free_pts, Vector2(_v().x - 460.0 * s, 84.0 * s), 24.0, Color(1.0, 0.88, 0.4) if f.free_pts > 0 else Color(0.6, 0.6, 0.7))
+	_txt("Parámetros", Vector2(320.0 * s, 108.0 * s), 22.0, Color(0.7, 0.75, 0.9))
+	_txt("Puntos disponibles: %d" % f.free_pts, Vector2(_cr() - 380.0 * s, 108.0 * s), 24.0, Color(1.0, 0.88, 0.4) if f.free_pts > 0 else Color(0.6, 0.6, 0.7))
 	for i in State.STAT_KEYS.size():
 		var k: String = State.STAT_KEYS[i]
 		var y: float = (118.0 + float(i) * 52.0) * s
-		var r := Rect2(320.0 * s, y, _v().x - 350.0 * s, 44.0 * s)
+		var r := Rect2(320.0 * s, y, _cr() - 320.0 * s, 44.0 * s)
 		_panel(r, Color(0.11, 0.13, 0.26, 1.0), Color(0.3, 0.35, 0.55), 2)
 		_txt(str(State.STAT_NAMES[k]), Vector2(r.position.x + 16.0 * s, y + 31.0 * s), 24.0)
 		var total: float = State.stat_value(f, k)
 		var tv: String = str(roundi(total)) if (k != "crit" and k != "eva") else ("%.1f" % total)
 		_txt(tv, Vector2(r.position.x + 270.0 * s, y + 31.0 * s), 26.0, Color(1, 1, 1))
-		var ib: float = State.item_bonus(f, k)
+		var ib: float = State.item_bonus(f, k) + State.aff_bonus(f, k)
 		if ib != 0.0:
 			_txt("(equipo %s%d)" % ["+" if ib > 0.0 else "", int(ib)], Vector2(r.position.x + 350.0 * s, y + 30.0 * s), 18.0, Color(0.6, 0.95, 0.6))
 		var pk: int = int(f.pts[k])
 		if pk > 0:
-			_txt("puntos: %d" % pk, Vector2(r.position.x + 520.0 * s, y + 30.0 * s), 18.0, Color(1.0, 0.88, 0.4))
+			_txt("puntos: %d" % pk, Vector2(r.position.x + 500.0 * s, y + 30.0 * s), 18.0, Color(1.0, 0.88, 0.4))
 		if f.free_pts > 0:
 			var pr: Rect2 = _plus_rect(i)
 			_panel(pr, Color(0.2, 0.5, 0.25, 1.0), Color(0.5, 0.9, 0.5))

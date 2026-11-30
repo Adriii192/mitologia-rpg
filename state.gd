@@ -41,12 +41,18 @@ const CHARS := {
 		"gain": {"hp": 6.0, "mp": 1.0, "atk": 0.8, "def": 1.4, "mag": 0.5, "sdef": 0.9, "spd": 0.5, "crit": 0.0, "eva": 0.0},
 		"skills": [["golpe", 5], ["embestida", 9], ["", 99]],
 		"color": Color(0.2, 0.4, 0.9),
+		"role": "Guardián",
+		"strong": "Su fuerte es la defensa y la vida: aguanta los golpes del grupo.",
+		"aff": {"slots": ["shield", "armor"], "bonus": {"def": 3, "sdef": 2}, "text": "Por cada escudo o armadura equipados: +3 Defensa y +2 Def. Especial."},
 	},
 	"Nika": {
 		"base": {"hp": 40.0, "mp": 14.0, "atk": 8.0, "def": 3.0, "mag": 7.0, "sdef": 5.0, "spd": 9.0, "crit": 8.0, "eva": 6.0},
 		"gain": {"hp": 4.0, "mp": 1.6, "atk": 1.0, "def": 0.5, "mag": 1.1, "sdef": 0.7, "spd": 1.0, "crit": 0.0, "eva": 0.0},
 		"skills": [["lluvia", 1], ["certero", 6], ["", 99]],
 		"color": Color(0.2, 0.7, 0.4),
+		"role": "Arquera",
+		"strong": "Rápida y precisa: destaca en velocidad, crítico y ataque a distancia.",
+		"aff": {"weapons": ["arco"], "bonus": {"atk": 3, "crit": 5}, "text": "Con un arco equipado: +3 Ataque y +5% Crítico."},
 	},
 }
 
@@ -80,9 +86,48 @@ static func item_bonus(f, key: String) -> float:
 	return total
 
 
+const STAT_DESC := {
+	"hp": "Vida: los golpes que aguantas antes de caer.",
+	"mp": "PM: puntos de magia; se gastan al usar habilidades.",
+	"atk": "Ataque: el daño de tus golpes y flechas.",
+	"def": "Defensa: reduce el daño físico que recibes.",
+	"mag": "At. Especial: el poder de las habilidades mágicas.",
+	"sdef": "Def. Especial: reduce el daño mágico que recibes.",
+	"spd": "Velocidad: quien tiene más actúa antes en el combate.",
+	"crit": "Crítico %: probabilidad de hacer un golpe crítico (más daño).",
+	"eva": "Evasión %: probabilidad de esquivar un ataque.",
+}
+
+
+# Plus por afinidad: el fuerte de cada personaje (n = piezas adecuadas equipadas)
+static func aff_count(f) -> int:
+	if f.is_enemy or not CHARS.has(f.kind):
+		return 0
+	var a: Dictionary = (CHARS[f.kind] as Dictionary).get("aff", {})
+	if a.is_empty():
+		return 0
+	var n: int = 0
+	if a.has("slots"):
+		for sl in a["slots"]:
+			if str(f.equip.get(str(sl), "")) != "":
+				n += 1
+	if a.has("weapons"):
+		if (a["weapons"] as Array).has(str(f.equip.get("weapon", ""))):
+			n += 1
+	return n
+
+
+static func aff_bonus(f, key: String) -> float:
+	var n: int = aff_count(f)
+	if n == 0:
+		return 0.0
+	var a: Dictionary = (CHARS[f.kind] as Dictionary)["aff"]
+	return float((a["bonus"] as Dictionary).get(key, 0)) * float(n)
+
+
 static func stat_value(f, key: String) -> float:
 	var lv: float = float(f.level - 1)
-	return float(f.base.get(key, 0.0)) + float(f.gain.get(key, 0.0)) * lv + float(f.pts.get(key, 0)) * float(PT_VALUE[key]) + item_bonus(f, key)
+	return float(f.base.get(key, 0.0)) + float(f.gain.get(key, 0.0)) * lv + float(f.pts.get(key, 0)) * float(PT_VALUE[key]) + item_bonus(f, key) + aff_bonus(f, key)
 
 
 # Recalcula los valores efectivos de un heroe
