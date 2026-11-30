@@ -388,3 +388,133 @@ static func clouds(rng: RandomNumberGenerator, count: int) -> void:
 		for k in 3:
 			var o := Vector3(rng.randf_range(-1.0, 1.0) * s, rng.randf_range(-1.0, 1.0), rng.randf_range(-0.6, 0.6) * s)
 			add("blob", p + o, Vector3(s * rng.randf_range(0.5, 0.9), s * 0.18, s * 0.45), Vector3(0, rng.randf() * 60.0, 0), Color(1, 1, 1))
+
+
+# ---------- Selva: arboles altos con lianas ----------
+
+static func _liana(base: Vector3, rng: RandomNumberGenerator, length: float) -> void:
+	var col := Color(0.14, 0.34, 0.12).lerp(Color(0.3, 0.45, 0.16), rng.randf())
+	add("cyl", base + Vector3(0, -length * 0.5, 0), Vector3(0.06, length, 0.06), Vector3(rng.randf_range(-3.0, 3.0), 0, rng.randf_range(-3.0, 3.0)), col)
+	var n: int = int(length / 2.2)
+	for i in n:
+		add("blob", base + Vector3(rng.randf_range(-0.12, 0.12), -1.0 - float(i) * 2.0 - rng.randf_range(0.0, 0.8), rng.randf_range(-0.12, 0.12)), Vector3(0.2, 0.1, 0.2), Vector3(0, rng.randf() * 180.0, 0), Color(0.2, 0.5, 0.18))
+
+
+static func _cracks(pos: Vector3, r: float, rng: RandomNumberGenerator, count: int, hmax: float) -> void:
+	for i in count:
+		var ya: float = rng.randf() * 360.0
+		var dir := Vector3(cos(deg_to_rad(ya)), 0, -sin(deg_to_rad(ya)))
+		var ch: float = rng.randf_range(1.2, 3.5)
+		var cy: float = rng.randf_range(0.6, hmax)
+		add("cube", pos + dir * (r * 0.98) + Vector3(0, cy, 0), Vector3(0.07, ch, 0.12), Vector3(0, ya, 0), Color(0.22, 0.17, 0.12))
+
+
+static func jungle_tree(root: Node3D, pos: Vector3, rng: RandomNumberGenerator, collide: bool = true) -> void:
+	var kind: float = rng.randf()
+	if kind < 0.5:
+		# Gigante con contrafuertes, troncos agrietados, copa alta y lianas
+		var h: float = rng.randf_range(15.0, 23.0)
+		var r: float = rng.randf_range(0.6, 1.05)
+		var tone: float = rng.randf_range(0.0, 1.0)
+		var bark: Color = Color(0.8, 0.72, 0.62).lerp(Color(0.62, 0.55, 0.5), tone)
+		var seg: float = h / 3.0
+		for i in 3:
+			var w: float = r * (1.0 - 0.14 * float(i))
+			add("cyl", pos + Vector3(0, seg * (float(i) + 0.5), 0), Vector3(w, seg * 1.02, w), Vector3(0, rng.randf() * 360.0, 0), bark)
+		for f in 5:
+			var fa: float = float(f) * 72.0 + rng.randf_range(-14.0, 14.0)
+			var fd := Vector3(cos(deg_to_rad(fa)), 0, -sin(deg_to_rad(fa)))
+			var fl: float = r * rng.randf_range(1.0, 1.7)
+			add("blob", pos + fd * r * 0.9 + Vector3(0, 0.9, 0), Vector3(fl, rng.randf_range(1.0, 1.6), 0.16), Vector3(0, fa, 0), Color(0.36, 0.28, 0.22))
+		_cracks(pos, r, rng, 8, 6.0)
+		for m in 3:
+			var ma: float = rng.randf() * TAU
+			add("blob", pos + Vector3(cos(ma) * r * 0.85, rng.randf_range(0.8, 3.2), sin(ma) * r * 0.85), Vector3(0.45, 0.5, 0.45), Vector3.ZERO, Color(0.2, 0.42, 0.16))
+		# Ramas gruesas altas
+		for b in 3:
+			var ba: float = rng.randf() * 360.0
+			var bd := Vector3(cos(deg_to_rad(ba)), 0, -sin(deg_to_rad(ba)))
+			var by: float = h * rng.randf_range(0.72, 0.9)
+			add("cyl", pos + bd * 1.6 + Vector3(0, by + 0.8, 0), Vector3(0.3, 3.6, 0.3), Vector3(0, ba, -55.0), bark.darkened(0.1))
+			add("blob", pos + bd * 3.4 + Vector3(0, by + 1.7, 0), Vector3(2.4, 1.3, 2.4), Vector3(0, rng.randf() * 360.0, 0), green(rng))
+		# Copa alta
+		var cn: int = rng.randi_range(6, 8)
+		for c in cn:
+			var ca: float = rng.randf() * TAU
+			var co: float = rng.randf_range(0.5, 3.4)
+			var cr: float = rng.randf_range(2.4, 4.0)
+			add("blob", pos + Vector3(cos(ca) * co, h + rng.randf_range(-1.2, 1.8), sin(ca) * co), Vector3(cr, cr * 0.62, cr), Vector3(0, rng.randf() * 360.0, 0), green(rng, 0.04))
+		# Lianas colgando
+		var ln: int = rng.randi_range(5, 8)
+		for l in ln:
+			var la: float = rng.randf() * TAU
+			var lo: float = rng.randf_range(1.0, 3.4)
+			_liana(pos + Vector3(cos(la) * lo, h - 1.4, sin(la) * lo), rng, rng.randf_range(5.0, 12.0))
+		if collide:
+			collider(root, pos, r + 0.15, 3.0)
+	elif kind < 0.72:
+		# Pino/cipres muy alto: tronco largo y desnudo, copa en punta arriba
+		var h2: float = rng.randf_range(15.0, 22.0)
+		var r2: float = rng.randf_range(0.28, 0.45)
+		add("cyl", pos + Vector3(0, h2 * 0.5, 0), Vector3(r2, h2, r2), Vector3(0, rng.randf() * 360.0, 0), Color(0.62, 0.45, 0.35))
+		_cracks(pos, r2, rng, 5, 8.0)
+		add("cone", pos + Vector3(0, h2 * 0.78, 0), Vector3(3.2, h2 * 0.5, 3.2), Vector3.ZERO, Color(0.07, 0.3, 0.14))
+		add("cone", pos + Vector3(0, h2 * 0.92, 0), Vector3(2.4, h2 * 0.4, 2.4), Vector3.ZERO, Color(0.09, 0.34, 0.16))
+		add("cone", pos + Vector3(0, h2 * 1.06, 0), Vector3(1.4, h2 * 0.3, 1.4), Vector3.ZERO, Color(0.12, 0.4, 0.18))
+		if collide:
+			collider(root, pos, r2 + 0.15, 3.0)
+	elif kind < 0.9:
+		# Higuera retorcida: tronco doble, copa en sombrilla ancha
+		var h3: float = rng.randf_range(10.0, 15.0)
+		var r3: float = rng.randf_range(0.4, 0.6)
+		for t in 2:
+			var tl: float = -5.0 + float(t) * 10.0
+			add("cyl", pos + Vector3(float(t) * 0.35 - 0.17, h3 * 0.5, 0), Vector3(r3, h3, r3), Vector3(0, 0, tl), Color(0.7, 0.62, 0.55))
+		_cracks(pos, r3, rng, 6, 5.0)
+		for f2 in 4:
+			var fa2: float = float(f2) * 90.0 + rng.randf_range(-20.0, 20.0)
+			add("blob", pos + Vector3(cos(deg_to_rad(fa2)) * 0.5, 0.6, -sin(deg_to_rad(fa2)) * 0.5), Vector3(0.9, 0.8, 0.14), Vector3(0, fa2, 0), Color(0.34, 0.27, 0.21))
+		for c2 in 5:
+			var ca2: float = rng.randf() * TAU
+			var co2: float = rng.randf_range(0.5, 3.8)
+			var cr2: float = rng.randf_range(2.6, 3.8)
+			add("blob", pos + Vector3(cos(ca2) * co2, h3 + rng.randf_range(-0.4, 0.8), sin(ca2) * co2), Vector3(cr2, 0.9, cr2), Vector3(0, rng.randf() * 360.0, 0), green(rng, 0.06))
+		for l2 in 4:
+			var la2: float = rng.randf() * TAU
+			_liana(pos + Vector3(cos(la2) * 2.4, h3 - 0.6, sin(la2) * 2.4), rng, rng.randf_range(4.0, 9.0))
+		if collide:
+			collider(root, pos, r3 + 0.2, 3.0)
+	else:
+		# Olivo viejo: bajo pero con copa muy alta sobre el camino de la vista
+		lush_tree(root, pos, rng, collide, 1.35)
+
+
+static func broadleaf(pos: Vector3, rng: RandomNumberGenerator, s: float = 1.0) -> void:
+	var col: Color = Color(0.12, 0.45, 0.2).lerp(Color(0.25, 0.65, 0.22), rng.randf())
+	for i in 5:
+		var yaw: float = float(i) * 72.0 + rng.randf_range(-14.0, 14.0)
+		var dir := Vector3(cos(deg_to_rad(yaw)), 0, -sin(deg_to_rad(yaw)))
+		add("leaf", pos + Vector3(0, 0.55 * s, 0) + dir * 0.75 * s, Vector3(1.9 * s, 1.0, 1.7 * s), Vector3(0, yaw, 38.0 + rng.randf_range(-8.0, 8.0)), col)
+		add("cone", pos + Vector3(0, 0.3 * s, 0) + dir * 0.2 * s, Vector3(0.04 * s, 0.7 * s, 0.04 * s), Vector3(0, yaw, -60.0), Color(0.3, 0.5, 0.2))
+
+
+static func big_flower(pos: Vector3, rng: RandomNumberGenerator) -> void:
+	var cols: Array = [Color(0.95, 0.2, 0.3), Color(1.0, 0.55, 0.1), Color(0.95, 0.85, 0.15), Color(0.75, 0.3, 0.95), Color(0.95, 0.95, 0.98)]
+	var col: Color = cols[rng.randi() % cols.size()]
+	var hh: float = rng.randf_range(0.7, 1.3)
+	add("cone", pos + Vector3(0, hh * 0.5, 0), Vector3(0.05, hh, 0.05), Vector3.ZERO, Color(0.2, 0.5, 0.18))
+	add("leaf", pos + Vector3(0.25, hh * 0.35, 0), Vector3(0.7, 1.0, 0.8), Vector3(0, rng.randf() * 360.0, 35.0), Color(0.18, 0.5, 0.2))
+	for i in 6:
+		var a: float = float(i) * 60.0
+		add("blob", pos + Vector3(cos(deg_to_rad(a)) * 0.13, hh + 0.02, -sin(deg_to_rad(a)) * 0.13), Vector3(0.13, 0.05, 0.08), Vector3(0, a, 20.0), col)
+	add("blob", pos + Vector3(0, hh + 0.04, 0), Vector3(0.07, 0.06, 0.07), Vector3.ZERO, Color(0.95, 0.8, 0.2))
+
+
+static func root_arch(pos: Vector3, rng: RandomNumberGenerator) -> void:
+	var ya: float = rng.randf() * 360.0
+	var d := Vector3(cos(deg_to_rad(ya)), 0, -sin(deg_to_rad(ya)))
+	var col := Color(0.42, 0.32, 0.24)
+	add("cyl", pos + d * -0.5 + Vector3(0, 0.35, 0), Vector3(0.22, 1.1, 0.22), Vector3(0, ya, -25.0), col)
+	add("cyl", pos + d * 0.5 + Vector3(0, 0.35, 0), Vector3(0.22, 1.1, 0.22), Vector3(0, ya, 25.0), col)
+	add("cyl", pos + Vector3(0, 0.78, 0), Vector3(0.2, 1.3, 0.2), Vector3(0, ya, 90.0), col)
+	add("blob", pos + Vector3(0, 0.1, 0), Vector3(0.9, 0.15, 0.5), Vector3(0, ya, 0), Color(0.22, 0.42, 0.16))

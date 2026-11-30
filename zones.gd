@@ -441,25 +441,14 @@ static func build_beach(root: Node3D) -> Dictionary:
 	Nature.sea_stack(root, Vector3(58, 0, -22), 3.0, 9.0, rng)
 	Nature.sea_stack(root, Vector3(-18, 0, -40), 2.2, 5.0, rng)
 	Nature.sea_stack(root, Vector3(16, 0, -52), 2.6, 6.0, rng)
-	# Rincon escondido tras las rocas del extremo derecho: cofre del palo
-	Nature.boulders(root, Vector3(36.5, 0, -1.5), 2, 1.2, 1.6, 2.4, rng)
-	Nature.boulders(root, Vector3(36.0, 0, -8.5), 2, 1.0, 1.5, 2.4, rng)
-	Nature.boulders(root, Vector3(30.5, 0, 0.8), 1, 0.5, 1.0, 1.4, rng)
-	chest(root, Vector3(33.0, 0.0, -4.4), "palo_chest", -40.0)
+	# Rincon escondido DETRAS de las rocas del extremo derecho: cofre del palo
+	Nature.boulders(root, Vector3(47.0, 0, 6.0), 2, 1.4, 1.8, 2.8, rng)
+	Nature.boulders(root, Vector3(45.0, 0, -3.5), 2, 1.2, 1.6, 2.6, rng)
+	chest(root, Vector3(43.0, 0.0, 1.8), "palo_chest", 160.0)
 	for k in 6:
-		Nature.add("slab", Vector3(32.0 + rng.randf_range(-2.2, 2.2), 0.06, -4.0 + rng.randf_range(-1.8, 1.8)), Vector3(rng.randf_range(0.6, 1.4), 0.1, 0.2), Vector3(0, rng.randf() * 180.0, 0), Color(0.5, 0.4, 0.3))
+		Nature.add("slab", Vector3(43.0 + rng.randf_range(-2.2, 2.2), 0.06, 1.8 + rng.randf_range(-1.8, 1.8)), Vector3(rng.randf_range(0.6, 1.4), 0.1, 0.2), Vector3(0, rng.randf() * 180.0, 0), Color(0.5, 0.4, 0.3))
 	for k2 in 8:
-		Nature.add("blob", Vector3(32.0 + rng.randf_range(-2.5, 2.5), 0.03, -4.5 + rng.randf_range(-2.0, 2.0)), Vector3(0.16, 0.08, 0.12), Vector3(0, rng.randf() * 180.0, 0), Color(0.98, 0.9, 0.85))
-	Nature.add("blob", Vector3(35.2, 0.1, -3.0), Vector3(0.9, 0.35, 0.7), Vector3(0, 30, 0), Color(0.25, 0.4, 0.22))
-	# Baliza: palo con trapo rojo y un brillo calido para que se distinga desde lejos
-	deco_box(root, Vector3(30.6, 1.3, -3.0), Vector3(0.12, 2.6, 0.12), Color(0.45, 0.32, 0.2), Vector3(0, 0, 6))
-	deco_box(root, Vector3(31.1, 2.1, -3.0), Vector3(1.0, 0.55, 0.04), Color(0.75, 0.15, 0.12), Vector3(0, 0, -4))
-	var cglow := OmniLight3D.new()
-	cglow.light_color = Color(1.0, 0.85, 0.5)
-	cglow.light_energy = 0.8
-	cglow.omni_range = 5.0
-	cglow.position = Vector3(32.6, 1.2, -3.6)
-	root.add_child(cglow)
+		Nature.add("blob", Vector3(43.0 + rng.randf_range(-2.5, 2.5), 0.03, 1.8 + rng.randf_range(-2.0, 2.0)), Vector3(0.16, 0.08, 0.12), Vector3(0, rng.randf() * 180.0, 0), Color(0.98, 0.9, 0.85))
 	# El bosque esta cerrado hasta conseguir el palo
 	if not State.flags.has("palo"):
 		var blk := StaticBody3D.new()
@@ -728,17 +717,84 @@ static func brazier(root: Node3D, pos: Vector3, id: String) -> void:
 	var b := Node3D.new()
 	b.name = "Brazier_" + id
 	b.position = pos
-	cylinder(b, Vector3(0, 0.45, 0), 0.65, 0.9, Color(0.4, 0.43, 0.36))
-	cylinder(b, Vector3(0, 0.12, 0), 0.8, 0.24, Color(0.3, 0.45, 0.25))
+	var iron: StandardMaterial3D = mat(Color(0.14, 0.14, 0.17))
+	iron.metallic = 0.6
+	iron.roughness = 0.45
+	# Base de piedra escalonada
+	cylinder(b, Vector3(0, 0.15, 0), 1.0, 0.3, Color(0.42, 0.44, 0.4))
+	cylinder(b, Vector3(0, 0.75, 0), 0.6, 1.0, Color(0.5, 0.52, 0.47))
+	cylinder(b, Vector3(0, 1.35, 0), 0.8, 0.2, Color(0.38, 0.4, 0.36))
+	# Cuenco
 	var bowl := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
-	cm.top_radius = 0.9
-	cm.bottom_radius = 0.5
-	cm.height = 0.4
+	cm.top_radius = 0.85
+	cm.bottom_radius = 0.45
+	cm.height = 0.45
 	bowl.mesh = cm
-	bowl.material_override = mat(Color(0.3, 0.28, 0.27))
-	bowl.position = Vector3(0, 1.0, 0)
+	bowl.material_override = iron
+	bowl.position = Vector3(0, 1.7, 0)
 	b.add_child(bowl)
+	# Rejilla de hierro: barras verticales y dos aros
+	for i in 10:
+		var a: float = float(i) * TAU / 10.0
+		var bar := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.07, 1.5, 0.07)
+		bar.mesh = bm
+		bar.material_override = iron
+		bar.position = Vector3(cos(a) * 0.78, 2.45, sin(a) * 0.78)
+		bar.rotation = Vector3(-sin(a) * 0.18, 0, cos(a) * 0.18)
+		b.add_child(bar)
+	for ry in [1.9, 2.6, 3.15]:
+		for i2 in 10:
+			var a2: float = (float(i2) + 0.5) * TAU / 10.0
+			var rr: float = 0.8 - (float(ry) - 1.9) * 0.18
+			var seg := MeshInstance3D.new()
+			var sm := BoxMesh.new()
+			sm.size = Vector3(0.07, 0.07, 0.56 * rr)
+			seg.mesh = sm
+			seg.material_override = iron
+			seg.position = Vector3(cos(a2) * rr, float(ry), sin(a2) * rr)
+			seg.rotation = Vector3(0, -a2, 0)
+			b.add_child(seg)
+	# Brasas (apagado) con brillo rojizo
+	var embers := Node3D.new()
+	embers.name = "Embers"
+	var em := MeshInstance3D.new()
+	var es := SphereMesh.new()
+	es.radius = 0.5
+	es.height = 0.6
+	em.mesh = es
+	em.material_override = mat(Color(0.95, 0.25, 0.1), 2.0)
+	em.position = Vector3(0, 1.95, 0)
+	embers.add_child(em)
+	var eli := OmniLight3D.new()
+	eli.light_color = Color(1.0, 0.4, 0.2)
+	eli.light_energy = 0.7
+	eli.omni_range = 5.0
+	eli.position = Vector3(0, 2.2, 0)
+	embers.add_child(eli)
+	b.add_child(embers)
+	# Columna de luz dorada visible entre los arboles mientras esta apagado
+	var beam := MeshInstance3D.new()
+	beam.name = "Beam"
+	var bcm := CylinderMesh.new()
+	bcm.top_radius = 0.22
+	bcm.bottom_radius = 0.42
+	bcm.height = 18.0
+	bcm.radial_segments = 8
+	bcm.rings = 1
+	beam.mesh = bcm
+	var bmat := StandardMaterial3D.new()
+	bmat.albedo_color = Color(1.0, 0.85, 0.4, 0.22)
+	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	beam.material_override = bmat
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beam.position = Vector3(0, 10.0, 0)
+	b.add_child(beam)
+	# Fuego (encendido)
 	var fire := Node3D.new()
 	fire.name = "Fire"
 	fire.visible = false
@@ -746,21 +802,32 @@ static func brazier(root: Node3D, pos: Vector3, id: String) -> void:
 	var f1 := MeshInstance3D.new()
 	var fm := CylinderMesh.new()
 	fm.top_radius = 0.0
-	fm.bottom_radius = 0.5
-	fm.height = 1.2
+	fm.bottom_radius = 0.55
+	fm.height = 1.6
 	f1.mesh = fm
-	f1.material_override = mat(Color(1.0, 0.5, 0.12), 3.0)
-	f1.position = Vector3(0, 1.7, 0)
+	f1.material_override = mat(Color(1.0, 0.45, 0.1), 3.0)
+	f1.position = Vector3(0, 2.7, 0)
 	fire.add_child(f1)
+	var f2 := MeshInstance3D.new()
+	var fm2 := CylinderMesh.new()
+	fm2.top_radius = 0.0
+	fm2.bottom_radius = 0.3
+	fm2.height = 1.0
+	f2.mesh = fm2
+	f2.material_override = mat(Color(1.0, 0.9, 0.35), 3.5)
+	f2.position = Vector3(0, 2.4, 0)
+	fire.add_child(f2)
 	var li := OmniLight3D.new()
 	li.light_color = Color(1.0, 0.6, 0.25)
-	li.light_energy = 2.5
-	li.omni_range = 9.0
-	li.position = Vector3(0, 2.2, 0)
+	li.light_energy = 2.8
+	li.omni_range = 10.0
+	li.position = Vector3(0, 3.0, 0)
 	fire.add_child(li)
 	root.add_child(b)
 	if State.flags.has(id):
 		fire.visible = true
+		embers.visible = false
+		beam.visible = false
 	else:
 		interact(root, pos, "brazier", id, "ENCENDER", "Fuego antiguo")
 		b.set_meta("unlit", true)
@@ -775,8 +842,15 @@ static func chest(root: Node3D, pos: Vector3, id: String, yaw_deg: float = 0.0) 
 	c.name = "Chest_" + id
 	c.position = pos
 	c.rotation_degrees = Vector3(0, yaw_deg, 0)
+	var fancy: bool = (id == "palo_chest")
 	var band := Color(0.25, 0.25, 0.28)
-	tbox(c, Vector3(0, 0.36, 0), Vector3(1.4, 0.72, 0.9), "wood", Color(0.75, 0.55, 0.38), 1.0)
+	var body_tint := Color(0.75, 0.55, 0.38)
+	var lid_tint := Color(0.7, 0.5, 0.34)
+	if fancy:
+		band = Color(0.95, 0.75, 0.15)
+		body_tint = Color(0.9, 0.3, 0.25)
+		lid_tint = Color(0.85, 0.25, 0.22)
+	tbox(c, Vector3(0, 0.36, 0), Vector3(1.4, 0.72, 0.9), "wood", body_tint, 1.0)
 	for bx in [-0.5, 0.5]:
 		deco_box(c, Vector3(bx, 0.36, 0), Vector3(0.1, 0.74, 0.94), band)
 	deco_box(c, Vector3(0, 0.05, 0), Vector3(1.46, 0.1, 0.96), band)
@@ -784,14 +858,14 @@ static func chest(root: Node3D, pos: Vector3, id: String, yaw_deg: float = 0.0) 
 	lid.name = "Lid"
 	lid.position = Vector3(0, 0.72, 0.45)
 	c.add_child(lid)
-	tdeco(lid, Vector3(0, 0.11, -0.45), Vector3(1.44, 0.22, 0.94), "wood", Color(0.7, 0.5, 0.34), 1.0)
+	tdeco(lid, Vector3(0, 0.11, -0.45), Vector3(1.44, 0.22, 0.94), "wood", lid_tint, 1.0)
 	var arch := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.45
 	cm.bottom_radius = 0.45
 	cm.height = 1.44
 	arch.mesh = cm
-	arch.material_override = Tex.mat("wood", Color(0.7, 0.5, 0.34), 1.0)
+	arch.material_override = Tex.mat("wood", lid_tint, 1.0)
 	arch.rotation_degrees = Vector3(0, 0, 90)
 	arch.scale = Vector3(1, 1, 0.6)
 	arch.position = Vector3(0, 0.2, -0.45)
@@ -799,6 +873,20 @@ static func chest(root: Node3D, pos: Vector3, id: String, yaw_deg: float = 0.0) 
 	for bx2 in [-0.5, 0.5]:
 		deco_box(lid, Vector3(bx2, 0.2, -0.45), Vector3(0.1, 0.1, 0.6), band)
 	deco_box(lid, Vector3(0, 0.1, -0.92), Vector3(0.16, 0.2, 0.05), Color(0.9, 0.75, 0.25), Vector3.ZERO, 0.6)
+	if fancy:
+		# Esquinas doradas, joyas y brillo para distinguirlo de la madera suelta
+		for cx in [-0.7, 0.7]:
+			for cz in [-0.45, 0.45]:
+				deco_box(c, Vector3(cx, 0.36, cz), Vector3(0.14, 0.78, 0.14), Color(0.95, 0.75, 0.15), Vector3.ZERO, 0.4)
+		deco_box(lid, Vector3(-0.3, 0.3, -0.92), Vector3(0.14, 0.14, 0.05), Color(0.2, 0.9, 0.5), Vector3.ZERO, 2.0)
+		deco_box(lid, Vector3(0.3, 0.3, -0.92), Vector3(0.14, 0.14, 0.05), Color(0.3, 0.5, 1.0), Vector3.ZERO, 2.0)
+		deco_box(lid, Vector3(0, 0.34, -0.92), Vector3(0.18, 0.18, 0.05), Color(1.0, 0.2, 0.3), Vector3.ZERO, 2.0)
+		var cl := OmniLight3D.new()
+		cl.light_color = Color(1.0, 0.85, 0.45)
+		cl.light_energy = 1.2
+		cl.omni_range = 5.5
+		cl.position = Vector3(0, 1.4, -0.5)
+		c.add_child(cl)
 	root.add_child(c)
 	if State.flags.has(id):
 		open_lid(lid)
@@ -811,7 +899,10 @@ static func refresh_cap1(root: Node3D) -> void:
 		var id: String = "b" + str(i + 1)
 		var b: Node = root.get_node_or_null("Brazier_" + id)
 		if b != null:
-			b.get_node("Fire").visible = State.flags.has(id)
+			var lit: bool = State.flags.has(id)
+			b.get_node("Fire").visible = lit
+			b.get_node("Embers").visible = not lit
+			b.get_node("Beam").visible = not lit
 		var s: Node = root.get_node_or_null("Gate/Sock" + str(i + 1))
 		if s != null:
 			(s as MeshInstance3D).material_override = mat(Color(1.0, 0.8, 0.25), 2.5) if State.flags.has(id) else mat(Color(0.2, 0.2, 0.22))
@@ -918,6 +1009,8 @@ static func build_cap1(root: Node3D) -> Dictionary:
 	chest(root, Vector3(31, 5.5, -14), "chest1")
 	# Sendero a la izquierda: lleva a la aldea
 	portal(root, Vector3(-44.0, Forest.gy(-44.0, -27), -27), "village", "Sendero a la aldea", Color(0.9, 0.8, 0.4))
+	# Salida para volver a la playa
+	portal(root, Vector3(0, Forest.gy(0, 47.5), 47.5), "beach", "Volver a la playa", Color(0.4, 0.8, 1.0))
 	# Curete
 	var cur: Node3D = Companion.person(Color(0.72, 0.55, 0.2), "Curete")
 	cur.name = "Curete"
@@ -933,9 +1026,9 @@ static func build_cap1(root: Node3D) -> Dictionary:
 		while xx < 47.0:
 			var px: float = xx + rng.randf_range(-1.4, 1.4)
 			var pz: float = zz + rng.randf_range(-1.4, 1.4)
-			xx += 3.6
+			xx += 4.0
 			var dist: float = Forest.gd(px, pz)
-			if dist < 1.6 or rng.randf() > 0.74:
+			if dist < 2.0 or rng.randf() > 0.8:
 				continue
 			if pz < -30.0 and absf(px) < 26.0:
 				continue
@@ -946,8 +1039,8 @@ static func build_cap1(root: Node3D) -> Dictionary:
 					near_keep = true
 			if near_keep or Forest.slope(px, pz) > 1.1:
 				continue
-			Nature.lush_tree(root, Vector3(px, Forest.gy(px, pz) - 0.15, pz), rng, dist < 14.0)
-		zz += 3.6
+			Nature.jungle_tree(root, Vector3(px, Forest.gy(px, pz) - 0.15, pz), rng, dist < 14.0)
+		zz += 4.0
 	# Sotobosque: helechos, arbustos, hierba, flores y rocas
 	for i in 620:
 		var fx: float = rng.randf_range(-46.0, 46.0)
@@ -964,14 +1057,20 @@ static func build_cap1(root: Node3D) -> Dictionary:
 			continue
 		var fy: float = Forest.gy(fx, fz)
 		var r: float = rng.randf()
-		if r < 0.45:
-			Nature.fern(Vector3(fx, fy, fz), rng, rng.randf_range(0.9, 1.6))
-		elif r < 0.7:
+		if r < 0.28:
+			Nature.fern(Vector3(fx, fy, fz), rng, rng.randf_range(0.9, 1.7))
+		elif r < 0.5:
+			Nature.broadleaf(Vector3(fx, fy, fz), rng, rng.randf_range(0.8, 1.5))
+		elif r < 0.64:
 			Nature.bush(Vector3(fx, fy, fz), rng, rng.randf_range(0.8, 1.5))
-		elif r < 0.9:
+		elif r < 0.8:
 			Nature.tuft(Vector3(fx, fy, fz), rng, rng.randf_range(0.9, 1.7))
-		else:
+		elif r < 0.9:
+			Nature.big_flower(Vector3(fx, fy, fz), rng)
+		elif r < 0.96:
 			Nature.flowers(Vector3(fx, fy, fz), rng)
+		else:
+			Nature.root_arch(Vector3(fx, fy, fz), rng)
 	# Desgaste discreto del suelo: manchas de tierra pisada muy sueltas, sin camino
 	var all_routes: Array = [Forest.main_pts, Forest.br_pts[0], Forest.br_pts[1], Forest.br_pts[2]]
 	for arr in all_routes:
@@ -1003,23 +1102,17 @@ static func build_cap1(root: Node3D) -> Dictionary:
 				var mz: float = lz + rng.randf_range(-0.3, 0.3)
 				Nature.add("cone", Vector3(mx, ly + 0.08, mz), Vector3(0.03, 0.16, 0.03), Vector3.ZERO, Color(0.9, 0.88, 0.8))
 				Nature.add("blob", Vector3(mx, ly + 0.17, mz), Vector3(0.11, 0.06, 0.11), Vector3.ZERO, Color(0.75, 0.3, 0.25) if rng.randf() < 0.5 else Color(0.6, 0.45, 0.3))
-	# Fuegos escondidos entre la maleza
+	# Un poco de maleza junto a cada fuego (no tapa el brasero)
 	for bp in [Vector3(-27, 0, -4), Vector3(34, 0, 25), Vector3(-31, 0, -19)]:
-		var gap: float = rng.randf() * TAU
-		for k in 9:
-			var an: float = float(k) * TAU / 9.0 + 0.2
-			if absf(angle_difference(an, gap)) < 0.7:
-				continue
-			var rr: float = rng.randf_range(1.5, 2.6)
+		for k in 5:
+			var an: float = float(k) * TAU / 5.0 + 0.5
+			var rr: float = rng.randf_range(2.4, 3.4)
 			var hx: float = bp.x + cos(an) * rr
 			var hz: float = bp.z + sin(an) * rr
-			var hy: float = Forest.gy(hx, hz)
-			if k % 3 == 0:
-				Nature.bush(Vector3(hx, hy, hz), rng, rng.randf_range(1.2, 1.8))
-			elif k % 3 == 1:
-				Nature.fern(Vector3(hx, hy, hz), rng, rng.randf_range(1.4, 2.0))
+			if k % 2 == 0:
+				Nature.fern(Vector3(hx, Forest.gy(hx, hz), hz), rng, rng.randf_range(1.0, 1.5))
 			else:
-				Nature.rock(root, Vector3(hx, hy - 0.1, hz), Vector3(1.0, 0.9, 1.0), rng, false)
+				Nature.broadleaf(Vector3(hx, Forest.gy(hx, hz), hz), rng, 1.1)
 	for i in 55:
 		var rx: float = rng.randf_range(-44.0, 44.0)
 		var rz: float = rng.randf_range(-28.0, 46.0)

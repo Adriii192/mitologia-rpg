@@ -1545,6 +1545,11 @@ func _travel(target: String, remember: bool = true) -> void:
 		yaw = deg_to_rad(-90.0)
 		spawn_point = player.position
 		_place_companion()
+	if dest == "beach" and from_zone == "cap1":
+		player.position = Vector3(0.0, 1.1, 46.0)
+		yaw = 0.0
+		spawn_point = player.position
+		_place_companion()
 	if use_pos:
 		player.position = State.last_pos + Vector3(0, 0.3, 0)
 		_place_companion()
