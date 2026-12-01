@@ -46,6 +46,9 @@ var cine_cam: Camera3D
 var cine_active := false
 var cine_skip := false
 var cine_pos := Vector3.ZERO
+var cine_extras: Array = []
+var safe_pos := Vector3.ZERO
+var safe_t := 0.0
 var cine_look := Vector3.ZERO
 var skip_ui: Control
 var house_info: Dictionary = {}
@@ -569,6 +572,8 @@ func _spawn_enemies(defs: Array) -> void:
 
 
 func _update_enemies(delta: float) -> void:
+	if cine_active:
+		return
 	if current_zone != "cap1" and current_zone != "cave" and current_zone != "cap2":
 		return
 	var pp: Vector3 = player.global_position
@@ -956,7 +961,7 @@ func _play_curete() -> void:
 	player.position = Vector3(1.6, Zones.ground_y(1.6, 40.2) + 1.1, 40.2)
 	player.velocity = Vector3.ZERO
 	companion.position = Vector3(0.1, Zones.ground_y(0.1, 41.9), 41.9)
-	_face(player_model, cp.x - 1.6, cp.z - 40.2)
+	_face(player, cp.x - 1.6, cp.z - 40.2)
 	_face(companion, cp.x - 0.1, cp.z - 41.9)
 	var gy0: float = Zones.ground_y(0, 42)
 	_cset(Vector3(-4.0, gy0 + 2.2, 47.0), Vector3(1.0, gy0 + 1.3, 40.0))
@@ -1051,6 +1056,38 @@ func _use_tent() -> void:
 			return
 
 
+func _play_elder_report() -> void:
+	var el: Node3D = zone.get_node_or_null("Anciano")
+	if el == null:
+		return
+	State.flags["elder_report"] = true
+	_cine_start()
+	var ep: Vector3 = el.position
+	player.position = Vector3(ep.x + 1.5, 1.1, ep.z + 7.0)
+	player.velocity = Vector3.ZERO
+	_face(player, ep.x - player.position.x, ep.z - player.position.z)
+	if companion != null:
+		companion.position = player.position + Vector3(-1.6, -0.9, 0.8)
+		_face(companion, ep.x - companion.position.x, ep.z - companion.position.z)
+	_face(el, player.position.x - ep.x, player.position.z - ep.z)
+	_cine_nika(player.position + Vector3(-3.0, -1.1, 0.0), ep)
+	_cset(Vector3(ep.x + 6.0, 2.6, ep.z + 9.5), Vector3(ep.x, 1.5, ep.z + 2.5))
+	await _cd([
+		["Anciano", "Los vigías vieron huir a las arpías esta mañana. Dime, forastero, ¿es verdad?"],
+		["Aris", "La gran arpía ya no volverá a molestar a nadie."],
+		["Anciano", "Tantos años con miedo... Melisia os debe más de lo que puede pagar."],
+		["Anciano", "Y ahora el derrumbe del camino de la fuente está despejado. Ese sendero lleva a las Forjas, un lugar del que nadie vuelve desde hace generaciones."],
+		["Nika", "Abuelo, voy a acompañarlos. No solo hasta la cueva: hasta donde haga falta."],
+		["Anciano", "Lo sabía desde el día que cogiste ese arco. Ve, hija. Pero piensa en el monte, no en el miedo."],
+		["Nika", "Alguien tiene que mantener con vida a este chico... y lejos de mi delantal a su cabra."],
+		["Amaltea", "Sigo diciendo que es una muestra de cariño."],
+		["Anciano", "Id con los dioses. Que la luz de Melisia os acompañe en este viaje."],
+	])
+	_cine_end()
+	_show_hint("El camino al este, junto a la fuente, ya está libre", 6.0)
+	_autosave()
+
+
 func _play_curete_exit() -> void:
 	State.flags["curete_joined"] = true
 	_cine_start()
@@ -1058,18 +1095,20 @@ func _play_curete_exit() -> void:
 	player.position = Vector3(0.0, gy + 1.1, -29.0)
 	player.velocity = Vector3.ZERO
 	companion.position = Vector3(-1.4, gy, -29.6)
-	_face(player_model, 0.0, 1.0)
+	_face(player, 0.0, 1.0)
 	_face(companion, 0.7, 1.0)
 	var cur: Node3D = Companion.person(Color(0.62, 0.45, 0.22), "Cirbas")
 	cur.name = "CureteCamp"
 	cur.position = Vector3(9.0, Zones.ground_y(9.0, -16.0), -16.0)
 	zone.add_child(cur)
+	_cine_nika(Vector3(-2.8, gy, -29.2), Vector3(1.5, gy, -26.0))
 	_cset(Vector3(0.0, gy + 2.6, -23.0), Vector3(0.0, gy + 1.4, -30.0))
 	await _cd([["", "Una luz dorada os escupe fuera de la cueva. Entre los árboles reluce algo metálico: alguien se acerca, mirando atrás a cada paso."]])
 	await _cwalk(cur, Vector3(1.5, Zones.ground_y(1.5, -26.0), -26.0), 4.0)
 	await _cd([
 		["Curete", "¡No ataquéis! Soy yo... el del bosque. El que os mandó bajar la voz."],
 		["Aris", "¡Curete! ¿Qué haces aquí?"],
+		["Nika", "¿Ese es el del escudo? Lo oí golpear desde la aldea durante años."],
 		["Curete", "Os esperaba. Vi caer a la gran arpía... y el bosque entero respiró. Hacía años que no lo oía respirar."],
 		["Curete", "Mis hermanos Curetes se fueron hace mucho. Yo me quedé golpeando el escudo, solo, por si acaso. Dentro de esa cueva duerme algo que hay que proteger, y yo ya no podía hacerlo solo."],
 		["Aris", "Por cierto, no sé cómo te llamas. \"Curete\" es el nombre de tu pueblo, ¿no?"],
@@ -1093,7 +1132,7 @@ func _play_curete_camp() -> void:
 	player.position = Vector3(1.5, 1.1, 5.5)
 	player.velocity = Vector3.ZERO
 	companion.position = Vector3(-0.7, 0, 6.2)
-	_face(player_model, -1.5, -13.0)
+	_face(player, -1.5, -13.0)
 	_face(companion, 0.7, -13.0)
 	var cur: Node3D = Companion.person(Color(0.62, 0.45, 0.22), "Cirbas")
 	cur.name = "CureteCamp"
@@ -1124,7 +1163,7 @@ func _play_camp_first() -> void:
 	player.position = Vector3(0.0, 1.1, 7.0)
 	player.velocity = Vector3.ZERO
 	companion.position = Vector3(-1.6, 0, 6.6)
-	_face(player_model, 0.0, -1.0)
+	_face(player, 0.0, -1.0)
 	_face(companion, 1.0, -1.0)
 	_cset(Vector3(0.0, 3.2, 13.0), Vector3(0.0, 1.2, 2.0))
 	await _cd([
@@ -1435,9 +1474,31 @@ func _cine_start(use_cam: bool = true) -> void:
 		cine_cam.current = true
 	skip_ui.visible = true
 	skip_ui.queue_redraw()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		(e as Node3D).visible = false
+
+
+func _cine_nika(pos: Vector3, look: Vector3) -> Node3D:
+	if not State.flags.has("nika"):
+		return null
+	var n: Node3D = Companion.person(Color(0.2, 0.6, 0.35), "Nika")
+	n.name = "NikaCine"
+	n.position = pos
+	zone.add_child(n)
+	_face(n, look.x - pos.x, look.z - pos.z)
+	cine_extras.append(n)
+	return n
 
 
 func _cine_end() -> void:
+	for x in cine_extras:
+		if is_instance_valid(x):
+			x.queue_free()
+	cine_extras.clear()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		(e as Node3D).visible = true
+	if player_model != null:
+		player_model.rotation.y = 0.0
 	cine_active = false
 	cine_skip = false
 	locked = false
@@ -1810,17 +1871,59 @@ func _boss_defeated() -> void:
 
 
 func _end_chapter() -> void:
-	await _run_dialog([
+	_cine_start()
+	var cp: Vector3 = Cave.cradle_pos()
+	var gp: float = cp.y
+	player.position = cp + Vector3(0.6, 1.1, 3.2)
+	player.velocity = Vector3.ZERO
+	_face(player, cp.x - player.position.x, cp.z - player.position.z)
+	if companion != null:
+		companion.position = cp + Vector3(-0.9, 0.0, 3.0)
+		_face(companion, 0.9, -3.0)
+	_cine_nika(cp + Vector3(2.2, 0.0, 3.8), cp)
+	_cset(cp + Vector3(4.0, 2.6, 7.5), cp + Vector3(0.0, 0.9, 0.0))
+	await _cd([
 		["", "Al fondo de la cueva, en una cuna hecha de ramas y miel, un bebé se mueve entre las mantas y se ríe."],
-		["Aris", "Amaltea... ¿esto es un bebé? ¿Qué hace un bebé aquí?"],
-		["Amaltea", "...Este bebé. Esta cuna. Esta miel. Ya he estado aquí. O eso creo; tengo los recuerdos borrosos, como un sueño que se escapa."],
-		["Amaltea", "Es Zeus. Estoy segura. Y tengo la sensación de haberme despedido de él hace mucho, mucho tiempo."],
-		["Aris", "¿Despedirte? Pero si acaba de nacer."],
-		["Amaltea", "Lo sé. Algo en ese libro tuyo no respeta el orden del tiempo. Dejémoslo dormir; una luz nos sacará de la cueva."],
+		["Nika", "Un bebé... ¿Quién deja a un niño en una cueva llena de arpías?"],
+		["Amaltea", "...Lo conozco."],
+		["Aris", "¿Que lo conoces?"],
+		["Amaltea", "Es Zeus. Lo sé. Pero no sé cómo lo sé. Tengo la cabeza llena de niebla, como un sueño que se escapa al despertar."],
+	])
+	var ad: Node3D = Companion.person(Color(0.8, 0.6, 0.65), "Adrastea")
+	ad.name = "Adrastea"
+	var ida: Node3D = Companion.person(Color(0.55, 0.7, 0.8), "Ida")
+	ida.name = "Ida"
+	ad.position = cp + Vector3(-2.0, 0.0, 13.0)
+	ida.position = cp + Vector3(1.5, 0.0, 14.0)
+	zone.add_child(ad)
+	zone.add_child(ida)
+	await _cd([["", "Unos pasos suaves se acercan por el túnel. Dos mujeres entran con una jarra y un cesto de higos, sin prisa, como quien llega a casa."]])
+	_cset(cp + Vector3(2.0, 2.6, 9.0), cp + Vector3(-0.5, 1.2, 4.0))
+	ida.position = cp + Vector3(-0.5, 0.0, 14.0)
+	await _cwalk(ad, cp + Vector3(-1.9, 0.0, 1.6), 2.6)
+	await _cwalk(ida, cp + Vector3(1.4, 0.0, 1.8), 1.8)
+	_face(ad, player.position.x - ad.position.x, player.position.z - ad.position.z)
+	_face(ida, player.position.x - ida.position.x, player.position.z - ida.position.z)
+	await _cd([
+		["Adrastea", "¡Amaltea! Menos mal, empezábamos a preocuparnos. Se oyó el chillido desde el valle... ¿Han sido estos jóvenes?"],
+		["Ida", "Entonces les debemos mucho más de lo que podemos decir. Dinos, Amaltea, ¿cómo está el pequeño Zeus?"],
+		["Amaltea", "Lo sabía. Sabía que os conocía a las dos. Pero... ¿cómo es posible? Si yo..."],
+		["Adrastea", "¿Ocurre algo, Amaltea? Estás pálida, y hay que darle de mamar pronto."],
+		["Ida", "Crece deprisa. Algún día tendrá que conocer su verdadero origen, y hay que estar preparadas para su reacción."],
+		["Amaltea", "Perdonadme. Es como si ya hubiera vivido este momento y alguien me lo hubiera borrado de la memoria."],
+		["Ida", "Quédate esta noche con nosotras y lo hablamos. Él te necesita."],
+		["Amaltea", "No puedo. Algo me dice que mi camino sigue con ellos... y que las respuestas están lejos de esta cueva."],
+		["Adrastea", "Entonces déjanos leche para el niño, y nosotras lo cuidaremos. No es la primera vez que lo hacemos."],
+		["", "Amaltea deja con ellas una jarra de leche dorada, suficiente para muchos días. El cuerno brilla un instante."],
+		["Ida", "Id con cuidado, forasteros. Y volved a contarnos lo que descubráis."],
+		["Aris", "Amaltea, ¿estás bien?"],
+		["Amaltea", "Luego te cuento lo poco que sé. Vamos fuera; una luz nos sacará de aquí."],
 	])
 	State.flags["cap1_done"] = true
+	State.flags["cuna_done"] = true
 	if current_zone == "cave":
-		Zones.portal(zone, Cave.cradle_pos() + Vector3(0, 0, 5.0), "cap1", "Salir de la cueva", Color(1.0, 0.95, 0.7))
+		Zones.portal(zone, cp + Vector3(0, 0, 5.0), "cap1", "Salir de la cueva", Color(1.0, 0.95, 0.7))
+	_cine_end()
 	_autosave()
 	_show_hint("Una luz dorada te sacará de la cueva", 6.0)
 
@@ -1941,6 +2044,8 @@ func _travel(target: String, remember: bool = true) -> void:
 		await _play_camp_first()
 	if current_zone == "camp" and State.flags.has("curete_joined") and not State.flags.has("tent_built"):
 		await _play_curete_camp()
+	if current_zone == "village" and State.flags.has("cap1_done") and State.flags.has("curete_joined") and not State.flags.has("elder_report"):
+		await _play_elder_report()
 	if current_zone == "cap1" and from_zone == "cave" and State.flags.has("cap1_done") and not State.flags.has("curete_joined"):
 		await _play_curete_exit()
 	if current_zone == "cap2" and not State.flags.has("cap2_enter"):
@@ -2059,8 +2164,19 @@ func _physics_process(delta: float) -> void:
 	player.move_and_slide()
 	if dir.length() > 0.1:
 		player.rotation.y = lerp_angle(player.rotation.y, atan2(-dir.x, -dir.z), delta * 10.0)
-	if player.position.y < (-4.5 if current_zone == "cave" else -15.0):
-		player.position = spawn_point
+	if player_model != null and absf(player_model.rotation.y) > 0.001:
+		player_model.rotation.y = 0.0
+	# Ultimo punto seguro (suelo firme) para volver si se atraviesa el mapa
+	if player.is_on_floor():
+		safe_t -= delta
+		if safe_t <= 0.0:
+			safe_t = 1.0
+			safe_pos = player.position
+	var gyc: float = 0.0
+	if current_zone == "cap1" or current_zone == "village":
+		gyc = Zones.ground_y(player.position.x, player.position.z)
+	if player.position.y < (-4.5 if current_zone == "cave" else -15.0) or ((current_zone == "cap1" or current_zone == "village") and player.position.y < gyc - 6.0):
+		player.position = safe_pos if safe_pos != Vector3.ZERO and current_zone != "cave" else spawn_point
 		player.velocity = Vector3.ZERO
 
 

@@ -880,7 +880,7 @@ static func chest(root: Node3D, pos: Vector3, id: String, yaw_deg: float = 0.0) 
 	c.name = "Chest_" + id
 	c.position = pos
 	c.rotation_degrees = Vector3(0, yaw_deg, 0)
-	var fancy: bool = (id == "palo_chest")
+	var fancy: bool = true
 	var band := Color(0.25, 0.25, 0.28)
 	var body_tint := Color(0.75, 0.55, 0.38)
 	var lid_tint := Color(0.7, 0.5, 0.34)

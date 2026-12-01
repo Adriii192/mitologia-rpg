@@ -381,6 +381,17 @@ static func build(root: Node3D) -> Dictionary:
 	_glyphs(root)
 	if State_flag("cap1_done"):
 		Zones.portal(root, cradle_pos() + Vector3(0, 0, 5.0), "cap1", "Salir de la cueva", Color(1.0, 0.95, 0.7))
+	if State_flag("cuna_done"):
+		var Comp = load("res://companion.gd")
+		var cpos: Vector3 = cradle_pos()
+		var a1: Node3D = Comp.person(Color(0.8, 0.6, 0.65), "Adrastea")
+		a1.position = cpos + Vector3(-1.9, 0.0, 1.6)
+		a1.rotation.y = atan2(1.9, 1.6)
+		root.add_child(a1)
+		var a2: Node3D = Comp.person(Color(0.55, 0.7, 0.8), "Ida")
+		a2.position = cpos + Vector3(1.4, 0.0, 1.8)
+		a2.rotation.y = atan2(-1.4, 1.8)
+		root.add_child(a2)
 	if not open_door:
 		var door := StaticBody3D.new()
 		door.name = "CaveDoor"

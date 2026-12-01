@@ -106,7 +106,7 @@ func abort() -> void:
 
 
 static var _ptex: Dictionary = {}
-const PORTRAIT_IDS := {"Aris": "aris", "Amaltea": "amaltea", "Nika": "nika", "Curete": "curete", "Cirbas": "curete", "Anciano": "anciano", "Aldeana": "aldeana", "Pastor": "pastor", "Aldeano": "aldeano", "Niño": "nino", "Mamá": "mama", "Papá": "papa"}
+const PORTRAIT_IDS := {"Aris": "aris", "Amaltea": "amaltea", "Nika": "nika", "Curete": "curete", "Cirbas": "curete", "Adrastea": "adrastea", "Ida": "ida", "Anciano": "anciano", "Aldeana": "aldeana", "Pastor": "pastor", "Aldeano": "aldeano", "Niño": "nino", "Mamá": "mama", "Papá": "papa"}
 
 
 # Retrato opcional: si existe res://portraits/<id>.png se muestra junto al cuadro.
