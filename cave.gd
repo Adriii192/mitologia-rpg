@@ -356,9 +356,9 @@ static func build(root: Node3D) -> Dictionary:
 	# Entrada: pilares, friso y portal de vuelta
 	for sx in [-1.0, 1.0]:
 		var s: float = sx
-		Zones.cylinder(root, Vector3(s * 12.0, 6.0, wz(75.0)), 1.1, 12.0, Color(0.62, 0.58, 0.52))
-		Zones.cylinder(root, Vector3(s * 12.0, 0.4, wz(75.0)), 1.6, 0.8, Color(0.5, 0.47, 0.43))
-		Zones.cylinder(root, Vector3(s * 12.0, 12.2, wz(75.0)), 1.6, 0.6, Color(0.5, 0.47, 0.43))
+		Zones.cylinder(root, Vector3(s * 12.0, 6.0, wz(75.0)), 1.1, 12.0, Color(0.44, 0.41, 0.38))
+		Zones.cylinder(root, Vector3(s * 12.0, 0.4, wz(75.0)), 1.6, 0.8, Color(0.36, 0.34, 0.31))
+		Zones.cylinder(root, Vector3(s * 12.0, 12.2, wz(75.0)), 1.6, 0.6, Color(0.36, 0.34, 0.31))
 	Zones.portal(root, Vector3(0, 0, -1.0), "cap1", "Salir de la cueva", Color(0.9, 0.8, 0.4))
 	# Pinchos
 	for i in 4:

@@ -293,16 +293,58 @@ static func floor_detail(root: Node3D, rng: RandomNumberGenerator) -> void:
 static func hall(root: Node3D, rng: RandomNumberGenerator) -> void:
 	var cx: float = 0.0
 	var cz: float = wz(75.5)
-	# Mosaico de anillos
-	var rings: Array = [[7.5, Color(0.55, 0.5, 0.42)], [6.6, Color(0.2, 0.32, 0.5)], [5.8, Color(0.85, 0.72, 0.35)], [5.0, Color(0.9, 0.88, 0.8)], [4.2, Color(0.2, 0.32, 0.5)], [3.4, Color(0.7, 0.3, 0.25)], [2.6, Color(0.9, 0.88, 0.8)]]
-	var y: float = 0.02
-	for rg in rings:
-		var a: Array = rg
-		_dcyl(root, Vector3(cx, y, cz), float(a[0]), float(a[0]), 0.012, a[1], 0.0, 28)
-		y += 0.004
+	# Suelo de templo antiguo: losas gastadas y agrietadas
+	for ix in 10:
+		for iz in 9:
+			var px: float = cx + (float(ix) - 4.5) * 2.45
+			var pz: float = cz + (float(iz) - 4.0) * 2.45
+			if Vector2(px - cx, pz - cz).length() > 12.5:
+				continue
+			var tone: float = rng.randf_range(0.26, 0.4)
+			var tint := Color(tone, tone * 0.96, tone * 0.9)
+			if rng.randf() < 0.18:
+				tint = Color(tone * 0.8, tone * 0.85, tone * 0.95)
+			Nature.add("cube", Vector3(px, 0.02 + rng.randf() * 0.02, pz), Vector3(2.3, 0.06, 2.3), Vector3(0, rng.randf_range(-3.0, 3.0), 0), tint)
+	# Medallon: sol de doce rayos en oro apagado, anillo de meandro y nucleo con runa
+	var gold := Color(0.62, 0.5, 0.26)
+	for k in 12:
+		var an2: float = float(k) * TAU / 12.0
+		var ray_len: float = 2.6 if k % 2 == 0 else 1.7
+		var rp := Vector3(cx + cos(an2) * (2.4 + ray_len * 0.5), 0.08, cz + sin(an2) * (2.4 + ray_len * 0.5))
+		Nature.add("cube", rp, Vector3(0.34, 0.05, ray_len), Vector3(0, -rad_to_deg(an2) + 90.0, 0), gold)
+	for k in 56:
+		var an3: float = float(k) * TAU / 56.0
+		var rr: float = 6.4
+		Nature.add("cube", Vector3(cx + cos(an3) * rr, 0.08, cz + sin(an3) * rr), Vector3(0.45, 0.05, 0.3), Vector3(0, -rad_to_deg(an3), 0), gold if k % 2 == 0 else Color(0.3, 0.28, 0.3))
+	for k in 40:
+		var an4: float = float(k) * TAU / 40.0
+		Nature.add("cube", Vector3(cx + cos(an4) * 5.6, 0.07, cz + sin(an4) * 5.6), Vector3(0.7, 0.04, 0.14), Vector3(0, -rad_to_deg(an4) + 90.0, 0), Color(0.42, 0.36, 0.22))
+	_dcyl(root, Vector3(cx, 0.075, cz), 2.3, 2.3, 0.03, Color(0.12, 0.13, 0.2), 0.0, 24)
+	_dcyl(root, Vector3(cx, 0.1, cz), 0.9, 0.9, 0.02, Color(0.3, 0.55, 1.0), 1.4, 20)
+	for k in 8:
+		var an5: float = float(k) * TAU / 8.0
+		glow("cube", Vector3(cx + cos(an5) * 1.7, 0.11, cz + sin(an5) * 1.7), Vector3(0.12, 0.03, 0.5), Vector3(0, -rad_to_deg(an5) + 90.0, 0), Color(0.3, 0.55, 1.0))
+	# Grietas y losas rotas
+	for k in 18:
+		var ga: float = rng.randf() * TAU
+		var gr: float = rng.randf_range(1.0, 11.0)
+		_box(root, Vector3(cx + cos(ga) * gr, 0.06, cz + sin(ga) * gr), Vector3(rng.randf_range(0.8, 2.6), 0.02, 0.07), Color(0.04, 0.04, 0.05), Vector3(0, rng.randf() * 180.0, 0))
+	# Escombros, un fuste de columna caido y musgo
 	for k in 16:
-		var an: float = float(k) * TAU / 16.0
-		_box(root, Vector3(cx + cos(an) * 4.6, 0.034, cz + sin(an) * 4.6), Vector3(0.7, 0.01, 0.35), Color(0.85, 0.72, 0.35), Vector3(0, -rad_to_deg(an), 0), 0.5)
+		var ra: float = rng.randf() * TAU
+		var rd: float = rng.randf_range(3.0, 12.0)
+		var rs: float = rng.randf_range(0.2, 0.6)
+		Nature.add("rock", Vector3(cx + cos(ra) * rd, rs * 0.3, cz + sin(ra) * rd), Vector3(rs, rs * 0.7, rs), Vector3(0, rng.randf() * 360.0, 0), Color(0.34, 0.32, 0.33))
+	Nature.add("cyl", Vector3(cx + 8.8, 0.7, cz + 3.5), Vector3(1.3, 4.2, 1.3), Vector3(0, 0, 90), Color(0.62, 0.59, 0.55))
+	Nature.add("cyl", Vector3(cx + 6.2, 0.5, cz + 3.9), Vector3(1.2, 0.5, 1.2), Vector3(0, 0, 0), Color(0.6, 0.57, 0.53))
+	Nature.add("cyl", Vector3(cx - 8.5, 0.6, cz - 4.0), Vector3(1.3, 1.2, 1.3), Vector3(0, 0, 0), Color(0.58, 0.55, 0.51))
+	for k in 14:
+		var ma: float = rng.randf() * TAU
+		var md: float = rng.randf_range(7.0, 13.0)
+		Nature.add("blob", Vector3(cx + cos(ma) * md, 0.08, cz + sin(ma) * md), Vector3(rng.randf_range(0.4, 0.9), 0.06, rng.randf_range(0.4, 0.9)), Vector3.ZERO, Color(0.12, 0.2, 0.12))
+	# Charco de agua con brillo y niebla baja
+	_dcyl(root, Vector3(cx - 9.0, 0.045, cz + 5.0), 1.8, 1.8, 0.01, Color(0.1, 0.18, 0.28), 0.5, 20)
+	particles(root, Vector3(cx, 0.6, cz), Vector3(16, 0.5, 14), Color(0.7, 0.75, 0.85, 0.25), 24, 0.35, 0.02, 10.0)
 	# Friso de meandro dorado en las paredes laterales y fondo
 	for k in 18:
 		var zz: float = wz(72.0) + float(k) * 1.7
