@@ -827,4 +827,91 @@ static func lair(root: Node3D, rng: RandomNumberGenerator, cradle: Vector3) -> v
 		if cell(int(round(18.0 + bp.x / CELL)), int(round(79.0 + bp.z / CELL))) != 1:
 			continue
 		brazier(root, bp, Color(1.0, 0.55, 0.2), k % 2 == 0, 1.2)
+	# ===== Version epica: columnas colosales, alas, cascadas de miel, arana de luz =====
+	var stone := Color(0.62, 0.58, 0.56)
+	var goldc := Color(0.85, 0.65, 0.25)
+	# Grandes columnas en anillo (algunas rotas)
+	for k in 11:
+		var ca: float = float(k) * TAU / 11.0 + 0.25
+		var cpos := Vector3(cos(ca) * 19.0, 0.0, cz + sin(ca) * 19.0)
+		if cell(int(round(18.0 + cpos.x / CELL)), int(round(79.0 + cpos.z / CELL))) != 1:
+			continue
+		if sin(ca) > 0.85:
+			continue
+		var broken: bool = (k % 4 == 3)
+		var hcol: float = 8.5 if broken else 13.5
+		Nature.add("cyl", cpos + Vector3(0, hcol * 0.5, 0), Vector3(2.4, hcol, 2.4), Vector3.ZERO, stone)
+		Nature.add("cube", cpos + Vector3(0, 0.5, 0), Vector3(3.8, 1.0, 3.8), Vector3.ZERO, Color(0.33, 0.3, 0.31))
+		Nature.add("cube", cpos + Vector3(0, 1.3, 0), Vector3(3.2, 0.5, 3.2), Vector3.ZERO, Color(0.36, 0.33, 0.34))
+		for j in 3:
+			glow("cyl", cpos + Vector3(0, 2.5 + float(j) * 3.2, 0), Vector3(2.5, 0.12, 2.5), Vector3.ZERO, goldc)
+		if not broken:
+			Nature.add("cube", cpos + Vector3(0, 13.4, 0), Vector3(3.6, 0.9, 3.6), Vector3.ZERO, Color(0.36, 0.33, 0.34))
+		else:
+			for j in 4:
+				Nature.add("rock", cpos + Vector3(rng.randf_range(-3.5, 3.5), 0.6, rng.randf_range(-3.5, 3.5)), Vector3(1.4, 1.0, 1.4), Vector3(0, rng.randf() * 360.0, 0), Color(0.38, 0.35, 0.36))
+			Nature.add("cyl", cpos + Vector3(4.0, 1.2, 1.5), Vector3(2.2, 4.0, 2.2), Vector3(0, 0, 90), stone)
+		# Estandarte largo
+		if not broken:
+			var toc: Vector3 = (Vector3(0, 0, cz) - cpos).normalized()
+			_box(root, cpos + toc * 1.35 + Vector3(0, 8.0, 0), Vector3(1.3, 7.0, 0.06), Color(0.55, 0.1, 0.15), Vector3(0, rad_to_deg(atan2(toc.x, toc.z)), 0))
+			_box(root, cpos + toc * 1.38 + Vector3(0, 8.0, 0), Vector3(0.18, 6.8, 0.04), goldc, Vector3(0, rad_to_deg(atan2(toc.x, toc.z)), 0), 0.3)
+	# Dais escalonado del nido central con aros brillantes
+	_dcyl(root, Vector3(0, 0.05, cz), 10.5, 10.5, 0.1, Color(0.3, 0.27, 0.28), 0.0, 40)
+	_dcyl(root, Vector3(0, 0.12, cz), 10.0, 10.0, 0.06, Color(0.9, 0.65, 0.2), 0.9, 40)
+	_dcyl(root, Vector3(0, 0.16, cz), 9.8, 9.8, 0.06, Color(0.2, 0.17, 0.2), 0.0, 40)
+	for k in 36:
+		var ra: float = float(k) * TAU / 36.0
+		glow("cube", Vector3(cos(ra) * 8.2, 0.2, cz + sin(ra) * 8.2), Vector3(0.9, 0.03, 0.2), Vector3(0, -rad_to_deg(ra), 0), Color(1.0, 0.8, 0.35) if k % 2 == 0 else Color(0.6, 0.35, 1.0))
+	# Alas colosales de arpia en el fondo, a ambos lados de la cuna
+	for wsx in [-1.0, 1.0]:
+		var ws: float = wsx
+		for row in 3:
+			for f in 12:
+				var fl: float = 7.0 - float(f) * 0.38 + float(row) * 0.3
+				var fx: float = ws * (3.5 + float(f) * 1.45)
+				var fy: float = 11.5 - float(f) * 0.55 - float(row) * 1.5
+				Nature.add("leaf", Vector3(fx, fy, cradle.z - 5.6 + float(row) * 0.05), Vector3(1.3, 1.0, fl * 0.5), Vector3(0, 0, -ws * (38.0 + float(f) * 2.0)), Color(0.12, 0.08, 0.2).lerp(Color(0.35, 0.1, 0.35), float(row) / 3.0 + float(f % 2) * 0.08))
+	# Cascadas de miel dorada detras de la cuna
+	for k in 5:
+		var mx: float = -7.0 + float(k) * 3.5
+		glow("cube", Vector3(mx, 6.8, cradle.z - 5.3), Vector3(0.5, 14.0, 0.1), Vector3.ZERO, Color(1.0, 0.72, 0.2))
+		glow("cube", Vector3(mx, 0.12, cradle.z - 4.4), Vector3(1.6, 0.06, 1.8), Vector3.ZERO, Color(1.0, 0.75, 0.25))
+	# Lamparas colgantes: aros de hierro con llamas
+	for lp2 in [Vector3(-8, 0, cz + 2.0), Vector3(8, 0, cz + 2.0), Vector3(0, 0, cz - 9.0)]:
+		var lv: Vector3 = lp2
+		for k in 22:
+			Nature.add("cyl", Vector3(lv.x, 13.2 - float(k) * 0.3, lv.z), Vector3(0.1, 0.3, 0.1), Vector3(0, float(k % 2) * 90.0, 0), Color(0.22, 0.2, 0.2))
+		for k in 24:
+			var la: float = float(k) * TAU / 24.0
+			Nature.add("cube", Vector3(lv.x + cos(la) * 2.0, 6.5, lv.z + sin(la) * 2.0), Vector3(0.5, 0.25, 0.25), Vector3(0, -rad_to_deg(la), 0), Color(0.24, 0.22, 0.22))
+			if k % 3 == 0:
+				glow("cone", Vector3(lv.x + cos(la) * 2.0, 6.95, lv.z + sin(la) * 2.0), Vector3(0.3, 0.7, 0.3), Vector3.ZERO, Color(1.0, 0.6, 0.2))
+	# Haces de luz desde grietas del techo
+	for k in 7:
+		var bxp: float = -12.0 + float(k) * 4.0
+		var bzp: float = cz - 6.0 + float((k * 5) % 11)
+		glow("cube", Vector3(bxp, 7.0, bzp), Vector3(0.35, 14.0, 0.35), Vector3(0, 0, 8.0), Color(0.2, 0.17, 0.11))
+	# Armas y yelmos de heroes caidos; lanzas clavadas
+	for k in 9:
+		var fa: float = rng.randf() * TAU
+		var fr: float = rng.randf_range(10.5, 16.0)
+		var fp := Vector3(cos(fa) * fr, 0, cz + sin(fa) * fr)
+		if cell(int(round(18.0 + fp.x / CELL)), int(round(79.0 + fp.z / CELL))) != 1:
+			continue
+		Nature.add("cyl", fp + Vector3(0, 1.1, 0), Vector3(0.06, 2.3, 0.06), Vector3(rng.randf_range(-10, 10), 0, rng.randf_range(-14, 14)), Color(0.45, 0.3, 0.18))
+		Nature.add("cone", fp + Vector3(0, 2.35, 0), Vector3(0.14, 0.4, 0.14), Vector3.ZERO, Color(0.6, 0.6, 0.65))
+		Nature.add("blob", fp + Vector3(0.9, 0.2, 0.6), Vector3(0.3, 0.28, 0.3), Vector3.ZERO, Color(0.62, 0.45, 0.22))
+		Nature.add("cyl", fp + Vector3(-0.8, 0.06, 0.5), Vector3(0.8, 0.06, 0.8), Vector3.ZERO, Color(0.5, 0.36, 0.2))
+	# Escalones a la cuna (decorativos, sin colision)
+	for st in 3:
+		Nature.add("cube", cradle + Vector3(0, 0.03 + float(st) * 0.04, 3.6 - float(st) * 0.9), Vector3(7.0 - float(st) * 1.2, 0.08, 0.9), Vector3.ZERO, Color(0.42, 0.38, 0.36))
+		glow("cube", cradle + Vector3(0, 0.1 + float(st) * 0.04, 3.15 - float(st) * 0.9), Vector3(6.6 - float(st) * 1.2, 0.02, 0.05), Vector3.ZERO, goldc)
+	for lx2 in [Vector3(0, 6.0, cz), Vector3(0, 5.0, cradle.z + 4.0)]:
+		var el := OmniLight3D.new()
+		el.light_color = Color(1.0, 0.7, 0.35)
+		el.light_energy = 1.4
+		el.omni_range = 22.0
+		el.position = lx2
+		root.add_child(el)
 	particles(root, Vector3(0, 5, cz), Vector3(18, 5, 16), Color(1.0, 0.85, 0.5), 45, 0.06, 0.035, 9.0)

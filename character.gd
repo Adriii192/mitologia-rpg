@@ -543,6 +543,20 @@ static func equip(model: Node3D, eq: Dictionary) -> void:
 			_box(h, Vector3(0, -0.2, -0.14), Vector3(0.3, 0.05, 0.05), Color(0.78, 0.58, 0.25), Vector3.ZERO, 0.3, 0.8)
 			_box(h, Vector3(0, -0.2, -0.62), Vector3(0.075, 0.018, 0.9), Color(0.82, 0.62, 0.28), Vector3.ZERO, 0.25, 0.85)
 			_box(h, Vector3(0, -0.2, -1.1), Vector3(0.05, 0.018, 0.1), Color(0.85, 0.66, 0.3), Vector3.ZERO, 0.25, 0.85)
+		elif w == "lanza_cretense":
+			h.rotation_degrees = Vector3(-35, 0, 0)
+			_cyl(h, Vector3(0, -0.2, -0.45), 0.03, 0.035, 2.0, Color(0.5, 0.36, 0.2), Vector3(90, 0, 0), 0.9)
+			_box(h, Vector3(0, -0.2, -1.5), Vector3(0.1, 0.02, 0.32), Color(0.8, 0.6, 0.26), Vector3.ZERO, 0.25, 0.85)
+			_box(h, Vector3(0, -0.2, -1.4), Vector3(0.06, 0.02, 0.2), Color(0.85, 0.66, 0.3), Vector3.ZERO, 0.25, 0.85)
+			_box(h, Vector3(0, -0.2, 0.52), Vector3(0.05, 0.05, 0.1), Color(0.75, 0.55, 0.24), Vector3.ZERO, 0.3, 0.8)
+			_box(h, Vector3(0, -0.2, -1.3), Vector3(0.08, 0.08, 0.05), Color(0.6, 0.12, 0.1))
+		elif w == "espada_trueno":
+			h.rotation_degrees = Vector3(-40, 0, 0)
+			_box(h, Vector3(0, -0.2, 0.0), Vector3(0.05, 0.05, 0.28), Color(0.2, 0.2, 0.28))
+			_box(h, Vector3(0, -0.2, -0.15), Vector3(0.36, 0.06, 0.06), Color(0.5, 0.4, 0.2), Vector3.ZERO, 0.3, 0.9)
+			_box(h, Vector3(0, -0.2, -0.7), Vector3(0.09, 0.02, 1.05), Color(0.62, 0.8, 1.0), Vector3.ZERO, 0.15, 0.95)
+			_box(h, Vector3(0, -0.2, -0.7), Vector3(0.03, 0.03, 1.0), Color(0.9, 0.97, 1.0), Vector3.ZERO, 0.1, 0.95)
+			_box(h, Vector3(0, -0.2, -1.26), Vector3(0.06, 0.02, 0.1), Color(0.75, 0.9, 1.0), Vector3.ZERO, 0.1, 0.95)
 		elif w == "arco":
 			h.rotation_degrees = Vector3(-90, 0, 0)
 			var wood := Color(0.5, 0.32, 0.16)
@@ -566,22 +580,43 @@ static func equip(model: Node3D, eq: Dictionary) -> void:
 				_box(sh, Vector3(-0.27 + 0.18 * float(k), 0, -0.04), Vector3(0.02, 0.7, 0.02), Color(0.3, 0.2, 0.1))
 			_box(sh, Vector3(0, 0, -0.045), Vector3(0.74, 0.05, 0.03), Color(0.3, 0.3, 0.32), Vector3.ZERO, 0.4, 0.7)
 			_sph(sh, Vector3(0, 0, -0.06), 0.09, Color(0.6, 0.6, 0.62), Vector3(1, 1, 0.5), 0.3, 0.8)
+		elif s == "escudo_hoplita":
+			_cyl(sh, Vector3.ZERO, 0.46, 0.46, 0.07, Color(0.72, 0.5, 0.22), Vector3(90, 0, 0), 0.35, 0.8)
+			_cyl(sh, Vector3(0, 0, -0.045), 0.36, 0.36, 0.03, Color(0.55, 0.12, 0.1), Vector3(90, 0, 0), 0.7)
+			_cyl(sh, Vector3(0, 0, -0.07), 0.12, 0.14, 0.05, Color(0.8, 0.6, 0.28), Vector3(90, 0, 0), 0.3, 0.85)
+			for k in 3:
+				_box(sh, Vector3(-0.16 + 0.16 * float(k), 0.5, -0.05), Vector3(0.05, 0.28, 0.02), Color(0.12, 0.1, 0.14), Vector3(0, 0, (float(k) - 1.0) * 12.0))
 	var hm: String = str(eq.get("helmet", ""))
 	if hm != "":
 		var ho := Node3D.new()
 		ho.name = "EQ_helmet"
 		body.add_child(ho)
 		var bc := Color(0.75, 0.52, 0.22)
+		if hm == "yelmo_forja":
+			bc = Color(0.42, 0.3, 0.2)
 		_sph(ho, Vector3(0, 1.93, 0.0), 0.3, bc, Vector3(1.0, 0.85, 1.05), 0.3, 0.8)
 		_box(ho, Vector3(0, 1.84, -0.3), Vector3(0.05, 0.2, 0.03), bc, Vector3.ZERO, 0.3, 0.8)
 		_box(ho, Vector3(-0.285, 1.78, -0.04), Vector3(0.05, 0.28, 0.2), bc, Vector3.ZERO, 0.3, 0.8)
 		_box(ho, Vector3(0.285, 1.78, -0.04), Vector3(0.05, 0.28, 0.2), bc, Vector3.ZERO, 0.3, 0.8)
-		_box(ho, Vector3(0, 2.18, 0.0), Vector3(0.06, 0.16, 0.4), Color(0.65, 0.15, 0.12))
+		if hm == "yelmo_forja":
+			_box(ho, Vector3(0, 2.2, 0.0), Vector3(0.07, 0.22, 0.46), Color(1.0, 0.5, 0.15), Vector3.ZERO, 0.3, 0.0)
+		else:
+			_box(ho, Vector3(0, 2.18, 0.0), Vector3(0.06, 0.16, 0.4), Color(0.65, 0.15, 0.12))
 	var ar: String = str(eq.get("armor", ""))
 	if ar != "":
 		var ao := Node3D.new()
 		ao.name = "EQ_armor"
 		body.add_child(ao)
+		if ar == "peto_bronce":
+			var br := Color(0.72, 0.5, 0.22)
+			_box(ao, Vector3(0, 1.2, -0.01), Vector3(0.74, 0.66, 0.44), br, Vector3.ZERO, 0.3, 0.8)
+			_box(ao, Vector3(0, 1.2, -0.23), Vector3(0.5, 0.5, 0.03), Color(0.8, 0.6, 0.28), Vector3.ZERO, 0.3, 0.85)
+			_box(ao, Vector3(-0.42, 1.52, 0), Vector3(0.22, 0.12, 0.46), br, Vector3.ZERO, 0.3, 0.8)
+			_box(ao, Vector3(0.42, 1.52, 0), Vector3(0.22, 0.12, 0.46), br, Vector3.ZERO, 0.3, 0.8)
+			for k in 6:
+				_box(ao, Vector3(-0.3 + 0.12 * float(k), 0.78, -0.05), Vector3(0.1, 0.3, 0.44), Color(0.5, 0.18, 0.14))
+			_box(ao, Vector3(0, 0.95, -0.23), Vector3(0.74, 0.06, 0.03), Color(0.3, 0.2, 0.1))
+			return
 		var fur := Color(0.62, 0.46, 0.3)
 		_box(ao, Vector3(0, 1.22, -0.01), Vector3(0.7, 0.62, 0.41), fur)
 		_box(ao, Vector3(0, 1.5, 0), Vector3(0.74, 0.1, 0.44), Color(0.9, 0.86, 0.78))
