@@ -82,9 +82,6 @@ static func layout() -> void:
 	# 5. Abismo: borde de entrada, foso, plataformas y borde de salida
 	_rect(10, 29, 26, 31, 1)
 	_rect(10, 19, 26, 28, 2)
-	_rect(14, 26, 18, 27, 3)
-	_rect(17, 23, 21, 24, 3)
-	_rect(15, 20, 19, 21, 3)
 	_rect(10, 23, 16, 24, 3)
 	_rect(10, 17, 26, 18, 1)
 	# 6. Pasillo y guarida
@@ -418,6 +415,31 @@ static func build(root: Node3D) -> Dictionary:
 		dcs.shape = dbs
 		door.add_child(dcs)
 		root.add_child(door)
+	# Piedras pequenas sobre la lava (las impares se desmoronan al pisarlas)
+	var sx: Array = [0.0, -3.0, 2.0, -3.0, 3.0, -2.0, 1.0]
+	for i in sx.size():
+		var st := StaticBody3D.new()
+		st.position = Vector3(float(sx[i]), -0.8, wz(79.0) - 0.0)
+		st.position.z = -205.9 - 5.4 * float(i)
+		var crumble: bool = (i % 2 == 1)
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(3.0, 1.6, 3.0)
+		mi.mesh = bm
+		mi.material_override = Tex.mat("rock", Color(0.62, 0.36, 0.28) if crumble else Color(0.4, 0.38, 0.4), 1.0)
+		st.add_child(mi)
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(3.0, 1.6, 3.0)
+		cs.shape = bs
+		st.add_child(cs)
+		var glow := Zones.deco_box(st, Vector3(0, 0.82, 0), Vector3(3.1, 0.04, 3.1), Color(1.0, 0.45, 0.1) if crumble else Color(0.25, 0.23, 0.25), Vector3.ZERO, 0.8 if crumble else 0.0)
+		glow.name = "Top"
+		if crumble:
+			st.add_to_group("crumble")
+			st.set_meta("t", 0.0)
+			st.set_meta("down", 0.0)
+		root.add_child(st)
 	# Abismo de lava
 	var lava := MeshInstance3D.new()
 	var lb := BoxMesh.new()

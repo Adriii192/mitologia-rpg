@@ -1349,6 +1349,28 @@ func _update_cave(delta: float) -> void:
 	var pp: Vector3 = player.global_position
 	var t: float = Time.get_ticks_msec() / 1000.0
 	hurt_cd = maxf(0.0, hurt_cd - delta)
+	# Piedras que se desmoronan sobre la lava
+	for n in get_tree().get_nodes_in_group("crumble"):
+		var cr := n as StaticBody3D
+		var cp2: Vector3 = cr.global_position
+		var dn: float = float(cr.get_meta("down"))
+		if dn > 0.0:
+			dn -= delta
+			cr.set_meta("down", dn)
+			if dn <= 0.0:
+				cr.visible = true
+				cr.get_child(1).set_deferred("disabled", false)
+				cr.set_meta("t", 0.0)
+			continue
+		var on: bool = absf(pp.x - cp2.x) < 1.7 and absf(pp.z - cp2.z) < 1.7 and pp.y > 0.1 and pp.y < 2.4
+		var ct: float = float(cr.get_meta("t"))
+		ct = ct + delta if on else maxf(0.0, ct - delta * 0.5)
+		cr.set_meta("t", ct)
+		cr.position.x += sin(t * 60.0) * 0.01 * minf(1.0, ct)
+		if ct > 0.9:
+			cr.visible = false
+			cr.get_child(1).set_deferred("disabled", true)
+			cr.set_meta("down", 3.5)
 	# Trampas de pinchos: seguro / aviso / pinchos
 	for n in get_tree().get_nodes_in_group("traps"):
 		var tr := n as Node3D
