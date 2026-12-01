@@ -13,6 +13,7 @@ const Valley = preload("res://valley.gd")
 const Forja = preload("res://forja.gd")
 const Puerto = preload("res://puerto.gd")
 const Cedro = preload("res://cedro.gd")
+const Brea = preload("res://brea.gd")
 const Character = preload("res://character.gd")
 const Menu = preload("res://menu.gd")
 
@@ -53,6 +54,7 @@ var cine_extras: Array = []
 var safe_pos := Vector3.ZERO
 var cedro_cp := Vector3.ZERO
 var cedro_wind := 0.0
+var speed_mul := 1.0
 var safe_t := 0.0
 var cine_look := Vector3.ZERO
 var skip_ui: Control
@@ -217,7 +219,7 @@ func _act_pos() -> Vector2:
 	return Vector2(_view().x - 370, _view().y - 130)
 
 
-const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "cave": "Cueva del monte", "cap2": "Valle de las Forjas", "forja": "Forja de los Cíclopes", "puerto": "Puerto de Amnisos", "cedro": "Monte de los Cedros", "village": "Aldea de Melisia", "camp": "Campamento"}
+const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "cave": "Cueva del monte", "cap2": "Valle de las Forjas", "forja": "Forja de los Cíclopes", "puerto": "Puerto de Amnisos", "cedro": "Monte de los Cedros", "brea": "Marismas de Brea", "village": "Aldea de Melisia", "camp": "Campamento"}
 
 
 func _draw_hud() -> void:
@@ -439,6 +441,9 @@ func _load_zone(zone_name: String) -> void:
 	elif zone_name == "forja":
 		info = Forja.build(zone)
 		_spawn_enemies(Forja.enemies())
+	elif zone_name == "brea":
+		info = Brea.build(zone)
+		_spawn_enemies(Brea.enemies())
 	elif zone_name == "cedro":
 		info = Cedro.build(zone)
 	elif zone_name == "puerto":
@@ -455,6 +460,7 @@ func _load_zone(zone_name: String) -> void:
 		State.has_last = false
 	spawn_point = info["spawn"]
 	safe_pos = spawn_point
+	speed_mul = 1.0
 	player.position = spawn_point
 	player.velocity = Vector3.ZERO
 	player.scale = Vector3.ONE
@@ -501,7 +507,7 @@ var respawn_t: float = 0.0
 func _is_defeated(id: String) -> bool:
 	if not State.defeated.has(id):
 		return false
-	if id == "boss" or id == "campe":
+	if id == "boss" or id == "campe" or id == "golem":
 		return true
 	var now: float = Time.get_unix_time_from_system()
 	if not State.defeat_t.has(id):
@@ -543,7 +549,7 @@ func _spawn_enemies(defs: Array) -> void:
 		n.set_meta("state", "idle")
 		n.set_meta("wt", randf_range(0.5, 3.0))
 		n.set_meta("wtarget", n.position)
-		n.set_meta("static", kinds.has("aelo") or kinds.has("campe"))
+		n.set_meta("static", kinds.has("aelo") or kinds.has("campe") or kinds.has("golem"))
 		var body := Node3D.new()
 		body.name = "Body"
 		n.add_child(body)
@@ -588,7 +594,7 @@ func _spawn_enemies(defs: Array) -> void:
 func _update_enemies(delta: float) -> void:
 	if cine_active:
 		return
-	if current_zone != "cap1" and current_zone != "cave" and current_zone != "cap2" and current_zone != "forja" and current_zone != "puerto":
+	if current_zone != "cap1" and current_zone != "cave" and current_zone != "cap2" and current_zone != "forja" and current_zone != "puerto" and current_zone != "brea":
 		return
 	var pp: Vector3 = player.global_position
 	var tnow: float = Time.get_ticks_msec() / 1000.0
@@ -1538,10 +1544,8 @@ func _update_crumble(delta: float, t: float, pp: Vector3) -> void:
 			cr.set_meta("down", 3.5)
 
 
-func _update_cedro(delta: float) -> void:
+func _update_checkpoints(drop: float) -> void:
 	var pp: Vector3 = player.global_position
-	var t: float = Time.get_ticks_msec() / 1000.0
-	_update_crumble(delta, t, pp)
 	# Puntos de control en las zonas de descanso
 	for n in get_tree().get_nodes_in_group("cedro_cp"):
 		var c: Vector3 = (n as Node3D).global_position
@@ -1551,13 +1555,84 @@ func _update_cedro(delta: float) -> void:
 				if c.y > 1.0:
 					_show_hint("Punto de control alcanzado.", 2.5)
 	# Caida al vacio: vuelta al ultimo descanso
-	if pp.y < cedro_cp.y - 7.0 and not cine_active:
+	if pp.y < cedro_cp.y - drop and not cine_active:
 		player.global_position = cedro_cp
 		player.velocity = Vector3.ZERO
 		_show_hint("¡Has caído! Vuelves al último descanso.", 2.5)
 		var tw0 := create_tween()
 		fade.color = Color(1, 1, 1, 0.5)
 		tw0.tween_property(fade, "color:a", 0.0, 0.5)
+
+
+func _update_brea(delta: float) -> void:
+	var pp: Vector3 = player.global_position
+	var t: float = Time.get_ticks_msec() / 1000.0
+	hurt_cd = maxf(0.0, hurt_cd - delta)
+	_update_crumble(delta, t, pp)
+	_update_checkpoints(4.5)
+	# Pozas de brea: frenan
+	var slow: bool = false
+	if pp.y < 1.6 and player.is_on_floor():
+		for n in get_tree().get_nodes_in_group("tar"):
+			var c: Vector3 = (n as Node3D).global_position
+			var hs: Vector3 = n.get_meta("half")
+			if absf(pp.x - c.x) < hs.x and absf(pp.z - c.z) < hs.z:
+				slow = true
+	speed_mul = lerpf(speed_mul, 0.45 if slow else 1.0, minf(1.0, delta * 8.0))
+	# Chorros de fuego intermitentes
+	for n in get_tree().get_nodes_in_group("flames"):
+		var fl := n as Node3D
+		var ph: float = fmod(t + float(fl.get_meta("phase")), 3.6)
+		var on: bool = ph > 2.4
+		var warn: bool = ph > 1.8 and not on
+		var jet := fl.get_node("Jet") as Node3D
+		jet.scale = jet.scale.lerp(Vector3(1, 1, 1) if on else Vector3(0.05, 0.05, 0.05) if not warn else Vector3(0.25, 0.25, 0.25), minf(1.0, delta * 18.0))
+		if on and hurt_cd <= 0.0 and Vector2(pp.x - fl.global_position.x, pp.z - fl.global_position.z).length() < 1.5 and absf(pp.y - fl.global_position.y) < 3.0:
+			hurt_cd = 1.4
+			for p in State.party:
+				p.hp = maxi(1, p.hp - maxi(2, int(p.max_hp * 0.1)))
+			var away: Vector3 = Vector3(pp.x - fl.global_position.x, 0, pp.z - fl.global_position.z).normalized()
+			player.global_position += away * 1.8 + Vector3(0, 0.2, 0)
+			player.velocity = Vector3.ZERO
+			_show_hint("¡Fuego! Cruza cuando se apaguen las llamas.", 2.5)
+			var tw := create_tween()
+			fade.color = Color(0.9, 0.3, 0.0, 0.4)
+			tw.tween_property(fade, "color:a", 0.0, 0.5)
+	# Pistas y jefe
+	if pp.z < 44.0 and pp.z > 38.0 and not State.flags.has("brea_hint") and not cine_active:
+		State.flags["brea_hint"] = true
+		_run_dialog([["Nika", "Mira las llamas: avisan antes de salir, se ponen rojas. Cruza justo cuando se apaguen."], ["Amaltea", "Y no te pares en las piedras oscuras, que se hunden. Es una opinión de cabra."]])
+	if pp.z < -44.0 and not State.flags.has("golem_seen") and not State.defeated.has("golem") and not cine_active and not in_battle:
+		State.flags["golem_seen"] = true
+		_run_dialog([["", "En el centro del pantano, una montaña de brea negra se incorpora. Dos ojos naranjas se abren despacio."], ["Amaltea", "Eso no es una poza. Eso es un vecino."], ["Aris", "Lo que nos hace falta está justo debajo de él."]])
+
+
+func _golem_defeated() -> void:
+	_cine_start()
+	player.position = Vector3(0.0, 1.1, -54.0)
+	player.velocity = Vector3.ZERO
+	_face(player, 0.0, -1.0)
+	if companion != null:
+		companion.position = Vector3(-1.4, 0.0, -53.0)
+		_face(companion, 0.0, -1.0)
+	_cine_nika(Vector3(1.8, 0.0, -53.0), Vector3(0, 0, -66.0))
+	_cset(Vector3(0.0, 4.5, -48.0), Vector3(0.0, 1.5, -66.0))
+	await _cd([
+		["", "El golem se deshace en un charco humeante. Donde estaba queda un bloque de brea negra, aún tibio."],
+		["Nika", "Brea de pino viejo... y se ha fraguado sola. Mi abuelo lo llamaba oro de marinero."],
+		["Amaltea", "Pues ese 'oro' huele a calcetín quemado."],
+	])
+	State.flags["brea"] = true
+	_cine_end()
+	_show_hint("¡Has conseguido: Brea de pino! (Materiales del barco: %d de 3)" % _barco_mats(), 6.0)
+	_autosave()
+
+
+func _update_cedro(delta: float) -> void:
+	var pp: Vector3 = player.global_position
+	var t: float = Time.get_ticks_msec() / 1000.0
+	_update_crumble(delta, t, pp)
+	_update_checkpoints(7.0)
 	# Rafagas de viento en el tercer tramo
 	if pp.y > 26.0 and pp.y < 40.0 and not cine_active and not in_dialog:
 		var ph: float = fmod(t, 6.0)
@@ -2234,6 +2309,8 @@ func _on_battle_finished(result: String) -> void:
 		await _boss_defeated()
 	if won_id == "campe":
 		await _campe_defeated()
+	if won_id == "golem":
+		await _golem_defeated()
 	_autosave()
 
 
@@ -2265,6 +2342,15 @@ func _travel(target: String, remember: bool = true) -> void:
 	if dest == "village" and from_zone == "cap2":
 		player.position = Vector3(58.5, 1.1, 10.0)
 		yaw = deg_to_rad(90.0)
+		spawn_point = player.position
+		_place_companion()
+	if dest == "brea":
+		yaw = 0.0
+		cedro_cp = player.position
+		speed_mul = 1.0
+	if dest == "puerto" and from_zone == "brea":
+		player.position = Vector3(-55.0, 1.1, 70.0)
+		yaw = -PI * 0.5
 		spawn_point = player.position
 		_place_companion()
 	if dest == "cedro":
@@ -2427,8 +2513,8 @@ func _physics_process(delta: float) -> void:
 		return
 	var dir := Vector3(joy_vec.x, 0, joy_vec.y).rotated(Vector3.UP, yaw)
 	var vel := player.velocity
-	vel.x = dir.x * SPEED
-	vel.z = dir.z * SPEED
+	vel.x = dir.x * SPEED * speed_mul
+	vel.z = dir.z * SPEED * speed_mul
 	if player.is_on_floor() and vel.y <= 0.0:
 		coyote = 0.12
 		vel.y = 0.0
@@ -2549,6 +2635,9 @@ func _process(delta: float) -> void:
 		_update_cave(delta)
 	if current_zone == "cedro":
 		_update_cedro(delta)
+	if current_zone == "brea":
+		_update_enemies(delta)
+		_update_brea(delta)
 	if current_zone == "cap2":
 		_update_enemies(delta)
 	if current_zone == "puerto":

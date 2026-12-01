@@ -262,6 +262,7 @@ static func build(root: Node3D) -> Dictionary:
 		Nature.add("rock", Vector3(-54 + cos(a3) * 4.2, rs3 * 0.5, 36 + sin(a3) * 4.2), Vector3(rs3, rs3 * 1.1, rs3), Vector3(0, rng.randf() * 180.0, 0), Color(0.5, 0.45, 0.4))
 		Nature.collider(root, Vector3(-54 + cos(a3) * 4.2, 0, 36 + sin(a3) * 4.2), rs3 * 0.85, 2.5)
 	if State_flag_quest():
+		Zones.portal(root, Vector3(-57.0, 0, 70.0), "brea", "Sendero a las Marismas de Brea", Color(0.9, 0.5, 0.2))
 		Zones.portal(root, Vector3(57.0, 0, 66.0), "cedro", "Sendero del Monte de los Cedros", Color(0.6, 0.9, 0.5))
 	Zones.portal(root, Vector3(0, 0, 104.0), "village", "Volver a Melisia", Color(0.3, 0.8, 0.5))
 	for k in 120:

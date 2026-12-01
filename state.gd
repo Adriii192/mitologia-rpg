@@ -41,6 +41,7 @@ const KEY_ITEMS := {
 	"_cuerno": {"name": "Cuerno de Amaltea", "desc": "Te lleva al campamento desde los sitios tranquilos."},
 	"_rayo": {"name": "Esquirla de rayo", "desc": "Un trozo de metal azulado que chispea. Los cíclopes dicen que es el comienzo de algo enorme."},
 	"_pluma": {"name": "Pluma de Aelo", "desc": "Una pluma grande y oscura. Aún está tibia y huele a miel."},
+	"_brea": {"name": "Brea de pino", "desc": "Un bloque de brea negra del corazón del pantano, aún tibio. Sella cualquier casco contra el agua. (Material del barco)"},
 	"_cedro": {"name": "Madera de cedro", "desc": "Una rama de cedro sagrado, recta, ligera y fragante. Cirbas dirá que no hay mejor madera para un casco. (Material del barco)"},
 	"_pagina": {"name": "Página suelta", "desc": "Una hoja gastada que Nauplio guarda desde una tormenta. La letra no es de nadie conocido... pero el papel huele igual que tu libro."},
 	"_lista_barco": {"name": "Lista del barco", "desc": "Para el barco de Cirbas: madera de cedro, brea de pino y lino de vela. Nauplio dice que las tres cosas se hallan lejos del valle."},
@@ -221,6 +222,8 @@ static func enemy_info(kind: String) -> Dictionary:
 		return {"name": "Arpía", "color": Color(0.55, 0.25, 0.65), "scale": 1.0, "hp": 24, "atk": 9, "def": 2, "sdef": 2, "spd": 7, "xp": 16, "dr": 8, "crit": 4.0, "eva": 6.0}
 	if kind == "aelo":
 		return {"name": "Arpía Aelo", "color": Color(0.8, 0.2, 0.35), "scale": 1.9, "hp": 150, "atk": 14, "def": 5, "sdef": 4, "spd": 6, "xp": 100, "dr": 60, "crit": 6.0, "eva": 3.0}
+	if kind == "golem":
+		return {"name": "Golem de brea", "color": Color(0.12, 0.1, 0.12), "scale": 1.5, "hp": 340, "atk": 20, "def": 8, "sdef": 6, "spd": 6, "xp": 260, "dr": 150, "crit": 6.0, "eva": 2.0}
 	if kind == "campe":
 		return {"name": "Campe", "color": Color(0.25, 0.4, 0.3), "scale": 1.5, "hp": 260, "atk": 18, "def": 7, "sdef": 6, "spd": 7, "xp": 220, "dr": 120, "crit": 6.0, "eva": 3.0}
 	if kind == "lobo":

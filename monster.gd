@@ -69,6 +69,8 @@ static func height(kind: String) -> float:
 		return 1.8
 	if kind == "campe":
 		return 4.2
+	if kind == "golem":
+		return 3.9
 	return 3.6
 
 
@@ -166,6 +168,30 @@ static func build(kind: String, col: Color) -> Node3D:
 				body3.add_child(leg3)
 				_part(leg3, _cyl(0.22, 0.14, 0.85), Vector3(s5 * 0.15, -0.4, 0), scd, Vector3(0, 0, s5 * 12.0))
 				_part(leg3, _box(0.4, 0.14, 0.5), Vector3(s5 * 0.25, -0.85, -0.1), Color(0.2, 0.15, 0.12))
+		return root
+	if kind == "golem":
+		# Golem de brea: gigante de pez negro con grietas incandescentes y goteras
+		var tar: Color = Color(0.1, 0.09, 0.1)
+		var tar2: Color = Color(0.2, 0.17, 0.16)
+		var glow: Color = Color(1.0, 0.5, 0.1)
+		var gb := Node3D.new()
+		gb.name = "Beast"
+		root.add_child(gb)
+		_part(gb, _sph(1.0), Vector3(0, 1.9, 0), tar, Vector3(1.3, 1.45, 1.05))
+		_part(gb, _sph(0.8), Vector3(0, 1.0, 0.1), tar2, Vector3(1.2, 1.0, 1.0))
+		_part(gb, _sph(0.55), Vector3(0, 3.2, -0.15), tar2)
+		_part(gb, _sph(0.1), Vector3(-0.2, 3.25, -0.62), glow)
+		_part(gb, _sph(0.1), Vector3(0.2, 3.25, -0.62), glow)
+		_part(gb, _box(0.45, 0.07, 0.1), Vector3(0, 3.0, -0.62), glow)
+		for k in 5:
+			_part(gb, _box(0.06, 0.5 + float(k % 2) * 0.35, 0.05), Vector3(-0.7 + float(k) * 0.35, 2.0 + float(k % 3) * 0.2, -0.95), glow, Vector3(0, 0, -20.0 + float(k) * 10.0))
+		for sx6 in [-1.0, 1.0]:
+			var s6: float = sx6
+			_part(gb, _cap(0.38, 2.0), Vector3(s6 * 1.45, 1.9, -0.1), tar, Vector3(0, 0, s6 * 12.0))
+			_part(gb, _sph(0.62), Vector3(s6 * 1.75, 0.85, -0.1), tar2)
+			_part(gb, _cone(0.12, 0.8), Vector3(s6 * 1.75, 0.3, -0.1), tar, Vector3(180, 0, 0))
+			_part(gb, _cone(0.16, 0.9), Vector3(s6 * 0.7, 0.35, 0.1), tar, Vector3(180, 0, 0))
+			_part(gb, _sph(0.4), Vector3(s6 * 0.55, 0.3, 0.0), tar)
 		return root
 	if kind == "satiro":
 		var fur: Color = Color(0.45, 0.28, 0.17)

@@ -177,6 +177,8 @@ func _bag_items() -> Array:
 			out.append("_cuerno")
 		if State.flags.has("sello"):
 			out.append("_sello")
+		if State.flags.has("brea"):
+			out.append("_brea")
 		if State.flags.has("cedro"):
 			out.append("_cedro")
 		if State.flags.has("pagina"):
