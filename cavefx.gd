@@ -428,6 +428,64 @@ static func spike_hall(root: Node3D, rng: RandomNumberGenerator) -> void:
 			var s: float = sx
 			Nature.add("cube", Vector3(s * 6.0, 1.2, zz), Vector3(0.1, 0.5, 0.5), Vector3.ZERO, Color(0.06, 0.05, 0.06))
 			glow("cube", Vector3(s * 5.95, 2.6, zz + 1.2), Vector3(0.05, 0.6, 0.6), Vector3(0, 0, 45), Color(1.0, 0.25, 0.15))
+	# Camino de losas con runas rojas de aviso
+	for k in 20:
+		var fz: float = wz(71.5) + float(k) * 2.0
+		Nature.add("cube", Vector3(0, 0.025, fz), Vector3(3.2, 0.05, 1.85), Vector3(0, rng.randf_range(-2.0, 2.0), 0), Color(0.3, 0.28, 0.3).lerp(Color(0.4, 0.37, 0.36), rng.randf()))
+		if k % 3 == 0:
+			glow("cube", Vector3(0, 0.06, fz), Vector3(0.5, 0.02, 0.1), Vector3.ZERO, Color(1.0, 0.25, 0.15))
+	# Arcos de piedra sobre el pasillo
+	for az in [wz(70.0), wz(66.5), wz(63.0)]:
+		for sx5 in [-1.0, 1.0]:
+			var s5: float = sx5
+			Nature.add("cube", Vector3(s5 * 5.4, 2.6, az), Vector3(1.0, 5.2, 1.2), Vector3.ZERO, Color(0.3, 0.28, 0.28))
+			Nature.add("cube", Vector3(s5 * 5.4, 0.3, az), Vector3(1.5, 0.6, 1.7), Vector3.ZERO, Color(0.33, 0.3, 0.3))
+			Nature.add("cube", Vector3(s5 * 4.3, 5.0, az), Vector3(1.6, 0.9, 1.2), Vector3.ZERO, Color(0.3, 0.28, 0.28))
+			Nature.add("cube", Vector3(s5 * 3.2, 5.8, az), Vector3(1.6, 0.9, 1.2), Vector3.ZERO, Color(0.3, 0.28, 0.28))
+			Nature.add("cube", Vector3(s5 * 2.0, 6.6, az), Vector3(2.0, 0.9, 1.2), Vector3.ZERO, Color(0.3, 0.28, 0.28))
+		Nature.add("cube", Vector3(0, 7.2, az), Vector3(3.0, 1.0, 1.3), Vector3.ZERO, Color(0.34, 0.31, 0.3))
+		glow("blob", Vector3(0, 5.4, az + 0.7), Vector3(0.32, 0.45, 0.1), Vector3.ZERO, Color(1.0, 0.3, 0.15))
+	# Restos de aventureros: esqueletos, cascos, escudos y lanzas clavadas
+	for k in 9:
+		var bx2: float = rng.randf_range(-5.0, 5.0)
+		var bz2: float = wz(70.5) + float(k) * 4.0 + rng.randf_range(-1.0, 1.0)
+		var bone := Color(0.84, 0.8, 0.7)
+		Nature.add("blob", Vector3(bx2, 0.2, bz2), Vector3(0.22, 0.2, 0.24), Vector3.ZERO, bone)
+		Nature.add("cyl", Vector3(bx2 + 0.2, 0.08, bz2 + 0.5), Vector3(0.07, 0.8, 0.07), Vector3(90, 20.0, 0), bone)
+		for j in 4:
+			Nature.add("cyl", Vector3(bx2 + 0.05, 0.12 + float(j) * 0.0, bz2 + 0.9 + float(j) * 0.18), Vector3(0.05, 0.6, 0.05), Vector3(0, 0, 90), bone)
+		if k % 3 == 0:
+			Nature.add("blob", Vector3(bx2 - 0.7, 0.16, bz2 + 0.2), Vector3(0.38, 0.28, 0.38), Vector3.ZERO, Color(0.55, 0.4, 0.2))
+		if k % 3 == 1:
+			Nature.add("cyl", Vector3(bx2 + 0.9, 0.05, bz2), Vector3(0.7, 0.05, 0.7), Vector3.ZERO, Color(0.5, 0.36, 0.2))
+		if k % 3 == 2:
+			Nature.add("cyl", Vector3(bx2, 1.0, bz2 - 0.8), Vector3(0.06, 2.1, 0.06), Vector3(rng.randf_range(-12.0, 12.0), 0, rng.randf_range(-15.0, 15.0)), Color(0.45, 0.3, 0.18))
+			Nature.add("cone", Vector3(bx2, 2.15, bz2 - 0.8), Vector3(0.14, 0.4, 0.14), Vector3.ZERO, Color(0.6, 0.6, 0.65))
+	# Calaveras con velas en nichos de las paredes
+	for k in 6:
+		var kz: float = wz(69.0) + float(k) * 5.5
+		for sx6 in [-1.0, 1.0]:
+			var s6: float = sx6
+			Nature.add("cube", Vector3(s6 * 6.0, 2.0, kz), Vector3(0.9, 0.18, 1.1), Vector3.ZERO, Color(0.36, 0.33, 0.33))
+			Nature.add("blob", Vector3(s6 * 5.8, 2.3, kz), Vector3(0.3, 0.32, 0.3), Vector3.ZERO, Color(0.86, 0.82, 0.72))
+			Nature.add("cyl", Vector3(s6 * 5.8, 2.28, kz + 0.45), Vector3(0.1, 0.35, 0.1), Vector3.ZERO, Color(0.9, 0.86, 0.7))
+			glow("blob", Vector3(s6 * 5.8, 2.55, kz + 0.45), Vector3(0.09, 0.14, 0.09), Vector3.ZERO, Color(1.0, 0.7, 0.25))
+	# Jaulas colgantes con esqueletos
+	for jz in [wz(68.0), wz(64.5)]:
+		for jx in [-3.2, 3.4]:
+			Nature.add("cyl", Vector3(jx, 11.0, jz), Vector3(0.06, 5.0, 0.06), Vector3.ZERO, Color(0.2, 0.18, 0.18))
+			Nature.add("cube", Vector3(jx, 8.2, jz), Vector3(1.1, 0.12, 1.1), Vector3.ZERO, Color(0.22, 0.2, 0.2))
+			Nature.add("cube", Vector3(jx, 6.6, jz), Vector3(1.1, 0.12, 1.1), Vector3.ZERO, Color(0.22, 0.2, 0.2))
+			for cx2 in [-0.5, 0.5]:
+				for cz2 in [-0.5, 0.5]:
+					Nature.add("cyl", Vector3(jx + cx2, 7.4, jz + cz2), Vector3(0.06, 1.6, 0.06), Vector3.ZERO, Color(0.24, 0.22, 0.22))
+			Nature.add("blob", Vector3(jx, 7.0, jz), Vector3(0.22, 0.22, 0.22), Vector3.ZERO, Color(0.84, 0.8, 0.7))
+			Nature.add("cyl", Vector3(jx, 6.8, jz), Vector3(0.28, 0.5, 0.2), Vector3.ZERO, Color(0.8, 0.76, 0.66))
+	# Telaranas en los rincones
+	for k in 8:
+		var wz2: float = wz(70.0) + float(k) * 5.0
+		var ws: float = -1.0 if k % 2 == 0 else 1.0
+		Nature.add("cube", Vector3(ws * 5.7, 8.5, wz2), Vector3(0.03, 2.6, 2.4), Vector3(0, 0, ws * 25.0), Color(0.8, 0.8, 0.82))
 	for tz in [wz(70.0), wz(66.0)]:
 		brazier(root, Vector3(-6.4, 0, tz + 1.0), Color(1.0, 0.45, 0.2), false, 0.8)
 		brazier(root, Vector3(6.4, 0, tz + 1.0), Color(1.0, 0.45, 0.2), false, 0.8)
