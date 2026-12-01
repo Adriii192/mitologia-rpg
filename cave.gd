@@ -244,6 +244,47 @@ static func torch(root: Node3D, pos: Vector3, dir: Vector2, with_light: bool) ->
 		g.add_child(l)
 
 
+static func _stone(root: Node3D, pos: Vector3, size: Vector3, tint: Color) -> void:
+	var st := StaticBody3D.new()
+	st.position = pos
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = _rockmat(tint, 2.0)
+	st.add_child(mi)
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = size
+	cs.shape = bs
+	st.add_child(cs)
+	root.add_child(st)
+
+
+# Torre de roca con el cristal arriba y una espiral de piedras para trepar
+static func _tower(root: Node3D, center: Vector3, top_y: float, a0: float, dir: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(center.x * 7.0 + center.z * 3.0)
+	_stone(root, center + Vector3(0, top_y * 0.5 - 0.05, 0), Vector3(5.0, top_y - 0.1, 5.0), Color(0.5, 0.46, 0.48))
+	_stone(root, center + Vector3(0, top_y - 0.1, 0), Vector3(5.6, 0.25, 5.6), Color(0.62, 0.55, 0.45))
+	var n: int = int(ceil(top_y / 1.4)) - 1
+	for i in n:
+		var h: float = top_y * float(i + 1) / float(n + 1)
+		var a: float = a0 + dir * float(i) * 0.62
+		var r: float = 8.2 - float(i) * (3.6 / float(maxi(1, n - 1)))
+		var p := Vector3(center.x + cos(a) * r, h * 0.5 - 0.05, center.z + sin(a) * r)
+		var tone: float = rng.randf_range(0.42, 0.58)
+		_stone(root, p, Vector3(2.5, h - 0.1, 2.5), Color(tone, tone * 0.94, tone))
+		_stone(root, p + Vector3(0, h * 0.5 - 0.05, 0), Vector3(2.7, 0.2, 2.7), Color(0.6, 0.53, 0.43))
+	# Brillo de la base de la torre
+	var gl := OmniLight3D.new()
+	gl.light_color = Color(0.7, 0.75, 1.0)
+	gl.light_energy = 0.6
+	gl.omni_range = 9.0
+	gl.position = center + Vector3(0, top_y + 1.0, 0)
+	root.add_child(gl)
+
+
 static func _gem(root: Node3D, id: String, pos: Vector3, lit: bool) -> void:
 	var g := Node3D.new()
 	g.name = "Crystal_" + id
@@ -372,9 +413,12 @@ static func build(root: Node3D) -> Dictionary:
 	Zones.chest(root, Vector3(wx(10.5), 0, wz(23.5)), "cave_c3", 90.0)
 	# Sala de cristales
 	var open_door: bool = State_flag("cave_door")
-	_gem(root, "red", Vector3(wx(13.0), 0, wz(43.0)), open_door)
-	_gem(root, "blue", Vector3(wx(18.0), 0, wz(39.5)), open_door)
-	_gem(root, "gold", Vector3(wx(23.0), 0, wz(43.0)), open_door)
+	_tower(root, Vector3(wx(13.0), 0, wz(43.0)), 3.5, PI * 0.5, 1.0)
+	_tower(root, Vector3(wx(18.0), 0, wz(39.5)), 7.7, PI * 0.5, 1.0)
+	_tower(root, Vector3(wx(23.0), 0, wz(43.0)), 6.3, PI * 0.5, -1.0)
+	_gem(root, "red", Vector3(wx(13.0), 3.5, wz(43.0)), open_door)
+	_gem(root, "blue", Vector3(wx(18.0), 7.7, wz(39.5)), open_door)
+	_gem(root, "gold", Vector3(wx(23.0), 6.3, wz(43.0)), open_door)
 	_glyphs(root)
 	if State_flag("cap1_done"):
 		Zones.portal(root, cradle_pos() + Vector3(0, 0, 5.0), "cap1", "Salir de la cueva", Color(1.0, 0.95, 0.7))
