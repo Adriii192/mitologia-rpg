@@ -261,6 +261,8 @@ static func build(root: Node3D) -> Dictionary:
 		var rs3: float = rng.randf_range(1.6, 2.4)
 		Nature.add("rock", Vector3(-54 + cos(a3) * 4.2, rs3 * 0.5, 36 + sin(a3) * 4.2), Vector3(rs3, rs3 * 1.1, rs3), Vector3(0, rng.randf() * 180.0, 0), Color(0.5, 0.45, 0.4))
 		Nature.collider(root, Vector3(-54 + cos(a3) * 4.2, 0, 36 + sin(a3) * 4.2), rs3 * 0.85, 2.5)
+	if State_flag_quest():
+		Zones.portal(root, Vector3(57.0, 0, 66.0), "cedro", "Sendero del Monte de los Cedros", Color(0.6, 0.9, 0.5))
 	Zones.portal(root, Vector3(0, 0, 104.0), "village", "Volver a Melisia", Color(0.3, 0.8, 0.5))
 	for k in 120:
 		var gpos := Vector3(rng.randf_range(-58.0, 58.0), 0.005 + float(k) * 0.00015, rng.randf_range(-19.0, 104.0))
@@ -277,6 +279,10 @@ static func build(root: Node3D) -> Dictionary:
 		root.add_child(l1)
 	Nature.flush(root)
 	return {"spawn": Vector3(0, 1.1, 100.0)}
+
+
+static func State_flag_quest() -> bool:
+	return Vfx.State_flag("barco_quest")
 
 
 static func _boat(root: Node3D, pos: Vector3, yaw: float, length: float, width: float, rng: RandomNumberGenerator) -> void:

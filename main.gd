@@ -12,6 +12,7 @@ const Cave = preload("res://cave.gd")
 const Valley = preload("res://valley.gd")
 const Forja = preload("res://forja.gd")
 const Puerto = preload("res://puerto.gd")
+const Cedro = preload("res://cedro.gd")
 const Character = preload("res://character.gd")
 const Menu = preload("res://menu.gd")
 
@@ -50,6 +51,8 @@ var cine_skip := false
 var cine_pos := Vector3.ZERO
 var cine_extras: Array = []
 var safe_pos := Vector3.ZERO
+var cedro_cp := Vector3.ZERO
+var cedro_wind := 0.0
 var safe_t := 0.0
 var cine_look := Vector3.ZERO
 var skip_ui: Control
@@ -214,7 +217,7 @@ func _act_pos() -> Vector2:
 	return Vector2(_view().x - 370, _view().y - 130)
 
 
-const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "cave": "Cueva del monte", "cap2": "Valle de las Forjas", "forja": "Forja de los Cíclopes", "puerto": "Puerto de Amnisos", "village": "Aldea de Melisia", "camp": "Campamento"}
+const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "cave": "Cueva del monte", "cap2": "Valle de las Forjas", "forja": "Forja de los Cíclopes", "puerto": "Puerto de Amnisos", "cedro": "Monte de los Cedros", "village": "Aldea de Melisia", "camp": "Campamento"}
 
 
 func _draw_hud() -> void:
@@ -436,6 +439,8 @@ func _load_zone(zone_name: String) -> void:
 	elif zone_name == "forja":
 		info = Forja.build(zone)
 		_spawn_enemies(Forja.enemies())
+	elif zone_name == "cedro":
+		info = Cedro.build(zone)
 	elif zone_name == "puerto":
 		info = Puerto.build(zone)
 		_spawn_enemies(Puerto.enemies())
@@ -893,6 +898,14 @@ func _do_action(node: Node3D) -> void:
 		_end_chapter()
 
 
+func _barco_mats() -> int:
+	var n: int = 0
+	for f in ["cedro", "brea", "lino"]:
+		if State.flags.has(f):
+			n += 1
+	return n
+
+
 func _talk(id: String) -> void:
 	var lines: Array = []
 	if id == "papa":
@@ -933,6 +946,12 @@ func _talk(id: String) -> void:
 			lines = [["Aldeana", "Perdona la pregunta, forastero... ¿Por qué vas vestido con un saco con capucha?"], ["Aris", "...Es una sudadera."], ["Aldeana", "Ah. Y esos zapatos... parecen hechos de nube."], ["Aris", "Son deportivas."], ["Amaltea", "Con más pedigrí que cualquier cosa que lleváis por aquí."]]
 		else:
 			lines = [["Aldeana", "El agua de la fuente del este sienta de maravilla. Dicen que cura hasta el mal humor."]]
+	elif id == "cedro_arbol":
+		if State.flags.has("cedro"):
+			lines = [["", "El cedro susurra con el viento. Ya tienes su rama."]]
+		else:
+			State.flags["cedro"] = true
+			lines = [["", "El cedro es más viejo que el puerto, que la aldea... quizá que el mar. Su madera huele a miel y a resina."], ["Aris", "Con permiso. Solo una rama."], ["Amaltea", "Si el árbol protesta, que conste que fue idea tuya."], ["", "Una rama cae suavemente en tus manos. ¡Has conseguido: Madera de cedro! (Materiales del barco: %d de 3)" % _barco_mats()]]
 	elif id == "puerta_norte":
 		lines = [["", "La verja del norte está atrancada desde hace años. Detrás, el camino se pierde entre pinos."], ["Nika", "Lleva al puerto de Amnisos. Se abrirá cuando haya paz en las Forjas, eso decía mi abuelo."]]
 	elif id == "nauplio":
@@ -1493,10 +1512,7 @@ func _touch_crystal(id: String) -> void:
 	_show_hint("El cristal se enciende... (%d de 3)" % cave_seq.size(), 2.5)
 
 
-func _update_cave(delta: float) -> void:
-	var pp: Vector3 = player.global_position
-	var t: float = Time.get_ticks_msec() / 1000.0
-	hurt_cd = maxf(0.0, hurt_cd - delta)
+func _update_crumble(delta: float, t: float, pp: Vector3) -> void:
 	# Piedras que se desmoronan sobre la lava
 	for n in get_tree().get_nodes_in_group("crumble"):
 		var cr := n as StaticBody3D
@@ -1510,7 +1526,8 @@ func _update_cave(delta: float) -> void:
 				cr.get_child(1).set_deferred("disabled", false)
 				cr.set_meta("t", 0.0)
 			continue
-		var on: bool = absf(pp.x - cp2.x) < 1.7 and absf(pp.z - cp2.z) < 1.7 and pp.y > 0.1 and pp.y < 2.4
+		var top_y: float = cp2.y + float(cr.get_meta("half", 0.8))
+		var on: bool = absf(pp.x - cp2.x) < 1.7 and absf(pp.z - cp2.z) < 1.7 and pp.y > top_y + 0.1 and pp.y < top_y + 2.4
 		var ct: float = float(cr.get_meta("t"))
 		ct = ct + delta if on else maxf(0.0, ct - delta * 0.5)
 		cr.set_meta("t", ct)
@@ -1519,6 +1536,46 @@ func _update_cave(delta: float) -> void:
 			cr.visible = false
 			cr.get_child(1).set_deferred("disabled", true)
 			cr.set_meta("down", 3.5)
+
+
+func _update_cedro(delta: float) -> void:
+	var pp: Vector3 = player.global_position
+	var t: float = Time.get_ticks_msec() / 1000.0
+	_update_crumble(delta, t, pp)
+	# Puntos de control en las zonas de descanso
+	for n in get_tree().get_nodes_in_group("cedro_cp"):
+		var c: Vector3 = (n as Node3D).global_position
+		if Vector2(pp.x - c.x, pp.z - c.z).length() < 3.6 and absf(pp.y - c.y - 0.9) < 1.6 and player.is_on_floor():
+			if cedro_cp.distance_to(c + Vector3(0, 1.1, 0)) > 1.0:
+				cedro_cp = c + Vector3(0, 1.1, 0)
+				if c.y > 1.0:
+					_show_hint("Punto de control alcanzado.", 2.5)
+	# Caida al vacio: vuelta al ultimo descanso
+	if pp.y < cedro_cp.y - 7.0 and not cine_active:
+		player.global_position = cedro_cp
+		player.velocity = Vector3.ZERO
+		_show_hint("¡Has caído! Vuelves al último descanso.", 2.5)
+		var tw0 := create_tween()
+		fade.color = Color(1, 1, 1, 0.5)
+		tw0.tween_property(fade, "color:a", 0.0, 0.5)
+	# Rafagas de viento en el tercer tramo
+	if pp.y > 26.0 and pp.y < 40.0 and not cine_active and not in_dialog:
+		var ph: float = fmod(t, 6.0)
+		if ph > 4.2 and ph < 5.4:
+			if not State.flags.has("cedro_viento"):
+				State.flags["cedro_viento"] = true
+				_run_dialog([["Amaltea", "¿Eso es viento? ¡Agarrad lo que sea! Yo estoy a cuatro patas, por si sirve."]])
+			player.global_position += Vector3(cos(t * 0.7), 0, sin(t * 0.7)).normalized() * 3.2 * delta
+	if pp.y > 8.0 and not State.flags.has("cedro_hint"):
+		State.flags["cedro_hint"] = true
+		_show_hint("Los descansos guardan tu progreso. Las piedras rojizas se desmoronan: no te detengas.", 5.0)
+
+
+func _update_cave(delta: float) -> void:
+	var pp: Vector3 = player.global_position
+	var t: float = Time.get_ticks_msec() / 1000.0
+	hurt_cd = maxf(0.0, hurt_cd - delta)
+	_update_crumble(delta, t, pp)
 	# Trampas de pinchos: seguro / aviso / pinchos
 	for n in get_tree().get_nodes_in_group("traps"):
 		var tr := n as Node3D
@@ -2003,6 +2060,12 @@ func _open_chest(node: Node3D) -> void:
 		State.add_cons("pocion", 2)
 		await _run_dialog([["", "Detrás del círculo de rocas, un yelmo de bronce todavía tibio y dos frascos de poción."], ["Amaltea", "Alguien lo escondió bien. O las rocas se juntaron a charlar."], ["", "¡Has conseguido: Yelmo de forja y 2 Pociones!"]])
 		return
+	if id == "cedro_c1":
+		State.add_cons("eter", 3)
+		State.add_cons("pocion", 3)
+		State.dracmas += 350
+		await _run_dialog([["", "Entre las raíces del cedro, un cofre cubierto de musgo con ofrendas de marineros antiguos."], ["", "¡Has conseguido: 3 Éter, 3 Pociones y 350 dracmas!"]])
+		return
 	if id == "puerto_c1":
 		State.add_cons("pocion", 4)
 		State.add_cons("eter", 2)
@@ -2204,6 +2267,15 @@ func _travel(target: String, remember: bool = true) -> void:
 		yaw = deg_to_rad(90.0)
 		spawn_point = player.position
 		_place_companion()
+	if dest == "cedro":
+		yaw = PI * 0.5
+		cedro_cp = player.position
+		cedro_wind = 0.0
+	if dest == "puerto" and from_zone == "cedro":
+		player.position = Vector3(55.0, 1.1, 66.0)
+		yaw = PI * 0.5
+		spawn_point = player.position
+		_place_companion()
 	if dest == "puerto" and from_zone == "village":
 		player.position = Vector3(0.0, 1.1, 100.0)
 		yaw = 0.0
@@ -2247,6 +2319,9 @@ func _travel(target: String, remember: bool = true) -> void:
 		await _play_elder_report()
 	if current_zone == "cap1" and from_zone == "cave" and State.flags.has("cap1_done") and not State.flags.has("curete_joined"):
 		await _play_curete_exit()
+	if current_zone == "cedro" and not State.flags.has("cedro_enter"):
+		State.flags["cedro_enter"] = true
+		await _run_dialog([["Amaltea", "Una espiral de piedras flotando hacia las nubes. Evidentemente, el cedro está en lo más alto. Evidentemente."], ["Nika", "Los marineros decían que solo se llega saltando. Y que no sirve mirar abajo."], ["Aris", "Entonces no miraré abajo."]])
 	if current_zone == "puerto" and not State.flags.has("puerto_enter"):
 		State.flags["puerto_enter"] = true
 		await _run_dialog([["", "El camino baja entre pinos y huele a sal. Abajo, entre tejados blancos, asoman los mástiles de un puerto."], ["Amaltea", "Por fin algo que no escupe fuego."], ["Nika", "Amnisos. Mi abuelo me trajo de niña. Ya entonces decía que aquí llegan las historias antes que los barcos."]])
@@ -2472,6 +2547,8 @@ func _process(delta: float) -> void:
 	if current_zone == "cave":
 		_update_enemies(delta)
 		_update_cave(delta)
+	if current_zone == "cedro":
+		_update_cedro(delta)
 	if current_zone == "cap2":
 		_update_enemies(delta)
 	if current_zone == "puerto":
