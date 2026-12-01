@@ -699,6 +699,62 @@ static func pit(root: Node3D, rng: RandomNumberGenerator) -> void:
 			Nature.add("cyl", Vector3(s * 14.0, 13.6 - float(k) * 0.55, wz(23.5)), Vector3(0.1, 0.5, 0.1), Vector3(0, float(k % 2) * 90.0, 0), Color(0.3, 0.26, 0.22))
 	for k in 6:
 		Nature.add("plank", Vector3(-8.0 + float(k) * 1.2, 11.0 - float(k % 3) * 0.7, wz(30.0) - 0.6), Vector3(0.9, 0.12, 0.3), Vector3(0, 0, rng.randf_range(-30, 30)), Color(0.7, 0.55, 0.35))
+	# Costra oscura flotando y grietas brillantes sobre la lava
+	for k in 22:
+		var qx: float = rng.randf_range(x0 + 2.0, x1 - 2.0)
+		var qz: float = rng.randf_range(z0 + 2.0, z1 - 2.0)
+		var qc: int = int(round(18.0 + qx / CELL))
+		var qr: int = int(round(79.0 + qz / CELL))
+		if cell(qc, qr) != 2:
+			continue
+		Nature.add("rock", Vector3(qx, -5.78, qz), Vector3(rng.randf_range(1.2, 3.2), 0.12, rng.randf_range(1.2, 3.2)), Vector3(0, rng.randf() * 360.0, 0), Color(0.15, 0.12, 0.13))
+	for k in 30:
+		var gx: float = rng.randf_range(x0 + 2.0, x1 - 2.0)
+		var gz: float = rng.randf_range(z0 + 2.0, z1 - 2.0)
+		glow("cube", Vector3(gx, -5.74, gz), Vector3(rng.randf_range(1.0, 3.0), 0.02, 0.12), Vector3(0, rng.randf() * 180.0, 0), Color(1.0, 0.9, 0.4))
+	# Cascadas de lava por las paredes del foso
+	for k in 9:
+		var fx: float = x0 + 1.0 + float(k) * ((x1 - x0 - 2.0) / 8.0)
+		var fl: float = rng.randf_range(2.5, 5.0)
+		glow("cube", Vector3(fx, -fl * 0.5 - 0.3, z0 + 0.1), Vector3(0.5, fl, 0.1), Vector3.ZERO, Color(1.0, 0.5, 0.12))
+		if k % 3 == 0:
+			glow("cube", Vector3(fx, -5.2, z0 + 0.4), Vector3(1.4, 0.4, 0.8), Vector3.ZERO, Color(1.0, 0.7, 0.25))
+	for k in 5:
+		var fz: float = z0 + 6.0 + float(k) * 7.5
+		glow("cube", Vector3(x0 + 0.1, -2.6, fz), Vector3(0.1, 5.2, 0.5), Vector3.ZERO, Color(1.0, 0.5, 0.12))
+		glow("cube", Vector3(x1 - 0.1, -2.6, fz + 2.0), Vector3(0.1, 5.2, 0.5), Vector3.ZERO, Color(1.0, 0.5, 0.12))
+	# Columnas de obsidiana quebradas y gotas de lava en el techo
+	for k in 8:
+		var ox: float = rng.randf_range(x0 + 4.0, x1 - 4.0)
+		var oz: float = rng.randf_range(z0 + 4.0, z1 - 4.0)
+		var oc: int = int(round(18.0 + ox / CELL))
+		var orr: int = int(round(79.0 + oz / CELL))
+		if cell(oc, orr) != 2:
+			continue
+		var oh: float = rng.randf_range(3.0, 6.5)
+		Nature.add("cyl", Vector3(ox, -5.8 + oh * 0.5, oz), Vector3(1.0, oh, 1.0), Vector3(rng.randf_range(-4, 4), 0, rng.randf_range(-4, 4)), Color(0.1, 0.09, 0.12))
+		Nature.add("cube", Vector3(ox, -5.8 + oh + 0.1, oz), Vector3(1.3, 0.25, 1.3), Vector3(0, rng.randf() * 90.0, 0), Color(0.14, 0.12, 0.15))
+		glow("cube", Vector3(ox, -5.7, oz), Vector3(1.15, 0.5, 1.15), Vector3.ZERO, Color(1.0, 0.45, 0.1))
+	for k in 24:
+		var dx: float = rng.randf_range(x0 + 2.0, x1 - 2.0)
+		var dz: float = rng.randf_range(z0 + 2.0, z1 - 2.0)
+		glow("cone", Vector3(dx, 11.8, dz), Vector3(0.14, 0.5, 0.14), Vector3(180, 0, 0), Color(1.0, 0.55, 0.15))
+	# Muelle del puente roto en la entrada y estatua guardiana en la salida
+	for k in 5:
+		Nature.add("plank", Vector3(-2.6 + float(k) * 1.3, 0.04, wz(28.6)), Vector3(1.1, 0.1, 0.35), Vector3(0, 0, 0), Color(0.3, 0.2, 0.12))
+	for sx2 in [-1.0, 1.0]:
+		var s2: float = sx2
+		Nature.add("cyl", Vector3(s2 * 3.4, 1.4, wz(28.6)), Vector3(0.3, 2.8, 0.3), Vector3(0, 0, s2 * -8.0), Color(0.3, 0.2, 0.12))
+		Nature.add("cube", Vector3(s2 * 3.4, 2.9, wz(28.6)), Vector3(0.5, 0.2, 0.5), Vector3.ZERO, Color(0.3, 0.2, 0.12))
+		brazier(root, Vector3(s2 * 5.5, 0, wz(30.0)), Color(1.0, 0.4, 0.15), true, 1.0)
+		var gz2: float = wz(17.5)
+		Nature.add("cube", Vector3(s2 * 6.0, 1.0, gz2), Vector3(2.0, 2.0, 2.0), Vector3.ZERO, Color(0.28, 0.26, 0.28))
+		Nature.add("cyl", Vector3(s2 * 6.0, 3.8, gz2), Vector3(0.9, 3.6, 0.7), Vector3.ZERO, Color(0.34, 0.31, 0.32))
+		Nature.add("blob", Vector3(s2 * 6.0, 5.9, gz2), Vector3(0.7, 0.8, 0.7), Vector3.ZERO, Color(0.36, 0.33, 0.34))
+		glow("blob", Vector3(s2 * 5.7, 6.0, gz2 + 0.45), Vector3(0.12, 0.08, 0.05), Vector3.ZERO, Color(1.0, 0.35, 0.1))
+		glow("blob", Vector3(s2 * 6.3, 6.0, gz2 + 0.45), Vector3(0.12, 0.08, 0.05), Vector3.ZERO, Color(1.0, 0.35, 0.1))
+	# Humo y brasas
+	particles(root, Vector3((x0 + x1) * 0.5, 2.0, (z0 + z1) * 0.5), Vector3(30, 1, 18), Color(0.3, 0.25, 0.25, 0.3), 16, 0.9, 0.18, 7.0)
 	# Chispas
 	particles(root, Vector3((x0 + x1) * 0.5, -3.0, (z0 + z1) * 0.5), Vector3(30, 1, 18), Color(1.0, 0.55, 0.15), 70, 1.6, 0.06, 5.0)
 	var ll := OmniLight3D.new()
