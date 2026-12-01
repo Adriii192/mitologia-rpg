@@ -287,11 +287,14 @@ static func State_flag_quest() -> bool:
 	return Vfx.State_flag("barco_quest")
 
 
-static func _boat(root: Node3D, pos: Vector3, yaw: float, length: float, width: float, rng: RandomNumberGenerator) -> void:
+static func _boat(root: Node3D, pos: Vector3, yaw: float, length: float, width: float, rng: RandomNumberGenerator, bob: bool = true) -> void:
 	var g := Node3D.new()
 	g.position = pos
 	g.rotation_degrees = Vector3(0, yaw, 0)
 	root.add_child(g)
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+		rng.seed = 11
 	var wd := Color(0.5, 0.33, 0.18).lerp(Color(0.6, 0.45, 0.28), rng.randf())
 	var dk := Color(0.32, 0.2, 0.12)
 	Zones.deco_box(g, Vector3(0, 0.0, 0), Vector3(width * 0.5, 0.35, length * 0.85), dk)
@@ -310,6 +313,8 @@ static func _boat(root: Node3D, pos: Vector3, yaw: float, length: float, width: 
 	Zones.deco_box(g, Vector3(0, length * 0.6, -length * 0.05), Vector3(width * 1.3, 0.14, 0.14), Color(0.4, 0.28, 0.16))
 	Zones.deco_box(g, Vector3(0, length * 0.37 + 0.8, -length * 0.05 + 0.12), Vector3(width * 1.2, length * 0.45, 0.06), Color(0.95, 0.93, 0.85))
 	Zones.deco_box(g, Vector3(0, length * 0.37 + 0.8, -length * 0.05 + 0.15), Vector3(0.3, length * 0.45, 0.04), Color(0.7, 0.2, 0.18))
+	if not bob:
+		return
 	var tw := g.create_tween().set_loops()
 	tw.tween_property(g, "position:y", pos.y + 0.12, 2.0 + rng.randf()).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(g, "position:y", pos.y - 0.08, 2.0 + rng.randf()).set_trans(Tween.TRANS_SINE)

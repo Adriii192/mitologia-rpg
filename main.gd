@@ -15,6 +15,7 @@ const Puerto = preload("res://puerto.gd")
 const Cedro = preload("res://cedro.gd")
 const Brea = preload("res://brea.gd")
 const Lino = preload("res://lino.gd")
+const Astillero = preload("res://astillero.gd")
 const Character = preload("res://character.gd")
 const Menu = preload("res://menu.gd")
 
@@ -429,6 +430,10 @@ func _load_zone(zone_name: String) -> void:
 	var info: Dictionary
 	if zone_name == "camp":
 		info = Zones.build_camp(zone)
+		if State.flags.has("barco_quest"):
+			Astillero.build(zone, State.flags.has("barco_listo"))
+			if State.flags.has("barco_listo"):
+				Zones.interact(zone, Vector3(-11.5, 0, -11.0), "talk", "barco_camp", "EXAMINAR", "")
 	elif zone_name == "beach":
 		info = Zones.build_beach(zone)
 	elif zone_name == "house":
@@ -996,10 +1001,19 @@ func _talk(id: String) -> void:
 		else:
 			State.flags["cedro"] = true
 			lines = [["", "El cedro es más viejo que el puerto, que la aldea... quizá que el mar. Su madera huele a miel y a resina."], ["Aris", "Con permiso. Solo una rama."], ["Amaltea", "Si el árbol protesta, que conste que fue idea tuya."], ["", "Una rama cae suavemente en tus manos. ¡Has conseguido: Madera de cedro! (Materiales del barco: %d de 3)" % _barco_mats()]]
+	elif id == "barco_camp":
+		if State.flags.has("barco_visto"):
+			lines = [["", "La Melisa cabecea suavemente aunque no haya agua. O quizá es la brisa."], ["Amaltea", "Zarpar aún no. Falta saber hacia dónde."]]
+		else:
+			State.flags["barco_visto"] = true
+			lines = [["", "Subes a cubierta. La madera huele a cedro y a brea fresca."], ["", "En tu mochila, la Página suelta de Nauplio vibra un instante. Al sacarla, el papel está en blanco... y, despacio, aparece un trazo de tinta: una costa, y una luz muy pequeña."], ["Amaltea", "Eso no estaba antes."], ["Aris", "Creo que es una isla."], ["Nika", "Nauplio sabrá de qué isla se trata. Habrá que hablar con él en el puerto."]]
 	elif id == "puerta_norte":
 		lines = [["", "La verja del norte está atrancada desde hace años. Detrás, el camino se pierde entre pinos."], ["Nika", "Lleva al puerto de Amnisos. Se abrirá cuando haya paz en las Forjas, eso decía mi abuelo."]]
 	elif id == "nauplio":
-		if State.flags.has("barco_listo"):
+		if State.flags.has("barco_visto") and not State.flags.has("nauplio_isla"):
+			State.flags["nauplio_isla"] = true
+			lines = [["Nauplio", "¿Un barco con velas de lino de la Tejedora? Entonces el viejo mar vuelve a tener quien lo escuche."], ["Aris", "La página mostró una costa, y una luz pequeña."], ["Nauplio", "Una luz sobre una costa que no está en ningún mapa... Hay una isla de la que solo hablan los que han estado a punto de ahogarse. La llaman la Isla que Guarda."], ["Nauplio", "No puedo llevaros yo: las rodillas, ya sabes. Pero cuando el viento sople a favor, el libro os dirá cuándo zarpar."], ["Amaltea", "Qué bien. Misterio con retraso."]]
+		elif State.flags.has("barco_listo"):
 			lines = [["Nauplio", "Cirbas ha hecho milagros. Id, muchacho: el mar os espera."]]
 		else:
 			lines = [["Nauplio", "Cedro, brea y lino. Ese es el trato, y el mar no tiene prisa."], ["Nauplio", "Si tu libro responde a las islas, yo quiero estar vivo para verlo."]]
@@ -1023,7 +1037,18 @@ func _talk(id: String) -> void:
 		lines = [["Aldeano", "Anoche volví a oír el llanto. Mi mujer dice que es el viento."], ["Aldeano", "El viento no hipa."]]
 	elif id == "curete_camp":
 		var tl: int = int(State.flags.get("tent_lv", 1))
-		if tl < 4:
+		if State.flags.has("barco_quest") and not State.flags.has("barco_listo"):
+			if _barco_mats() >= 3:
+				await _play_barco()
+				return
+			var falta: Array = []
+			for pair in [["cedro", "cedro de monte alto"], ["brea", "brea de pino"], ["lino", "lino de vela"]]:
+				if not State.flags.has(pair[0]):
+					falta.append(pair[1])
+			lines = [["Cirbas", "El esqueleto del barco ya tiene quilla. Me faltan %d cosas: %s." % [falta.size(), ", ".join(falta)]], ["Cirbas", "Nauplio sabrá dónde buscarlas. Y la lista que te dio, ¿la tienes?"]]
+		elif State.flags.has("barco_listo"):
+			lines = [["Cirbas", "El barco está listo. Cuando sepáis hacia dónde, yo me encargo de que flote."]]
+		elif tl < 4:
 			lines = [["Cirbas", "La tienda aguanta, pero con dracmas puedo mejorarla: más lona, más mantas, mejor sueño. Habla con la tienda cuando quieras."], ["Amaltea", "Y que haya paja para mí."]]
 		else:
 			lines = [["Cirbas", "Esta tienda ya es un palacio. Si vienen más manos al campamento, habrá trabajo para todos."]]
@@ -1271,6 +1296,47 @@ func _play_curete_exit() -> void:
 	cur.queue_free()
 	_cine_end()
 	_show_hint("Cirbas irá al campamento. Abre el MENÚ y usa el cuerno cuando quieras", 7.0)
+	_autosave()
+
+
+func _play_barco() -> void:
+	_cine_start()
+	player.position = Vector3(-8.0, 1.1, -7.0)
+	player.velocity = Vector3.ZERO
+	_face(player, -8.0, -7.0)
+	if companion != null:
+		companion.position = Vector3(-6.5, 0, -5.5)
+		_face(companion, -9.0, -9.0)
+	_cine_nika(Vector3(-9.4, 0.0, -4.6), Vector3(-17, 0, -15))
+	_cset(Vector3(-4.5, 3.2, -3.0), Vector3(-15.5, 1.2, -14.0))
+	await _cd([
+		["Aris", "Cirbas, lo tenemos todo: cedro, brea y lino."],
+		["Cirbas", "...Dioses. Cedro de monte alto, brea fraguada sola y un lino que huele a lluvia. Con esto hasta yo hago un barco decente."],
+		["Amaltea", "¿Solo decente?"],
+		["Cirbas", "Vale, bueno. Uno magnífico. Dadme unos días y no me hagáis preguntas."],
+	])
+	fade.color = Color(0, 0, 0, 0)
+	var tw := create_tween()
+	tw.tween_property(fade, "color:a", 1.0, 0.8)
+	await tw.finished
+	Astillero.build(zone, true)
+	await _cd([["", "Pasan tres días de sierra, martillo y brea. Se oye a Cirbas tararear canciones que ya nadie recuerda."]])
+	var tw2 := create_tween()
+	tw2.tween_property(fade, "color:a", 0.0, 1.0)
+	await tw2.finished
+	_cset(Vector3(-5.0, 3.5, -4.0), Vector3(-17.0, 2.2, -15.0))
+	await _cd([
+		["Cirbas", "Aquí la tenéis. Doce varas de proa a popa, casco de cedro, calafateada con la brea y vela de lino. Aguantaría el mar de Poseidón en uno de sus días malos."],
+		["Nika", "Es preciosa."],
+		["Amaltea", "Yo propongo llamarla «La Cabra Orgullosa»."],
+		["Cirbas", "Ya tiene nombre: la Melisa, como las abejas de la cueva. Y la cabra, a bordo, ocupa su sitio como los demás."],
+		["Aris", "¿Y hacia dónde?"],
+		["Cirbas", "Eso lo decide el libro, no yo. Yo solo hago que flote."],
+	])
+	State.flags["barco_listo"] = true
+	Zones.interact(zone, Vector3(-11.5, 0, -11.0), "talk", "barco_camp", "EXAMINAR", "")
+	_cine_end()
+	_show_hint("¡La Melisa está lista! Examínala junto al astillero del campamento", 7.0)
 	_autosave()
 
 
