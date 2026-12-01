@@ -523,6 +523,52 @@ static func gruta(root: Node3D, rng: RandomNumberGenerator) -> void:
 		Nature.add("blob", t + Vector3(0.5, 0.35, 0.2), Vector3(0.3, 0.45, 0.3), Vector3.ZERO, Color(0.72, 0.4, 0.25))
 		Nature.add("rock", t + Vector3(0, 0.12, 0), Vector3(1.4, 0.25, 1.4), Vector3.ZERO, Color(0.4, 0.35, 0.3))
 		Nature.add("cube", t + Vector3(-0.9, 0.3, 0.6), Vector3(0.9, 0.08, 0.9), Vector3(30, 20, 0), Color(0.6, 0.45, 0.2))
+	# Nidos grandes sobre monticulos de roca, con huevos moteados y huesos
+	for np2 in nests:
+		var n2: Vector3 = np2
+		Nature.add("rock", n2 + Vector3(0, 0.3, 0), Vector3(3.6, 0.7, 3.6), Vector3(0, rng.randf() * 90.0, 0), Color(0.3, 0.28, 0.3))
+		for k in 36:
+			var a3: float = float(k) * TAU / 36.0
+			var rr3: float = 2.5 + rng.randf_range(-0.15, 0.2)
+			Nature.add("cyl", n2 + Vector3(cos(a3) * rr3, 0.75 + float(k % 4) * 0.12, sin(a3) * rr3), Vector3(0.12, 2.4, 0.12), Vector3(90 + rng.randf_range(-15, 15), -rad_to_deg(a3) + 90.0 + rng.randf_range(-25, 25), rng.randf_range(-15, 15)), Color(0.42, 0.3, 0.17).lerp(Color(0.58, 0.44, 0.24), rng.randf()))
+		for k in 4:
+			var ea := Vector3(rng.randf_range(-0.9, 0.9), 0.95, rng.randf_range(-0.9, 0.9))
+			Nature.add("blob", n2 + ea, Vector3(0.34, 0.46, 0.34), Vector3.ZERO, Color(0.8, 0.82, 0.72))
+			Nature.add("blob", n2 + ea + Vector3(0.1, 0.12, 0.12), Vector3(0.08, 0.06, 0.08), Vector3.ZERO, Color(0.35, 0.3, 0.2))
+		for k in 5:
+			var ba := Vector3(rng.randf_range(-3.2, 3.2), 0.1, rng.randf_range(-3.2, 3.2))
+			Nature.add("cyl", n2 + ba, Vector3(0.1, 0.9, 0.1), Vector3(90, rng.randf() * 180.0, 0), Color(0.84, 0.8, 0.7))
+			Nature.add("blob", n2 + ba + Vector3(0.5, 0.05, 0), Vector3(0.14, 0.12, 0.14), Vector3.ZERO, Color(0.84, 0.8, 0.7))
+		for k in 14:
+			Nature.add("leaf", n2 + Vector3(rng.randf_range(-4.5, 4.5), 0.05, rng.randf_range(-4.5, 4.5)), Vector3(0.9, 1.0, 1.4), Vector3(0, rng.randf() * 360.0, 0), Color(0.62, 0.62, 0.68).lerp(Color(0.2, 0.15, 0.28), rng.randf()))
+	# Objetos robados: carro roto, sacos, anforas, escudos
+	for sp2 in [Vector3(-9, 0, wz(52.0)), Vector3(12, 0, wz(57.0)), Vector3(0, 0, wz(54.5))]:
+		var sv: Vector3 = sp2
+		Nature.add("cube", sv + Vector3(0, 0.45, 0), Vector3(2.2, 0.15, 1.3), Vector3(0, 0, 14), Color(0.4, 0.28, 0.16))
+		Nature.add("cyl", sv + Vector3(1.0, 0.5, 0.8), Vector3(0.9, 0.12, 0.9), Vector3(90, 0, 0), Color(0.32, 0.22, 0.13))
+		Nature.add("cyl", sv + Vector3(-1.2, 0.2, -0.8), Vector3(0.9, 0.12, 0.9), Vector3(75, 40, 0), Color(0.32, 0.22, 0.13))
+		for k in 3:
+			Nature.add("blob", sv + Vector3(rng.randf_range(-1.6, 1.6), 0.3, rng.randf_range(1.2, 2.2)), Vector3(0.5, 0.45, 0.45), Vector3.ZERO, Color(0.55, 0.45, 0.3))
+		Nature.add("blob", sv + Vector3(-1.8, 0.35, 1.2), Vector3(0.35, 0.5, 0.35), Vector3.ZERO, Color(0.68, 0.38, 0.24))
+		Nature.add("cyl", sv + Vector3(2.0, 0.08, -0.4), Vector3(0.8, 0.06, 0.8), Vector3.ZERO, Color(0.55, 0.4, 0.2))
+	# Costillar enorme de una presa y pilares de posada con arañazos
+	for k in 7:
+		var rx: float = -2.0 + float(k) * 0.9
+		Nature.add("cyl", Vector3(-12.0 + rx * 0.0, 1.1, wz(51.5) + rx), Vector3(0.14, 2.6, 0.14), Vector3(0, 0, 90 - 12.0 * absf(float(k) - 3.0)), Color(0.82, 0.78, 0.68))
+	for pz in [Vector3(-19, 0, wz(57.0)), Vector3(18, 0, wz(52.0)), Vector3(3, 0, wz(60.5))]:
+		var pv2: Vector3 = pz
+		Nature.add("cone", pv2 + Vector3(0, 3.5, 0), Vector3(1.2, 7.0, 1.2), Vector3(180, 0, 0), Color(0.32, 0.3, 0.33))
+		for k in 4:
+			Nature.add("cube", pv2 + Vector3(0.58, 1.4 + float(k) * 0.35, 0.1 * float(k)), Vector3(0.02, 0.3, 0.05), Vector3(0, 0, 15), Color(0.7, 0.62, 0.55))
+	# Setas azules bioluminiscentes (dan luz azulada)
+	for k in 26:
+		var mxp: float = rng.randf_range(-24.0, 24.0)
+		var mzp: float = wz(51.0) + rng.randf() * 22.0
+		var mh: float = rng.randf_range(0.25, 0.7)
+		Nature.add("cyl", Vector3(mxp, mh * 0.5, mzp), Vector3(0.05, mh, 0.05), Vector3.ZERO, Color(0.7, 0.75, 0.85))
+		glow("blob", Vector3(mxp, mh + 0.05, mzp), Vector3(0.22, 0.12, 0.22), Vector3.ZERO, Color(0.3, 0.65, 1.0) if k % 4 else Color(0.7, 0.4, 1.0))
+	# Plumas flotando
+	particles(root, Vector3(0, 6, wz(56.0)), Vector3(24, 6, 8), Color(0.75, 0.72, 0.8, 0.8), 18, -0.03, 0.06, 9.0)
 	# Telarañas colgantes
 	for k in 12:
 		var wxp: float = rng.randf_range(-20.0, 20.0)
