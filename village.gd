@@ -367,6 +367,19 @@ static func build(root: Node3D) -> Dictionary:
 			Nature.add("rock", Vector3(62.0 + rng.randf_range(-0.8, 0.8), rs * 0.6 + float(k % 4) * 0.5, 4.0 + float(k) * 1.0), Vector3(rs, rs * 0.9, rs), Vector3(0, rng.randf() * 180.0, 0), Color(0.5, 0.46, 0.42).lerp(Color(0.35, 0.32, 0.3), rng.randf()))
 		Zones.wall(root, Vector3(62.0, 2.0, 10.0), Vector3(2.4, 4, 15.0))
 		Zones.interact(root, Vector3(59.5, 0, 10.0), "talk", "derrumbe", "EXAMINAR", "")
+	# Salida al norte: camino al Puerto de Amnisos (cerrada hasta liberar a los cíclopes)
+	_road(root, [Vector3(-6, 0, -30), Vector3(-14, 0, -46), Vector3(-6, 0, -58), Vector3(0, 0, -64.5)], 3.2)
+	if Vfx.State_flag("forja_done"):
+		for sx in [-1.0, 1.0]:
+			Zones.deco_box(root, Vector3(sx * 4.5, 2.2, -64.0), Vector3(0.8, 4.4, 0.8), Color(0.88, 0.86, 0.8))
+		Zones.deco_box(root, Vector3(0, 4.5, -64.0), Vector3(10.4, 0.7, 1.0), Color(0.88, 0.86, 0.8))
+		Zones.deco_box(root, Vector3(0, 3.6, -64.0), Vector3(3.4, 0.9, 0.12), Color(0.3, 0.6, 0.9), Vector3.ZERO, 0.5)
+		Zones.portal(root, Vector3(0, 0, -64.4), "puerto", "Camino del Puerto", Color(0.35, 0.7, 1.0))
+	else:
+		for k in 9:
+			Zones.deco_box(root, Vector3(-4.0 + float(k), 0.8, -64.0), Vector3(0.9, 1.6, 0.25), Color(0.5, 0.35, 0.2))
+		Zones.wall(root, Vector3(0, 1.5, -64.0), Vector3(10.0, 3, 0.6))
+		Zones.interact(root, Vector3(0, 0, -62.0), "talk", "puerta_norte", "EXAMINAR", "")
 	var placed: int = 0
 	var tries: int = 0
 	while placed < 150 and tries < 1500:

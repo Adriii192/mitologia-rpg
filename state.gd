@@ -41,6 +41,8 @@ const KEY_ITEMS := {
 	"_cuerno": {"name": "Cuerno de Amaltea", "desc": "Te lleva al campamento desde los sitios tranquilos."},
 	"_rayo": {"name": "Esquirla de rayo", "desc": "Un trozo de metal azulado que chispea. Los cíclopes dicen que es el comienzo de algo enorme."},
 	"_pluma": {"name": "Pluma de Aelo", "desc": "Una pluma grande y oscura. Aún está tibia y huele a miel."},
+	"_pagina": {"name": "Página suelta", "desc": "Una hoja gastada que Nauplio guarda desde una tormenta. La letra no es de nadie conocido... pero el papel huele igual que tu libro."},
+	"_lista_barco": {"name": "Lista del barco", "desc": "Para el barco de Cirbas: madera de cedro, brea de pino y lino de vela. Nauplio dice que las tres cosas se hallan lejos del valle."},
 	"_sello": {"name": "Sello antiguo", "desc": "Un sello grabado que abre una puerta olvidada."},
 }
 const SLOT_NAMES := {"weapon": "Arma", "helmet": "Casco", "armor": "Armadura", "shield": "Escudo"}

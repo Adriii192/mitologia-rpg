@@ -11,6 +11,7 @@ const Village = preload("res://village.gd")
 const Cave = preload("res://cave.gd")
 const Valley = preload("res://valley.gd")
 const Forja = preload("res://forja.gd")
+const Puerto = preload("res://puerto.gd")
 const Character = preload("res://character.gd")
 const Menu = preload("res://menu.gd")
 
@@ -213,7 +214,7 @@ func _act_pos() -> Vector2:
 	return Vector2(_view().x - 370, _view().y - 130)
 
 
-const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "cave": "Cueva del monte", "cap2": "Valle de las Forjas", "forja": "Forja de los Cíclopes", "village": "Aldea de Melisia", "camp": "Campamento"}
+const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "cave": "Cueva del monte", "cap2": "Valle de las Forjas", "forja": "Forja de los Cíclopes", "puerto": "Puerto de Amnisos", "village": "Aldea de Melisia", "camp": "Campamento"}
 
 
 func _draw_hud() -> void:
@@ -435,6 +436,9 @@ func _load_zone(zone_name: String) -> void:
 	elif zone_name == "forja":
 		info = Forja.build(zone)
 		_spawn_enemies(Forja.enemies())
+	elif zone_name == "puerto":
+		info = Puerto.build(zone)
+		_spawn_enemies(Puerto.enemies())
 	elif zone_name == "cave":
 		info = Cave.build(zone)
 		_spawn_enemies(Cave.enemies())
@@ -579,7 +583,7 @@ func _spawn_enemies(defs: Array) -> void:
 func _update_enemies(delta: float) -> void:
 	if cine_active:
 		return
-	if current_zone != "cap1" and current_zone != "cave" and current_zone != "cap2" and current_zone != "forja":
+	if current_zone != "cap1" and current_zone != "cave" and current_zone != "cap2" and current_zone != "forja" and current_zone != "puerto":
 		return
 	var pp: Vector3 = player.global_position
 	var tnow: float = Time.get_ticks_msec() / 1000.0
@@ -929,6 +933,25 @@ func _talk(id: String) -> void:
 			lines = [["Aldeana", "Perdona la pregunta, forastero... ¿Por qué vas vestido con un saco con capucha?"], ["Aris", "...Es una sudadera."], ["Aldeana", "Ah. Y esos zapatos... parecen hechos de nube."], ["Aris", "Son deportivas."], ["Amaltea", "Con más pedigrí que cualquier cosa que lleváis por aquí."]]
 		else:
 			lines = [["Aldeana", "El agua de la fuente del este sienta de maravilla. Dicen que cura hasta el mal humor."]]
+	elif id == "puerta_norte":
+		lines = [["", "La verja del norte está atrancada desde hace años. Detrás, el camino se pierde entre pinos."], ["Nika", "Lleva al puerto de Amnisos. Se abrirá cuando haya paz en las Forjas, eso decía mi abuelo."]]
+	elif id == "nauplio":
+		if State.flags.has("barco_listo"):
+			lines = [["Nauplio", "Cirbas ha hecho milagros. Id, muchacho: el mar os espera."]]
+		else:
+			lines = [["Nauplio", "Cedro, brea y lino. Ese es el trato, y el mar no tiene prisa."], ["Nauplio", "Si tu libro responde a las islas, yo quiero estar vivo para verlo."]]
+	elif id == "pescadora":
+		lines = [["Pescadora", "Antes de las tormentas, las redes volvían llenas. Ahora vuelven con piedras que cantan."]]
+	elif id == "mercader_p":
+		lines = [["Mercader", "Aceite, vino, telas de las islas. Del otro lado del agua viene todo lo bueno, y casi nada llega ya."]]
+	elif id == "nina_p":
+		lines = [["Niña", "Los marineros dicen que hay una isla donde las estrellas se caen de noche. ¿Tú las has visto?"], ["Aris", "Todavía no."]]
+	elif id == "posadero":
+		lines = [["Posadero", "La Posada del Delfín tiene camas, sopa y silencio. Las cuatro cosas más caras del mundo."]]
+	elif id == "marinero_p":
+		lines = [["Marinero", "Mi barca lleva tres semanas sin salir. El mar está raro, como si escuchara."]]
+	elif id == "templete":
+		lines = [["", "Un templete de columnas blancas. El tridente de la estatua gotea, aunque lleva semanas sin llover."], ["Amaltea", "Mejor no tocar nada del vecino del mar."]]
 	elif id == "derrumbe":
 		lines = [["", "Un montón de rocas enormes cierra el sendero del este, justo donde acaba la fuente."], ["Aris", "Parece reciente. Pesan demasiado para moverlas."], ["Amaltea", "Y fíjate: están calientes. Las rocas, digo. Qué cosas."]]
 	elif id == "pastor":
@@ -1111,6 +1134,42 @@ func _play_elder_report() -> void:
 	])
 	_cine_end()
 	_show_hint("El camino al este, junto a la fuente, ya está libre", 6.0)
+	_autosave()
+
+
+func _play_nauplio() -> void:
+	var nau: Node3D = zone.get_node_or_null("Nauplio")
+	if nau == null:
+		return
+	State.flags["nauplio_met"] = true
+	_cine_start()
+	var np: Vector3 = nau.position
+	player.position = Vector3(0.0, 1.1, np.z + 6.0)
+	player.velocity = Vector3.ZERO
+	_face(player, np.x - player.position.x, np.z - player.position.z)
+	if companion != null:
+		companion.position = player.position + Vector3(-1.6, -0.9, 0.8)
+		_face(companion, np.x - companion.position.x, np.z - companion.position.z)
+	_face(nau, player.position.x - np.x, player.position.z - np.z)
+	_cine_nika(player.position + Vector3(1.6, -1.1, 1.2), np)
+	_cset(Vector3(-5.0, 2.4, np.z + 4.0), Vector3(np.x, 1.5, np.z))
+	await _cd([
+		["Nauplio", "Quietos ahí. Esa cara de no haber dormido... y ese libro bajo el brazo. Hacía años que no veía uno igual."],
+		["Aris", "¿Este libro? ¿Lo conoce?"],
+		["Nauplio", "Conozco el papel. Una tormenta me dejó una hoja suelta en cubierta, hace ya mucho. La letra no es de nadie que yo sepa. Toma, mírala."],
+		["", "Aris recibe una página gastada. Al acercarla al libro, el papel se calienta un instante... y se enfría de golpe."],
+		["Amaltea", "Ay. No me mires así. Yo solo estoy aquí por el paisaje."],
+		["Nauplio", "No me debes explicaciones, muchacho. Quédatela. A mí ya me pesa la vista, pero a ti quizá te sirva."],
+		["Aris", "¿Y su barco? Parece..."],
+		["Nauplio", "Partido por la mitad. Un golpe de mar, un mal día. Aquí no queda nadie que sepa hacer uno nuevo, ni madera que valga."],
+		["Nika", "En el campamento tenemos a Cirbas, que es carpintero. Si le consigues los materiales, quizá..."],
+		["Nauplio", "Cedro de monte alto, brea de pino viejo y lino para la vela. Las tres cosas están lejos de este puerto, pero las hay. Apúntalo."],
+		["Nauplio", "Cuando tengáis las tres, el mar será vuestro. Y quizá las islas respondan a tu libro, muchacho."],
+	])
+	State.flags["pagina"] = true
+	State.flags["barco_quest"] = true
+	_cine_end()
+	_show_hint("Nuevo: Página suelta y Lista del barco (MENÚ > Mochila > Clave)", 7.0)
 	_autosave()
 
 
@@ -1944,6 +2003,12 @@ func _open_chest(node: Node3D) -> void:
 		State.add_cons("pocion", 2)
 		await _run_dialog([["", "Detrás del círculo de rocas, un yelmo de bronce todavía tibio y dos frascos de poción."], ["Amaltea", "Alguien lo escondió bien. O las rocas se juntaron a charlar."], ["", "¡Has conseguido: Yelmo de forja y 2 Pociones!"]])
 		return
+	if id == "puerto_c1":
+		State.add_cons("pocion", 4)
+		State.add_cons("eter", 2)
+		State.dracmas += 200
+		await _run_dialog([["", "Entre rocas pulidas por el mar, un cofre medio hundido en la arena con un frasco de sal... y una bolsa de monedas."], ["Amaltea", "Los piratas de antaño sí que sabían esconder el botín."], ["", "¡Has conseguido: 4 Pociones, 2 Éter y 200 dracmas!"]])
+		return
 	if id == "forja_c1":
 		State.add_cons("pocion", 3)
 		State.add_cons("eter", 3)
@@ -2139,6 +2204,16 @@ func _travel(target: String, remember: bool = true) -> void:
 		yaw = deg_to_rad(90.0)
 		spawn_point = player.position
 		_place_companion()
+	if dest == "puerto" and from_zone == "village":
+		player.position = Vector3(0.0, 1.1, 100.0)
+		yaw = 0.0
+		spawn_point = player.position
+		_place_companion()
+	if dest == "village" and from_zone == "puerto":
+		player.position = Vector3(0.0, 1.1, -58.0)
+		yaw = PI
+		spawn_point = player.position
+		_place_companion()
 	if dest == "cap2" and from_zone == "forja":
 		player.position = Vector3(0.0, 1.1, -90.0)
 		yaw = PI
@@ -2172,6 +2247,9 @@ func _travel(target: String, remember: bool = true) -> void:
 		await _play_elder_report()
 	if current_zone == "cap1" and from_zone == "cave" and State.flags.has("cap1_done") and not State.flags.has("curete_joined"):
 		await _play_curete_exit()
+	if current_zone == "puerto" and not State.flags.has("puerto_enter"):
+		State.flags["puerto_enter"] = true
+		await _run_dialog([["", "El camino baja entre pinos y huele a sal. Abajo, entre tejados blancos, asoman los mástiles de un puerto."], ["Amaltea", "Por fin algo que no escupe fuego."], ["Nika", "Amnisos. Mi abuelo me trajo de niña. Ya entonces decía que aquí llegan las historias antes que los barcos."]])
 	if current_zone == "forja" and not State.flags.has("forja_enter"):
 		State.flags["forja_enter"] = true
 		await _run_dialog([["", "El portón se cierra a vuestra espalda. Dentro hace un calor de horno: el aire tiembla sobre un lago de lava, y de lado a lado lo cruza un puente roto."], ["Nika", "Si esto fuera mi casa, ya habría abierto una ventana."], ["Amaltea", "Yo propongo no mirar abajo. Ni arriba. Ni al frente."]])
@@ -2396,6 +2474,10 @@ func _process(delta: float) -> void:
 		_update_cave(delta)
 	if current_zone == "cap2":
 		_update_enemies(delta)
+	if current_zone == "puerto":
+		_update_enemies(delta)
+		if not State.flags.has("nauplio_met") and player.global_position.z < -6.0 and not cine_active and not in_battle:
+			_play_nauplio()
 	if current_zone == "forja":
 		_update_enemies(delta)
 		_update_forja()
