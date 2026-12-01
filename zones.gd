@@ -381,6 +381,17 @@ static func build_camp(root: Node3D) -> Dictionary:
 		root.add_child(cur)
 		interact(root, cur.position, "talk", "curete_camp", "HABLAR", "")
 
+	if State.flags.has("ciclopes_joined"):
+		for cc in [["brontes", Color(0.35, 0.42, 0.62), Vector3(9.5, 0, -4.0)], ["steropes", Color(0.72, 0.5, 0.3), Vector3(11.5, 0, 1.0)], ["arges", Color(0.72, 0.3, 0.25), Vector3(8.5, 0, 6.0)]]:
+			var cy: Node3D = Companion.cyclops(cc[1], str(cc[0]).capitalize(), 2.0)
+			cy.name = "Cyclops_" + str(cc[0])
+			cy.position = cc[2]
+			cy.rotation.y = deg_to_rad(-100.0)
+			root.add_child(cy)
+			interact(root, cy.position + Vector3(-2.4, 0, 0), "talk", str(cc[0]) + "_camp", "HABLAR", "")
+		box(root, Vector3(13.5, 0.5, -1.5), Vector3(1.8, 1.0, 1.2), Color(0.3, 0.3, 0.34))
+		deco_box(root, Vector3(13.5, 1.1, -1.5), Vector3(2.4, 0.3, 1.0), Color(0.2, 0.2, 0.24))
+
 	for i in 18:
 		var a := TAU * i / 18.0
 		tree(root, Vector3(cos(a) * 24.0, 0, sin(a) * 24.0))

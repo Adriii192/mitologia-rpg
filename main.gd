@@ -10,6 +10,7 @@ const Monster = preload("res://monster.gd")
 const Village = preload("res://village.gd")
 const Cave = preload("res://cave.gd")
 const Valley = preload("res://valley.gd")
+const Forja = preload("res://forja.gd")
 const Character = preload("res://character.gd")
 const Menu = preload("res://menu.gd")
 
@@ -212,7 +213,7 @@ func _act_pos() -> Vector2:
 	return Vector2(_view().x - 370, _view().y - 130)
 
 
-const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "cave": "Cueva del monte", "cap2": "Valle de las Forjas", "village": "Aldea de Melisia", "camp": "Campamento"}
+const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "cave": "Cueva del monte", "cap2": "Valle de las Forjas", "forja": "Forja de los Cíclopes", "village": "Aldea de Melisia", "camp": "Campamento"}
 
 
 func _draw_hud() -> void:
@@ -431,6 +432,9 @@ func _load_zone(zone_name: String) -> void:
 	elif zone_name == "cap2":
 		info = Valley.build(zone)
 		_spawn_enemies(Valley.enemies())
+	elif zone_name == "forja":
+		info = Forja.build(zone)
+		_spawn_enemies(Forja.enemies())
 	elif zone_name == "cave":
 		info = Cave.build(zone)
 		_spawn_enemies(Cave.enemies())
@@ -441,6 +445,7 @@ func _load_zone(zone_name: String) -> void:
 		State.last_zone = zone_name
 		State.has_last = false
 	spawn_point = info["spawn"]
+	safe_pos = spawn_point
 	player.position = spawn_point
 	player.velocity = Vector3.ZERO
 	player.scale = Vector3.ONE
@@ -529,7 +534,7 @@ func _spawn_enemies(defs: Array) -> void:
 		n.set_meta("state", "idle")
 		n.set_meta("wt", randf_range(0.5, 3.0))
 		n.set_meta("wtarget", n.position)
-		n.set_meta("static", kinds.has("aelo"))
+		n.set_meta("static", kinds.has("aelo") or kinds.has("campe"))
 		var body := Node3D.new()
 		body.name = "Body"
 		n.add_child(body)
@@ -574,7 +579,7 @@ func _spawn_enemies(defs: Array) -> void:
 func _update_enemies(delta: float) -> void:
 	if cine_active:
 		return
-	if current_zone != "cap1" and current_zone != "cave" and current_zone != "cap2":
+	if current_zone != "cap1" and current_zone != "cave" and current_zone != "cap2" and current_zone != "forja":
 		return
 	var pp: Vector3 = player.global_position
 	var tnow: float = Time.get_ticks_msec() / 1000.0
@@ -936,6 +941,27 @@ func _talk(id: String) -> void:
 			lines = [["Cirbas", "La tienda aguanta, pero con dracmas puedo mejorarla: más lona, más mantas, mejor sueño. Habla con la tienda cuando quieras."], ["Amaltea", "Y que haya paja para mí."]]
 		else:
 			lines = [["Cirbas", "Esta tienda ya es un palacio. Si vienen más manos al campamento, habrá trabajo para todos."]]
+	elif id == "brontes":
+		if State.flags.has("forja_done"):
+			lines = [["Brontes", "Id al campamento. En cuanto me despeje los brazos, el yunque será vuestro."]]
+		else:
+			lines = [["Brontes", "No te acerques a Campe, pequeño. Su cola parte columnas."]]
+	elif id == "steropes":
+		if State.flags.has("forja_done"):
+			lines = [["Steropes", "Os seguimos en cuanto salgáis. Y recordad: el puerto, al norte."]]
+		else:
+			lines = [["Steropes", "Si te oye gritar, te trae un regalo. Con dientes."]]
+	elif id == "arges":
+		if State.flags.has("forja_done"):
+			lines = [["Arges", "Qué raro es no oír cadenas. Casi las echo de menos."]]
+		else:
+			lines = [["Arges", "Con una sola vista se ven muchas cosas, y ninguna buena."]]
+	elif id == "brontes_camp":
+		lines = [["Brontes", "Trae metales y dracmas, y trabajaremos vuestro equipo. Todavía estoy calentando los brazos."], ["Amaltea", "Qué gente tan útil."]]
+	elif id == "steropes_camp":
+		lines = [["Steropes", "Dicen que en el norte hay un puerto con un marino que busca un libro. No es asunto mío, pero el viento no deja de repetirlo."]]
+	elif id == "arges_camp":
+		lines = [["Arges", "Es la primera hoguera que me calienta en siglos. Me gusta. Aunque la cabra me mira raro."], ["Amaltea", "Es mi mirada normal."]]
 	elif id == "nino":
 		lines = [["Niño", "¡Qué cabra más bonita! Tiene cara de saber cosas."], ["Amaltea", "Este niño tiene muy buen ojo."]]
 	if lines.is_empty():
@@ -1307,14 +1333,77 @@ func _pet_dog(dg: Node3D) -> void:
 
 
 func _gate2() -> void:
-	await _run_dialog([
-		["", "Una puerta colosal, mucho más alta que cualquier casa. Sobre ella, un único ojo grabado brilla como una brasa."],
-		["Aris", "Esto no lo ha hecho nadie normal. Ni nadie con dos ojos."],
-		["", "Del otro lado llegan golpes lentos y profundos. Cada uno hace temblar las piedras."],
-		["Amaltea", "Yo propongo no llamar. Ni tocar. Ni mirar mucho."],
-		["", "Por ahora, el camino termina aquí... CONTINUARÁ."],
+	if not State.flags.has("gate2_open"):
+		State.flags["gate2_open"] = true
+		await _run_dialog([
+			["", "Una puerta colosal, mucho más alta que cualquier casa. Sobre ella, un único ojo grabado brilla como una brasa."],
+			["Aris", "Esto no lo ha hecho nadie normal. Ni nadie con dos ojos."],
+			["", "Del otro lado llegan golpes lentos y profundos. Cada uno hace temblar las piedras."],
+			["Amaltea", "Yo propongo no llamar. Ni tocar. Ni mirar mucho."],
+			["", "El ojo parpadea. Las hojas de la puerta se abren solas, lentas, soltando una bocanada de aire ardiente."],
+		])
+	await _travel("forja")
+
+
+func _update_forja() -> void:
+	var pp: Vector3 = player.global_position
+	if pp.z < -56.0 and not State.flags.has("campe_seen") and not State.defeated.has("campe") and not cine_active and not in_battle:
+		State.flags["campe_seen"] = true
+		_run_dialog([
+			["", "Al fondo, tres gigantes de un solo ojo, encadenados a las vigas. Delante, enroscada sobre sí misma, una criatura de escamas verdes abre un ojo."],
+			["Brontes", "¡Atrás, pequeños! Esa es Campe, la carcelera. Lleva siglos sin dormir y no sabe lo que es la piedad."],
+			["Aris", "¿Cíclopes? ¿Encadenados?"],
+			["Arges", "Cada día que pasa pesan más las cadenas..."],
+			["Nika", "Pues habrá que quitárselas. Con permiso de la lagarta."],
+			["Amaltea", "Yo propongo hablar. Con tacto. Y desde bastante lejos."],
+		])
+
+
+func _campe_defeated() -> void:
+	_cine_start()
+	player.position = Vector3(0.0, 1.1, -86.0)
+	player.velocity = Vector3.ZERO
+	_face(player, 0.0, -1.0)
+	if companion != null:
+		companion.position = Vector3(-1.3, 0.0, -85.0)
+		_face(companion, 0.0, -1.0)
+	_cine_nika(Vector3(2.0, 0.0, -85.0), Vector3(0, 0, -101.0))
+	_cset(Vector3(0.0, 5.5, -80.0), Vector3(0.0, 4.5, -101.0))
+	await _cd([
+		["", "Campe cae con un rugido que hace llover polvo del techo. De su cinturón se suelta un aro con tres llaves de bronce."],
+		["Aris", "Estas deben de ser."],
 	])
-	State.flags["cap2_end"] = true
+	Forja.free_cyclopes(zone)
+	await _cd([
+		["", "Los grilletes se abren uno a uno. Las cadenas caen con un estruendo de campana."],
+		["Brontes", "...Hacía tanto que no sentía mis propios brazos. Soy Brontes, el Trueno. Os debemos más de lo que podemos pagar."],
+		["Steropes", "Yo soy Steropes, el Relámpago. Y ese que llora de alegría es Arges, el Resplandor."],
+		["Arges", "No lloro. Es la ceniza, que se me mete en el ojo."],
+		["Aris", "¿Quién os encerró aquí?"],
+		["Brontes", "El soberano de los cielos de entonces. Temía lo que forjáramos: un arma capaz de derribarlo. Y tenía razón."],
+		["Amaltea", "Un arma... para alguien que aún duerme en una cuna."],
+		["Steropes", "¿Una cuna? ...Hueles a miel, cabrita. Y a alguien muy pequeño."],
+		["Amaltea", "Hay cosas que no sé explicar todavía."],
+		["Brontes", "Entonces escucha: aún no es la hora del rayo. Le falta un metal que no se encuentra en Creta. Guarda esta esquirla; chispea cuando está cerca de lo que busca."],
+		["Brontes", "Y toma esta espada. El bronce zumba como el aire antes de una tormenta."],
+	])
+	State.give_item("espada_trueno")
+	State.flags["rayo"] = true
+	await _cd([["", "¡Has conseguido: Espada del trueno y Esquirla de rayo! Míralas en el MENÚ."]])
+	await _cd([
+		["Nika", "Ya no tenéis casa, ¿verdad? En nuestro campamento hay hoguera, sitio de sobra y un carpintero que no calla."],
+		["Arges", "¿Un herrero siempre es bien recibido?"],
+		["Aris", "Un herrero como vosotros, aún más."],
+		["Steropes", "Una cosa más antes de ir. El ojo de la puerta ya no mira al valle: mira al norte, hacia un puerto donde aún cruzan barcos hacia las islas."],
+		["Steropes", "Los vientos hablan de un marino que lleva años buscando un libro como el que lleváis encima."],
+		["Aris", "¿Mi libro?"],
+		["Steropes", "Los vientos hablan, muchacho. A veces se equivocan. A veces no."],
+	])
+	State.flags["ciclopes_joined"] = true
+	State.flags["forja_done"] = true
+	_cine_end()
+	_show_hint("Los cíclopes irán al campamento. Abre el MENÚ y usa el cuerno cuando quieras", 7.0)
+	_autosave()
 
 
 func _touch_crystal(id: String) -> void:
@@ -1855,6 +1944,12 @@ func _open_chest(node: Node3D) -> void:
 		State.add_cons("pocion", 2)
 		await _run_dialog([["", "Detrás del círculo de rocas, un yelmo de bronce todavía tibio y dos frascos de poción."], ["Amaltea", "Alguien lo escondió bien. O las rocas se juntaron a charlar."], ["", "¡Has conseguido: Yelmo de forja y 2 Pociones!"]])
 		return
+	if id == "forja_c1":
+		State.add_cons("pocion", 3)
+		State.add_cons("eter", 3)
+		State.dracmas += 150
+		await _run_dialog([["", "En un nicho, una caja de herramientas gigante con frascos del tamaño de un jarrón... y una bolsa de monedas."], ["Amaltea", "Los cíclopes sí que saben guardar lo importante."], ["", "¡Has conseguido: 3 Pociones, 3 Éter y 150 dracmas!"]])
+		return
 	if id == "cave_c1":
 		State.add_cons("pocion", 3)
 		State.add_cons("eter", 2)
@@ -2009,6 +2104,8 @@ func _on_battle_finished(result: String) -> void:
 	ui.queue_redraw()
 	if won_id == "boss":
 		await _boss_defeated()
+	if won_id == "campe":
+		await _campe_defeated()
 	_autosave()
 
 
@@ -2042,6 +2139,11 @@ func _travel(target: String, remember: bool = true) -> void:
 		yaw = deg_to_rad(90.0)
 		spawn_point = player.position
 		_place_companion()
+	if dest == "cap2" and from_zone == "forja":
+		player.position = Vector3(0.0, 1.1, -90.0)
+		yaw = PI
+		spawn_point = player.position
+		_place_companion()
 	if dest == "cap1" and from_zone == "cave":
 		player.position = Vector3(0.0, Zones.ground_y(0.0, -29.0) + 1.1, -29.0)
 		yaw = 0.0
@@ -2070,6 +2172,9 @@ func _travel(target: String, remember: bool = true) -> void:
 		await _play_elder_report()
 	if current_zone == "cap1" and from_zone == "cave" and State.flags.has("cap1_done") and not State.flags.has("curete_joined"):
 		await _play_curete_exit()
+	if current_zone == "forja" and not State.flags.has("forja_enter"):
+		State.flags["forja_enter"] = true
+		await _run_dialog([["", "El portón se cierra a vuestra espalda. Dentro hace un calor de horno: el aire tiembla sobre un lago de lava, y de lado a lado lo cruza un puente roto."], ["Nika", "Si esto fuera mi casa, ya habría abierto una ventana."], ["Amaltea", "Yo propongo no mirar abajo. Ni arriba. Ni al frente."]])
 	if current_zone == "cap2" and not State.flags.has("cap2_enter"):
 		State.flags["cap2_enter"] = true
 		await _run_dialog([["", "Más allá de la aldea el aire cambia: huele a hierro caliente y a ceniza. El suelo está tibio bajo las botas."], ["Aris", "¿Oyes eso? Como... martillazos. Muy lejos, y muy grandes."], ["Amaltea", "Yo no oigo nada. Qué casualidad que justo ahora se me hayan puesto las orejas planas."]])
@@ -2197,7 +2302,7 @@ func _physics_process(delta: float) -> void:
 	var gyc: float = 0.0
 	if current_zone == "cap1" or current_zone == "village":
 		gyc = Zones.ground_y(player.position.x, player.position.z)
-	if player.position.y < (-4.5 if current_zone == "cave" else -15.0) or ((current_zone == "cap1" or current_zone == "village") and player.position.y < gyc - 6.0):
+	if player.position.y < (-4.5 if (current_zone == "cave" or current_zone == "forja") else -15.0) or ((current_zone == "cap1" or current_zone == "village") and player.position.y < gyc - 6.0):
 		player.position = safe_pos if safe_pos != Vector3.ZERO and current_zone != "cave" else spawn_point
 		player.velocity = Vector3.ZERO
 
@@ -2291,6 +2396,9 @@ func _process(delta: float) -> void:
 		_update_cave(delta)
 	if current_zone == "cap2":
 		_update_enemies(delta)
+	if current_zone == "forja":
+		_update_enemies(delta)
+		_update_forja()
 	if current_zone == "cap1":
 		_update_enemies(delta)
 		if not State.flags.has("curete_cine") and player.global_position.z < 41.0 and not cine_active:
