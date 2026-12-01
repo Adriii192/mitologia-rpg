@@ -14,6 +14,7 @@ const Forja = preload("res://forja.gd")
 const Puerto = preload("res://puerto.gd")
 const Cedro = preload("res://cedro.gd")
 const Brea = preload("res://brea.gd")
+const Lino = preload("res://lino.gd")
 const Character = preload("res://character.gd")
 const Menu = preload("res://menu.gd")
 
@@ -219,7 +220,7 @@ func _act_pos() -> Vector2:
 	return Vector2(_view().x - 370, _view().y - 130)
 
 
-const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "cave": "Cueva del monte", "cap2": "Valle de las Forjas", "forja": "Forja de los Cíclopes", "puerto": "Puerto de Amnisos", "cedro": "Monte de los Cedros", "brea": "Marismas de Brea", "village": "Aldea de Melisia", "camp": "Campamento"}
+const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "cave": "Cueva del monte", "cap2": "Valle de las Forjas", "forja": "Forja de los Cíclopes", "puerto": "Puerto de Amnisos", "cedro": "Monte de los Cedros", "brea": "Marismas de Brea", "lino": "Campos de Lino", "village": "Aldea de Melisia", "camp": "Campamento"}
 
 
 func _draw_hud() -> void:
@@ -441,6 +442,8 @@ func _load_zone(zone_name: String) -> void:
 	elif zone_name == "forja":
 		info = Forja.build(zone)
 		_spawn_enemies(Forja.enemies())
+	elif zone_name == "lino":
+		info = Lino.build(zone)
 	elif zone_name == "brea":
 		info = Brea.build(zone)
 		_spawn_enemies(Brea.enemies())
@@ -952,6 +955,41 @@ func _talk(id: String) -> void:
 			lines = [["Aldeana", "Perdona la pregunta, forastero... ¿Por qué vas vestido con un saco con capucha?"], ["Aris", "...Es una sudadera."], ["Aldeana", "Ah. Y esos zapatos... parecen hechos de nube."], ["Aris", "Son deportivas."], ["Amaltea", "Con más pedigrí que cualquier cosa que lleváis por aquí."]]
 		else:
 			lines = [["Aldeana", "El agua de la fuente del este sienta de maravilla. Dicen que cura hasta el mal humor."]]
+	elif id.begins_with("huso_"):
+		if not State.flags.has(id):
+			State.flags[id] = true
+			for n in get_tree().get_nodes_in_group("portals"):
+				if str(n.get_meta("id", "")) == id:
+					n.queue_free()
+			var sp: Node = zone.get_node_or_null("Spindle_" + id.substr(5))
+			if sp != null:
+				sp.queue_free()
+			var got: int = 0
+			for k in ["a", "b", "c"]:
+				if State.flags.has("huso_" + k):
+					got += 1
+			var msg: String = "¡Has recogido un huso de oro! (%d de 3)" % got
+			if got >= 3:
+				var gate: Node3D = zone.get_node_or_null("LinoGate") as Node3D
+				if gate != null:
+					(gate.get_node("Col") as CollisionShape3D).set_deferred("disabled", true)
+					var gtw := gate.create_tween()
+					gtw.tween_property(gate, "position:y", gate.position.y - 4.0, 2.0)
+					gtw.tween_callback(gate.queue_free)
+				msg = "Los tres husos están contigo. En algún lugar del laberinto, una verja de madera se abre."
+			_show_hint(msg, 4.0)
+			return
+		lines = [["", "Ya tienes este huso."]]
+	elif id == "lino_cartel":
+		lines = [["", "Un cartel de madera, escrito con letra apretada:"], ["", "«Los tres husos de mi telar se los llevó el viento a los pasillos de lino. Quien me los devuelva se llevará el mejor lino de Creta. —La Tejedora»"], ["Amaltea", "Y el viento no se molestó ni en dejar un mapa."]]
+	elif id == "tejedora":
+		if State.flags.has("lino"):
+			lines = [["Tejedora", "Que el viento os sea favorable, y las velas, firmes."]]
+		else:
+			State.flags["lino"] = true
+			lines = [["Tejedora", "¡Mis husos! Hacía una eternidad que mis manos no tenían qué hacer. Llevad el lino que quisierais, y más."], ["Tejedora", "Este lino aguanta el viento de dos mares. Hilé este rollo la noche que oí hablar de un libro que cambiaba de página sin que nadie lo leyese."], ["Aris", "¿Un libro?"], ["Tejedora", "Habladurías de tejedora, muchacho. Lo que se hila a medianoche suele ser mentira. Suele."], ["", "¡Has conseguido: Lino de vela! (Materiales del barco: %d de 3)" % _barco_mats()]]
+			if _barco_mats() >= 3:
+				lines.append(["Nika", "¡Los tres! Cedro, brea y lino. Cirbas se va a poner como loco."])
 	elif id == "cedro_arbol":
 		if State.flags.has("cedro"):
 			lines = [["", "El cedro susurra con el viento. Ya tienes su rama."]]
@@ -1564,21 +1602,7 @@ func _update_checkpoints(drop: float) -> void:
 		tw0.tween_property(fade, "color:a", 0.0, 0.5)
 
 
-func _update_brea(delta: float) -> void:
-	var pp: Vector3 = player.global_position
-	var t: float = Time.get_ticks_msec() / 1000.0
-	hurt_cd = maxf(0.0, hurt_cd - delta)
-	_update_crumble(delta, t, pp)
-	_update_checkpoints(4.5)
-	# Pozas de brea: frenan
-	var slow: bool = false
-	if pp.y < 1.6 and player.is_on_floor():
-		for n in get_tree().get_nodes_in_group("tar"):
-			var c: Vector3 = (n as Node3D).global_position
-			var hs: Vector3 = n.get_meta("half")
-			if absf(pp.x - c.x) < hs.x and absf(pp.z - c.z) < hs.z:
-				slow = true
-	speed_mul = lerpf(speed_mul, 0.45 if slow else 1.0, minf(1.0, delta * 8.0))
+func _update_flames(delta: float, t: float, pp: Vector3) -> void:
 	# Chorros de fuego intermitentes
 	for n in get_tree().get_nodes_in_group("flames"):
 		var fl := n as Node3D
@@ -1598,6 +1622,34 @@ func _update_brea(delta: float) -> void:
 			var tw := create_tween()
 			fade.color = Color(0.9, 0.3, 0.0, 0.4)
 			tw.tween_property(fade, "color:a", 0.0, 0.5)
+
+
+func _update_lino(delta: float) -> void:
+	var pp: Vector3 = player.global_position
+	var t: float = Time.get_ticks_msec() / 1000.0
+	hurt_cd = maxf(0.0, hurt_cd - delta)
+	_update_flames(delta, t, pp)
+	if pp.z < 41.0 and not State.flags.has("lino_hint") and not cine_active:
+		State.flags["lino_hint"] = true
+		_run_dialog([["Amaltea", "Un laberinto de lino. Qué manera tan elegante de perderse."], ["Nika", "Recuerda los pasillos que ya probaste. Y no pises donde salten llamas."]])
+
+
+func _update_brea(delta: float) -> void:
+	var pp: Vector3 = player.global_position
+	var t: float = Time.get_ticks_msec() / 1000.0
+	hurt_cd = maxf(0.0, hurt_cd - delta)
+	_update_crumble(delta, t, pp)
+	_update_checkpoints(4.5)
+	# Pozas de brea: frenan
+	var slow: bool = false
+	if pp.y < 1.6 and player.is_on_floor():
+		for n in get_tree().get_nodes_in_group("tar"):
+			var c: Vector3 = (n as Node3D).global_position
+			var hs: Vector3 = n.get_meta("half")
+			if absf(pp.x - c.x) < hs.x and absf(pp.z - c.z) < hs.z:
+				slow = true
+	speed_mul = lerpf(speed_mul, 0.45 if slow else 1.0, minf(1.0, delta * 8.0))
+	_update_flames(delta, t, pp)
 	# Pistas y jefe
 	if pp.z < 44.0 and pp.z > 38.0 and not State.flags.has("brea_hint") and not cine_active:
 		State.flags["brea_hint"] = true
@@ -2344,6 +2396,13 @@ func _travel(target: String, remember: bool = true) -> void:
 		yaw = deg_to_rad(90.0)
 		spawn_point = player.position
 		_place_companion()
+	if dest == "lino":
+		yaw = 0.0
+	if dest == "puerto" and from_zone == "lino":
+		player.position = Vector3(55.0, 1.1, 92.0)
+		yaw = PI * 0.5
+		spawn_point = player.position
+		_place_companion()
 	if dest == "brea":
 		yaw = 0.0
 		cedro_cp = player.position
@@ -2635,6 +2694,8 @@ func _process(delta: float) -> void:
 		_update_cave(delta)
 	if current_zone == "cedro":
 		_update_cedro(delta)
+	if current_zone == "lino":
+		_update_lino(delta)
 	if current_zone == "brea":
 		_update_enemies(delta)
 		_update_brea(delta)

@@ -41,6 +41,7 @@ const KEY_ITEMS := {
 	"_cuerno": {"name": "Cuerno de Amaltea", "desc": "Te lleva al campamento desde los sitios tranquilos."},
 	"_rayo": {"name": "Esquirla de rayo", "desc": "Un trozo de metal azulado que chispea. Los cíclopes dicen que es el comienzo de algo enorme."},
 	"_pluma": {"name": "Pluma de Aelo", "desc": "Una pluma grande y oscura. Aún está tibia y huele a miel."},
+	"_lino": {"name": "Lino de vela", "desc": "Rollos de lino azulado, tejido por la Tejedora de los campos. Resistirá cualquier viento. (Material del barco)"},
 	"_brea": {"name": "Brea de pino", "desc": "Un bloque de brea negra del corazón del pantano, aún tibio. Sella cualquier casco contra el agua. (Material del barco)"},
 	"_cedro": {"name": "Madera de cedro", "desc": "Una rama de cedro sagrado, recta, ligera y fragante. Cirbas dirá que no hay mejor madera para un casco. (Material del barco)"},
 	"_pagina": {"name": "Página suelta", "desc": "Una hoja gastada que Nauplio guarda desde una tormenta. La letra no es de nadie conocido... pero el papel huele igual que tu libro."},
