@@ -162,7 +162,7 @@ static func terrain(root: Node3D) -> void:
 			var sl: float = slope(x, z)
 			var t: float = smoothstep(0.55, 1.1, sl)
 			var jitter: float = 0.9 + 0.1 * sin(x * 0.7) * cos(z * 0.9)
-			var c: Color = Color(0.85, 1.0, 0.72).lerp(Color(0.78, 0.7, 0.6), t) * jitter
+			var c: Color = Color(0.7, 0.86, 0.56).lerp(Color(0.72, 0.64, 0.54), t) * jitter
 			cols.append(Color(c.r, c.g, c.b, 1.0))
 	for iz in GN - 1:
 		for ix in GN - 1:

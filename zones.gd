@@ -1067,6 +1067,36 @@ static func build_cap1(root: Node3D) -> Dictionary:
 		s.material_override = mat(Color(0.2, 0.2, 0.22))
 		gate.add_child(s)
 	root.add_child(gate)
+	# Calidad: marco de piedra, musgo, lianas, rocas y vegetacion en el acantilado
+	var crng := RandomNumberGenerator.new()
+	crng.seed = 909
+	for sx4 in [-1.0, 1.0]:
+		var sxf: float = sx4
+		tbox(root, Vector3(sxf * 7.2, 4.2, -32.2), Vector3(1.6, 8.4, 1.4), "rock", Color(0.8, 0.78, 0.76), 2.0)
+		Nature.add("blob", Vector3(sxf * 7.2, 8.6, -32.0), Vector3(1.3, 0.7, 1.1), Vector3.ZERO, Color(0.12, 0.3, 0.1))
+	tbox(root, Vector3(0, 8.2, -32.2), Vector3(16.0, 1.2, 1.5), "rock", Color(0.78, 0.76, 0.74), 2.0)
+	for k in 22:
+		var mx: float = crng.randf_range(-44.0, 44.0)
+		if absf(mx) < 9.0:
+			mx += signf(mx + 0.01) * 9.0
+		var my: float = crng.randf_range(0.8, 9.0)
+		Nature.add("blob", Vector3(mx, my, -32.4), Vector3(crng.randf_range(1.2, 3.0), crng.randf_range(0.5, 1.4), 0.35), Vector3(0, 0, crng.randf_range(-20.0, 20.0)), Color(0.1, 0.26, 0.09).lerp(Color(0.2, 0.4, 0.12), crng.randf()))
+	for k2 in 26:
+		var vx: float = crng.randf_range(-45.0, 45.0)
+		var vl: float = crng.randf_range(3.0, 9.0)
+		Nature.add("cyl", Vector3(vx, 10.0 - vl * 0.5, -32.3), Vector3(0.06, vl, 0.06), Vector3.ZERO, Color(0.15, 0.32, 0.1))
+		Nature.add("blob", Vector3(vx, 10.0 - vl + 0.2, -32.3), Vector3(0.28, 0.16, 0.28), Vector3.ZERO, Color(0.25, 0.5, 0.15))
+	for k3 in 14:
+		var bxp: float = crng.randf_range(-46.0, 46.0)
+		if absf(bxp) < 9.5:
+			continue
+		Nature.bush(Vector3(bxp, 9.6, -33.6), crng, 1.2)
+		Nature.fern(Vector3(bxp + 1.2, 0.0, -31.2), crng, 1.2)
+	for k4 in 9:
+		var rx2: float = crng.randf_range(-44.0, 44.0)
+		if absf(rx2) < 10.0:
+			continue
+		Nature.rock(root, Vector3(rx2, 0.0, -31.2), Vector3(crng.randf_range(1.5, 3.2), crng.randf_range(1.0, 2.0), crng.randf_range(1.5, 2.6)), crng, false)
 	tag(root, Vector3(0, 8.5, -31), "Cueva del monte")
 	# Fuegos antiguos: oeste (sendero), este (sendero) y alto (colina con rocas)
 	var b1y: float = Forest.gy(-27, -4)
