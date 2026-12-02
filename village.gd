@@ -258,7 +258,7 @@ static func build(root: Node3D) -> Dictionary:
 	env.background_mode = Environment.BG_SKY
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.78, 0.88, 0.9)
-	env.fog_density = 0.005
+	env.fog_density = 0.003
 	env.fog_sky_affect = 0.15
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 909
@@ -404,6 +404,15 @@ static func build(root: Node3D) -> Dictionary:
 	Nature.mountain(root, Vector3(125, -2, 10), 40.0, 44.0, rng, 0.35, false)
 	Nature.mountain(root, Vector3(0, -2, -130), 48.0, 50.0, rng, 0.35, false)
 	Nature.mountain(root, Vector3(10, -2, 130), 44.0, 40.0, rng, 0.35, false)
+	# Horizonte: suelo lejano, cinturon de arboles y mas colinas
+	Zones.deco_box(root, Vector3(0, -0.62, 0), Vector3(900, 1, 900), Color(0.34, 0.54, 0.28))
+	for k in 70:
+		var ta: float = rng.randf() * TAU
+		var tr: float = rng.randf_range(72.0, 130.0)
+		Nature.lush_tree(root, Vector3(cos(ta) * tr, 0, sin(ta) * tr), rng, false, rng.randf_range(1.0, 1.5))
+	for k2 in 6:
+		var ma: float = float(k2) * TAU / 6.0 + 0.5
+		Nature.mountain(root, Vector3(cos(ma) * 190.0, -2, sin(ma) * 190.0), 42.0, 34.0 + float(k2 % 3) * 8.0, rng, 0.8, false)
 	Nature.clouds(rng, 10)
 	# Luces
 	for lp in [Vector3(0, 5, 2), Vector3(-30, 5, 2), Vector3(30, 5, 0), Vector3(0, 5, -25)]:

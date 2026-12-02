@@ -426,9 +426,9 @@ static func ground_detail(root: Node3D, rng: RandomNumberGenerator, half: float)
 	for k in 110:
 		var pos := Vector3(rng.randf_range(-half, half), 0.005 + float(k) * 0.00015, rng.randf_range(-half, half))
 		var sc := Vector3(rng.randf_range(3.0, 8.0), 0.03, rng.randf_range(2.5, 6.5))
-		var col: Color = Color(0.42, 0.72, 0.28).lerp(Color(0.2, 0.5, 0.2), rng.randf())
+		var col: Color = Color(0.4, 0.68, 0.28).lerp(Color(0.3, 0.6, 0.26), rng.randf())
 		if k % 4 == 0:
-			col = Color(0.62, 0.74, 0.3)
+			col = Color(0.5, 0.7, 0.3)
 		Nature.add("blob", pos, sc, Vector3(0, rng.randf() * 180.0, 0), col)
 
 
