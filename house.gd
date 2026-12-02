@@ -6,6 +6,9 @@ extends RefCounted
 const Tex = preload("res://textures.gd")
 const Companion = preload("res://companion.gd")
 const Zones = preload("res://zones.gd")
+const Nature = preload("res://nature.gd")
+const Hfx = preload("res://housefx.gd")
+const Quality = preload("res://quality.gd")
 
 const H1 := 4.6    # suelo de la planta alta
 const TOP := 8.6   # techo de la planta alta
@@ -39,6 +42,7 @@ static func deco(root: Node3D, pos: Vector3, size: Vector3, m: Material, rot: Ve
 	var mi := _bm(size, m)
 	mi.position = pos
 	mi.rotation_degrees = rot
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mi)
 	return mi
 
@@ -81,11 +85,15 @@ static func _wall(root: Node3D, fixed: float, a: float, b: float, y0: float, y1:
 		var hi: float = c + w * 0.5
 		if lo > cursor + 0.01:
 			_seg(root, fixed, cursor, lo, y0, y1, m, along_z)
+			Hfx.trim(along_z, fixed, cursor, lo, y0, y1)
 		if y1 - y0 > gh + 0.05:
 			_seg(root, fixed, lo, hi, y0 + gh, y1, m, along_z)
+			Hfx.trim(along_z, fixed, lo, hi, y0 + gh, y1, false, true)
+		Hfx.casing(along_z, fixed, c, w, gh, y0)
 		cursor = hi
 	if b > cursor + 0.01:
 		_seg(root, fixed, cursor, b, y0, y1, m, along_z)
+		Hfx.trim(along_z, fixed, cursor, b, y0, y1)
 
 
 static func wall_z(root: Node3D, x: float, z0: float, z1: float, y0: float, y1: float, gaps: Array, m: Material) -> void:
@@ -101,14 +109,7 @@ static func pad(root: Node3D, x0: float, x1: float, z0: float, z1: float, y: flo
 
 
 static func win(root: Node3D, x: float, y: float, z: float, along_x: bool, w: float, h: float) -> void:
-	var pane: StandardMaterial3D = col(Color(0.55, 0.7, 0.95), 0.9)
-	var frame: StandardMaterial3D = col(Color(0.95, 0.95, 0.92))
-	if along_x:
-		deco(root, Vector3(x, y, z), Vector3(w + 0.3, h + 0.3, 0.34), frame)
-		deco(root, Vector3(x, y, z), Vector3(w, h, 0.4), pane)
-	else:
-		deco(root, Vector3(x, y, z), Vector3(0.34, h + 0.3, w + 0.3), frame)
-		deco(root, Vector3(x, y, z), Vector3(0.4, h, w), pane)
+	Hfx.window(root, x, y, z, along_x, w, h)
 
 
 static func lamp(root: Node3D, pos: Vector3, energy: float, rng: float) -> void:
@@ -118,7 +119,11 @@ static func lamp(root: Node3D, pos: Vector3, energy: float, rng: float) -> void:
 	l.omni_range = rng
 	l.position = pos
 	root.add_child(l)
-	deco(root, pos + Vector3(0, 0.45, 0), Vector3(0.7, 0.08, 0.7), col(Color(1.0, 0.92, 0.7), 1.5))
+	var rel: float = pos.y - (H1 if pos.y > H1 else 0.0)
+	if rel > 2.8:
+		Hfx.fixture(root, pos)
+	else:
+		deco(root, pos + Vector3(0, 0.1, 0), Vector3(0.3, 0.3, 0.1), col(Color(1.0, 0.92, 0.7), 1.5))
 
 
 static func chair(root: Node3D, x: float, z: float, dx: float, dz: float, y0: float = 0.0) -> void:
@@ -308,8 +313,12 @@ static func build(root: Node3D) -> Dictionary:
 	sun.rotation_degrees = Vector3(-18, 160, 0)
 	sun.light_energy = 0.7
 	sun.light_color = Color(1.0, 0.7, 0.5)
-	sun.shadow_enabled = false
+	sun.shadow_enabled = true
 	root.add_child(sun)
+	Quality.apply(env, sun)
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.95, 0.68, 0.55)
+	env.fog_density = 0.004
 
 	# ---------- Materiales ----------
 	var m_floor: StandardMaterial3D = Tex.mat("wood", Color(1, 1, 1), 2.5)
@@ -321,7 +330,7 @@ static func build(root: Node3D) -> Dictionary:
 	var m_carpet_c: StandardMaterial3D = Tex.mat("carpet", Color(0.62, 0.62, 0.66), 2.0)
 	var m_tile: StandardMaterial3D = Tex.mat("tile", Color(0.92, 0.94, 0.97), 1.6)
 	var m_roof: StandardMaterial3D = Tex.mat("roof", Color(1, 1, 1), 2.0)
-	var m_grass: StandardMaterial3D = Tex.mat("grass", Color(1, 1, 1), 4.0)
+	var m_grass: StandardMaterial3D = Tex.mat("grass", Color(1, 1, 1), 26.0)
 	var m_conc: StandardMaterial3D = Tex.mat("concrete", Color(0.85, 0.85, 0.85), 2.0)
 	var wood_dark: StandardMaterial3D = Tex.mat("wood", Color(0.55, 0.4, 0.3), 2.4)
 	var wood_mid: StandardMaterial3D = Tex.mat("wood", Color(0.95, 0.8, 0.62), 2.4)
@@ -330,8 +339,16 @@ static func build(root: Node3D) -> Dictionary:
 	solid(root, Vector3(0, -0.55, 0), Vector3(140, 1, 140), m_grass)
 	deco(root, Vector3(0, -0.04, 29.5), Vector3(3.2, 0.02, 21), m_conc)
 	deco(root, Vector3(0, -0.03, 47), Vector3(140, 0.02, 12), Tex.mat("concrete", Color(0.35, 0.35, 0.38), 3.0))
+	var trng := RandomNumberGenerator.new()
+	trng.seed = 4242
 	for tp in [Vector3(-22, 0, 28), Vector3(24, 0, 31), Vector3(-30, 0, 8), Vector3(30, 0, -8), Vector3(-26, 0, -22), Vector3(26, 0, -24), Vector3(0, 0, -32)]:
-		Zones.tree(root, tp)
+		Nature.lush_tree(root, tp, trng, true, 1.0)
+	# Horizonte lejano: suelo, montanas, nubes
+	Zones.deco_box(root, Vector3(0, -0.75, 0), Vector3(900, 1, 900), Color(0.3, 0.46, 0.27))
+	for k in 9:
+		var an: float = float(k) * TAU / 9.0 + 0.3
+		Nature.mountain(root, Vector3(cos(an) * 230.0, -1, sin(an) * 230.0), 50.0 + float(k % 3) * 12.0, 38.0 + float(k % 4) * 10.0, trng, 1.0, false)
+	Nature.clouds(trng, 14)
 	# Porche
 	solid(root, Vector3(0, -0.15, 16.6), Vector3(10, 0.3, 5.2), m_floor)
 	solid(root, Vector3(0, -0.1, 19.6), Vector3(4, 0.2, 1.0), m_floor)
@@ -464,7 +481,7 @@ static func build(root: Node3D) -> Dictionary:
 	# ---------- Vestibulo ----------
 	fb(root, -2.8, 13.4, 1.8, 0.5, 0.9, wood_dark)
 	deco(root, Vector3(-2.8, 2.0, 13.78), Vector3(1.2, 1.2, 0.04), col(Color(0.75, 0.85, 0.9), 0.4))
-	deco(root, Vector3(0, 0.05, 9.0), Vector3(3.0, 0.03, 4.0), fab(Color(0.62, 0.2, 0.2)))
+	Hfx.rug(root, Vector3(0, 0.05, 9.0), 3.0, 4.0, Color(0.62, 0.2, 0.2))
 	lamp(root, Vector3(0, 3.5, 9.0), 1.2, 11.0)
 	lamp(root, Vector3(0, 3.5, -5.0), 1.1, 11.0)
 
@@ -478,7 +495,7 @@ static func build(root: Node3D) -> Dictionary:
 	deco(root, Vector3(-13.6, 1.35, 7.4), Vector3(0.12, 1.1, 1.9), col(Color(0.2, 0.45, 0.8), 1.1))
 	fb(root, -9.6, 2.0, 1.1, 1.1, 0.5, fab(Color(0.55, 0.3, 0.25)))
 	fb(root, -9.2, 1.5, 0.3, 1.0, 0.5, fab(Color(0.5, 0.26, 0.22)), 0.5)
-	deco(root, Vector3(-10.6, 0.05, 7.4), Vector3(5.5, 0.03, 6.5), fab(Color(0.75, 0.62, 0.45)))
+	Hfx.rug(root, Vector3(-10.6, 0.05, 7.4), 5.5, 6.5, Color(0.75, 0.62, 0.45))
 	bookshelf(root, -11.0, 13.4, 3.6, 0.0, false)
 	lamp(root, Vector3(-9.0, 3.4, 7.0), 1.3, 12.0)
 	fb(root, -5.0, 13.0, 0.5, 0.5, 0.5, col(Color(0.55, 0.35, 0.2)))
@@ -499,7 +516,7 @@ static func build(root: Node3D) -> Dictionary:
 	deco(root, Vector3(9.0, 1.1, 8.5), Vector3(0.6, 0.3, 0.6), col(Color(0.85, 0.35, 0.25)))
 	fb(root, 13.5, 8.0, 0.8, 3.5, 1.0, wood_dark)
 	lamp(root, Vector3(9.0, 3.3, 8.5), 1.3, 11.0)
-	deco(root, Vector3(9.0, 0.05, 8.5), Vector3(6.4, 0.03, 4.0), fab(Color(0.5, 0.33, 0.28)))
+	Hfx.rug(root, Vector3(9.0, 0.05, 8.5), 6.4, 4.0, Color(0.5, 0.33, 0.28))
 
 	# ---------- Cocina ----------
 	fb(root, 8.25, -13.4, 7.5, 1.0, 1.0, col(Color(0.82, 0.82, 0.84)))
@@ -511,8 +528,8 @@ static func build(root: Node3D) -> Dictionary:
 	for sx in [7.9, 9.0, 10.1]:
 		fb(root, sx, -4.6, 0.45, 0.45, 0.7, col(Color(0.35, 0.25, 0.2)))
 	lamp(root, Vector3(9.0, 3.4, -6.0), 1.3, 12.0)
-	deco(root, Vector3(8.25, 0.05, -11.8), Vector3(4.0, 0.03, 1.0), fab(Color(0.2, 0.45, 0.5)))
-	deco(root, Vector3(9.0, 0.05, -2.5), Vector3(3.0, 0.03, 1.4), fab(Color(0.7, 0.5, 0.2)))
+	Hfx.rug(root, Vector3(8.25, 0.05, -11.8), 4.0, 1.0, Color(0.2, 0.45, 0.5))
+	Hfx.rug(root, Vector3(9.0, 0.05, -2.5), 3.0, 1.4, Color(0.7, 0.5, 0.2))
 	var mama: Node3D = person_with_talk(root, Color(0.7, 0.35, 0.55), "Mamá", "mama", Vector3(6.5, 0, -12.2), PI)
 
 	# ---------- Despacho (sala extra) ----------
@@ -522,7 +539,7 @@ static func build(root: Node3D) -> Dictionary:
 	fb(root, -6.0, -1.5, 1.2, 0.9, 0.5, fab(Color(0.3, 0.38, 0.6)))
 	deco(root, Vector3(-13.0, 0.88, -3.5), Vector3(0.5, 0.04, 0.7), col(Color(0.15, 0.15, 0.18)))
 	lamp(root, Vector3(-9.0, 3.4, -3.5), 1.0, 9.0)
-	deco(root, Vector3(-9.0, 0.05, -3.5), Vector3(4.2, 0.03, 3.6), fab(Color(0.4, 0.25, 0.3)))
+	Hfx.rug(root, Vector3(-9.0, 0.05, -3.5), 4.2, 3.6, Color(0.4, 0.25, 0.3))
 
 	# ---------- Garaje ----------
 	car(root, Vector3(-9.0, 0.0, -10.5))
@@ -534,7 +551,7 @@ static func build(root: Node3D) -> Dictionary:
 	lamp(root, Vector3(0, H1 + 3.4, -9.0), 0.9, 10.0)
 	fb(root, -3.4, 12.0, 0.5, 2.0, 0.8, wood_dark, H1)
 	deco(root, Vector3(-3.4, H1 + 1.3, 12.0), Vector3(0.6, 0.9, 0.6), col(Color(0.2, 0.55, 0.25)))
-	deco(root, Vector3(-1.5, H1 + 0.05, 0), Vector3(2.0, 0.03, 20.0), fab(Color(0.55, 0.25, 0.25)))
+	Hfx.rug(root, Vector3(-1.5, H1 + 0.05, 0), 2.0, 20.0, Color(0.55, 0.25, 0.25))
 
 	# ---------- Habitacion de los padres ----------
 	bed(root, -11.9, 7.0, 3.0, 2.4, H1, Color(0.85, 0.82, 0.75), true, -1.0)
@@ -542,10 +559,10 @@ static func build(root: Node3D) -> Dictionary:
 	fb(root, -13.2, 8.6, 0.5, 0.5, 0.6, wood_dark, H1)
 	fb(root, -9.0, 0.6, 2.4, 0.6, 0.9, wood_dark, H1)
 	fb(root, -6.0, 12.5, 1.0, 1.0, 0.5, fab(Color(0.5, 0.3, 0.3)), H1)
-	deco(root, Vector3(-9.0, H1 + 0.05, 7.0), Vector3(4.5, 0.03, 5.0), fab(Color(0.55, 0.45, 0.4)))
+	Hfx.rug(root, Vector3(-9.0, H1 + 0.05, 7.0), 4.5, 5.0, Color(0.55, 0.45, 0.4))
 	lamp(root, Vector3(-9.0, H1 + 3.4, 7.0), 1.2, 12.0)
 	# Vestidor
-	deco(root, Vector3(-9.0, H1 + 0.05, -3.5), Vector3(2.0, 0.03, 5.0), fab(Color(0.6, 0.25, 0.3)))
+	Hfx.rug(root, Vector3(-9.0, H1 + 0.05, -3.5), 2.0, 5.0, Color(0.6, 0.25, 0.3))
 	fb(root, -13.4, -3.5, 0.6, 6.0, 2.4, wood_dark, H1)
 	for k in 8:
 		deco(root, Vector3(-13.0, H1 + 1.6, -6.2 + float(k) * 0.65), Vector3(0.1, 1.2, 0.4), col(Color(0.3 + 0.08 * float(k % 4), 0.35, 0.5 - 0.05 * float(k % 3))))
@@ -556,7 +573,7 @@ static func build(root: Node3D) -> Dictionary:
 	fb(root, -6.5, -13.5, 2.0, 0.6, 0.9, col(Color(0.9, 0.9, 0.92)), H1)
 	deco(root, Vector3(-6.5, H1 + 1.8, -13.8), Vector3(1.6, 1.0, 0.05), col(Color(0.75, 0.85, 0.9), 0.4))
 	lamp(root, Vector3(-9.0, H1 + 3.4, -10.5), 0.9, 9.0)
-	deco(root, Vector3(-9.5, H1 + 0.05, -11.0), Vector3(1.8, 0.03, 1.1), fab(Color(0.3, 0.55, 0.65)))
+	Hfx.rug(root, Vector3(-9.5, H1 + 0.05, -11.0), 1.8, 1.1, Color(0.3, 0.55, 0.65))
 
 	# ---------- Habitacion de Aris ----------
 	bed(root, 12.2, 11.8, 2.3, 1.2, H1, Color(0.3, 0.45, 0.8))
@@ -565,7 +582,7 @@ static func build(root: Node3D) -> Dictionary:
 	table(root, 12.8, 0.9, 2.0, 1.0, 0.8, wood_mid, H1)
 	chair(root, 12.8, 2.1, 0, -1, H1)
 	deco(root, Vector3(12.8, H1 + 0.92, 0.8), Vector3(0.6, 0.04, 0.4), col(Color(0.15, 0.15, 0.18)))
-	deco(root, Vector3(9.0, H1 + 0.05, 7.0), Vector3(4.0, 0.03, 5.0), fab(Color(0.2, 0.3, 0.45)))
+	Hfx.rug(root, Vector3(9.0, H1 + 0.05, 7.0), 4.0, 5.0, Color(0.2, 0.3, 0.45))
 	lamp(root, Vector3(9.0, H1 + 3.4, 7.0), 1.2, 12.0)
 	lamp(root, Vector3(11.5, H1 + 1.6, 12.8), 0.6, 5.0)
 
@@ -575,7 +592,7 @@ static func build(root: Node3D) -> Dictionary:
 	fb(root, 13.3, -2.0, 0.5, 0.5, 0.6, wood_dark, H1)
 	fb(root, 5.0, -2.0, 0.8, 2.0, 2.4, wood_dark, H1)
 	lamp(root, Vector3(9.0, H1 + 3.4, -3.5), 0.9, 10.0)
-	deco(root, Vector3(9.0, H1 + 0.05, -3.5), Vector3(5.5, 0.03, 4.4), fab(Color(0.4, 0.5, 0.4)))
+	Hfx.rug(root, Vector3(9.0, H1 + 0.05, -3.5), 5.5, 4.4, Color(0.4, 0.5, 0.4))
 	table(root, 6.6, -6.2, 1.6, 0.7, 0.75, wood_mid, H1)
 	chair(root, 6.6, -5.3, 0, -1, H1)
 	# ---------- Bano 2 ----------
@@ -583,7 +600,43 @@ static func build(root: Node3D) -> Dictionary:
 	fb(root, 9.5, -13.3, 0.6, 0.8, 0.5, col(Color(0.96, 0.96, 0.98)), H1)
 	fb(root, 6.5, -13.5, 2.0, 0.6, 0.9, col(Color(0.9, 0.9, 0.92)), H1)
 	lamp(root, Vector3(9.0, H1 + 3.4, -10.5), 0.9, 9.0)
-	deco(root, Vector3(9.5, H1 + 0.05, -11.0), Vector3(1.8, 0.03, 1.1), fab(Color(0.3, 0.55, 0.65)))
+	Hfx.rug(root, Vector3(9.5, H1 + 0.05, -11.0), 1.8, 1.1, Color(0.3, 0.55, 0.65))
+
+	# ---------- Calidad: detalles (Prueba 35) ----------
+	Hfx.living_details(root)
+	Hfx.dining_details(root)
+	Hfx.kitchen_details(root)
+	Hfx.hall_details(root)
+	Hfx.facade(root, trng)
+	Hfx.yard(root, trng)
+	# cuadros
+	Hfx.frame(root, Vector3(-4.18, 2.5, 3.5), Vector3(-1, 0, 0), 1.3, 0.9, 0)
+	Hfx.frame(root, Vector3(-13.82, 2.5, 3.0), Vector3(1, 0, 0), 1.0, 1.2, 1)
+	Hfx.frame(root, Vector3(-13.82, 2.5, 11.5), Vector3(1, 0, 0), 1.1, 0.8, 3)
+	Hfx.frame(root, Vector3(4.18, 2.4, 4.6), Vector3(1, 0, 0), 1.4, 1.0, 2)
+	Hfx.frame(root, Vector3(13.82, 2.6, 4.0), Vector3(-1, 0, 0), 1.0, 1.0, 0)
+	Hfx.frame(root, Vector3(13.82, 2.6, 12.0), Vector3(-1, 0, 0), 1.2, 0.9, 1)
+	Hfx.frame(root, Vector3(-3.82, 2.6, 5.2), Vector3(1, 0, 0), 0.9, 1.1, 3)
+	Hfx.frame(root, Vector3(3.82, 2.6, 5.8), Vector3(-1, 0, 0), 0.9, 1.1, 2)
+	Hfx.frame(root, Vector3(-3.82, H1 + 2.5, 4.5), Vector3(1, 0, 0), 1.0, 0.8, 1)
+	Hfx.frame(root, Vector3(-3.82, H1 + 2.5, -2.5), Vector3(1, 0, 0), 1.0, 0.8, 0)
+	Hfx.frame(root, Vector3(12.3, H1 + 2.6, 0.18), Vector3(0, 0, 1), 1.1, 1.4, 2)
+	Hfx.frame(root, Vector3(5.5, H1 + 2.6, 0.18), Vector3(0, 0, 1), 0.9, 1.2, 3)
+	# camas, mesitas y lamparas de mesa
+	Hfx.bed_extra(root, 12.2, 11.8, 2.3, 1.2, H1, 1.0, Color(0.3, 0.45, 0.8))
+	Hfx.bed_extra(root, -11.9, 7.0, 3.0, 2.4, H1, -1.0, Color(0.85, 0.82, 0.75))
+	Hfx.bed_extra(root, 11.9, -3.5, 2.3, 1.6, H1, 1.0, Color(0.7, 0.55, 0.4))
+	Hfx.table_lamp(root, Vector3(-13.2, H1 + 0.6, 5.4))
+	Hfx.table_lamp(root, Vector3(-13.2, H1 + 0.6, 8.6))
+	Hfx.table_lamp(root, Vector3(13.3, H1 + 0.6, -5.0))
+	Hfx.table_lamp(root, Vector3(13.3, H1 + 0.6, -2.0))
+	Hfx.table_lamp(root, Vector3(13.4, H1 + 0.8, 0.5))
+	Hfx.plant(root, Vector3(-3.4, H1, 13.0), 1.0)
+	Hfx.plant(root, Vector3(13.0, H1, 5.0), 1.1)
+	Hfx.plant(root, Vector3(-5.5, H1, -0.5), 1.0)
+	# pasamanos de la escalera
+	Hfx.box(root, Vector3(1.55, 2.169 + 1.05, -0.1), Vector3(0.14, 0.1, 9.9), Color(0.42, 0.28, 0.18), Vector3(29.3, 0, 0))
+	Nature.flush(root)
 
 	# ---------- Puerta de entrada (se cierra tras la llegada) ----------
 	var door := Node3D.new()

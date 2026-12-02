@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Companion = preload("res://companion.gd")
+const Quality = preload("res://quality.gd")
 const Tex = preload("res://textures.gd")
 const State = preload("res://state.gd")
 const Nature = preload("res://nature.gd")
@@ -104,6 +105,7 @@ static func environment(root: Node3D, bg: Color, ambient: Color, ambient_energy:
 	sun.light_color = sun_color
 	sun.shadow_enabled = true
 	root.add_child(sun)
+	Quality.apply(env, sun)
 	return env
 
 
