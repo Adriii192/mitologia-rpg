@@ -111,10 +111,14 @@ static func build(root: Node3D) -> Dictionary:
 		for j in 4:
 			Fx.glow("cube", Vector3(gx + cos(deg_to_rad(ang)) * float(j) * 1.4, 0.03, gz + sin(deg_to_rad(ang)) * float(j) * 1.4), Vector3(0.15, 0.03, 1.6), Vector3(0, ang + rng.randf_range(-20, 20), 0), Color(1.0, 0.45, 0.12))
 	# Montanas volcanicas alrededor
-	Nature.mountain(root, Vector3(-120, -2, 20), 45.0, 55.0, rng, 0.0, false)
-	Nature.mountain(root, Vector3(120, -2, -20), 45.0, 60.0, rng, 0.0, false)
-	Nature.mountain(root, Vector3(0, -2, -190), 60.0, 70.0, rng, 0.0, false)
-	Nature.mountain(root, Vector3(10, -2, 190), 50.0, 45.0, rng, 0.0, false)
+	for vd in [[Vector3(-125, -3, 25), 46.0, 60.0], [Vector3(125, -3, -25), 48.0, 66.0], [Vector3(5, -3, -195), 70.0, 78.0], [Vector3(15, -3, 195), 54.0, 50.0], [Vector3(-110, -3, -120), 40.0, 48.0], [Vector3(110, -3, 120), 40.0, 44.0]]:
+		_volcano(root, vd[0], vd[1], vd[2])
+	# Crestas dentadas sobre los acantilados laterales
+	for sx3 in [-1.0, 1.0]:
+		var s3: float = sx3
+		for k in 34:
+			var sh: float = rng.randf_range(4.0, 11.0)
+			Nature.add("cone", Vector3(s3 * rng.randf_range(58.0, 63.0), 14.0 + sh * 0.5 + rng.randf_range(-3.0, 6.0), 104.0 - float(k) * 6.3), Vector3(rng.randf_range(2.0, 4.0), sh, rng.randf_range(2.0, 4.0)), Vector3(rng.randf_range(-6, 6), rng.randf() * 90.0, rng.randf_range(-6, 6)), Color(0.1, 0.07, 0.07).lerp(Color(0.2, 0.13, 0.12), rng.randf()))
 	Nature.clouds(rng, 8)
 	# Antorchas del camino
 	for k in range(6, dense.size() - 6, 13):
@@ -170,6 +174,35 @@ static func build(root: Node3D) -> Dictionary:
 
 static func _pt(dense: Array, t: float) -> Vector3:
 	return dense[clampi(int(t * float(dense.size() - 1)), 0, dense.size() - 1)]
+
+
+static func _volcano(root: Node3D, pos: Vector3, r: float, h: float) -> void:
+	var mc := MeshInstance3D.new()
+	var mm := CylinderMesh.new()
+	mm.top_radius = r * 0.16
+	mm.bottom_radius = r
+	mm.height = h
+	mm.radial_segments = 9
+	mc.mesh = mm
+	mc.material_override = Tex.mat("rock", Color(0.2, 0.15, 0.15), 5.0)
+	mc.position = pos + Vector3(0, h * 0.5, 0)
+	root.add_child(mc)
+	var cr := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = r * 0.15
+	cm.bottom_radius = r * 0.15
+	cm.height = 0.6
+	cm.radial_segments = 9
+	cr.mesh = cm
+	var lm := StandardMaterial3D.new()
+	lm.albedo_color = Color(1.0, 0.4, 0.1)
+	lm.emission_enabled = true
+	lm.emission = Color(1.0, 0.4, 0.1)
+	lm.emission_energy_multiplier = 2.2
+	cr.material_override = lm
+	cr.position = pos + Vector3(0, h + 0.05, 0)
+	cr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(cr)
 
 
 static func _dead_tree(root: Node3D, pos: Vector3, rng: RandomNumberGenerator) -> void:

@@ -31,10 +31,10 @@ static func enemies() -> Array:
 
 static func build(root: Node3D) -> Dictionary:
 	Forest.built = false
-	var env: Environment = Zones.environment(root, Color(0.05, 0.025, 0.025), Color(0.62, 0.38, 0.3), 0.8, 0.0, Color(1.0, 0.6, 0.4))
+	var env: Environment = Zones.environment(root, Color(0.05, 0.025, 0.025), Color(0.62, 0.38, 0.3), 1.1, 0.0, Color(1.0, 0.6, 0.4))
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.45, 0.2, 0.12)
-	env.fog_density = 0.01
+	env.fog_density = 0.0075
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4242
 	var dark := Color(0.5, 0.4, 0.38)
@@ -89,7 +89,7 @@ static func build(root: Node3D) -> Dictionary:
 	var lb := BoxMesh.new()
 	lb.size = Vector3(100, 0.2, 64)
 	lava.mesh = lb
-	lava.material_override = Zones.mat(Color(1.0, 0.4, 0.08), 1.6)
+	lava.material_override = _lava_mat()
 	lava.position = Vector3(0, -6.0, 38.0)
 	root.add_child(lava)
 	# paredes del foso
@@ -214,6 +214,32 @@ static func build(root: Node3D) -> Dictionary:
 	Nature.flush(root)
 	Fx.flush_glow(root)
 	return {"spawn": Vector3(0, 1.1, 100.0)}
+
+
+static func _lava_mat() -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode unshaded;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	float t = TIME * 0.35;
+	float a = sin(wp.x * 0.45 + t) + sin(wp.z * 0.38 - t * 0.8) + sin((wp.x + wp.z) * 0.22 + t * 0.6) + sin(length(wp.xz - vec2(10.0, 40.0)) * 0.5 - t);
+	float b = sin(wp.x * 1.3 - t * 1.4) * sin(wp.z * 1.1 + t) ;
+	float v = clamp(a * 0.25 + 0.5 + b * 0.12, 0.0, 1.0);
+	float crust = smoothstep(0.55, 0.8, v);
+	vec3 hot = vec3(1.6, 0.75, 0.15);
+	vec3 mid = vec3(1.0, 0.3, 0.05);
+	vec3 dark = vec3(0.16, 0.04, 0.03);
+	vec3 c = mix(hot, mid, smoothstep(0.2, 0.55, v));
+	c = mix(c, dark, crust);
+	ALBEDO = c;
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	return m
 
 
 static func free_cyclopes(root: Node3D) -> void:
