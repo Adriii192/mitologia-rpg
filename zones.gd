@@ -2,6 +2,7 @@ extends RefCounted
 
 const Companion = preload("res://companion.gd")
 const Quality = preload("res://quality.gd")
+const Campfx = preload("res://campfx.gd")
 const Tex = preload("res://textures.gd")
 const State = preload("res://state.gd")
 const Nature = preload("res://nature.gd")
@@ -362,8 +363,13 @@ static func camp_book(root: Node3D) -> Node3D:
 
 
 static func build_camp(root: Node3D) -> Dictionary:
-	environment(root, Color(0.04, 0.06, 0.14), Color(0.3, 0.35, 0.55), 0.5, 0.35, Color(0.6, 0.7, 1.0))
-	box(root, Vector3(0, -0.5, 0), Vector3(70, 1, 70), Color(0.2, 0.32, 0.18))
+	var cenv: Environment = environment(root, Color(0.04, 0.06, 0.14), Color(0.3, 0.35, 0.55), 0.5, 0.35, Color(0.6, 0.7, 1.0))
+	var cfr := RandomNumberGenerator.new()
+	cfr.seed = 5150
+	Campfx.sky(root, cenv, cfr)
+	tbox(root, Vector3(0, -0.5, 0), Vector3(70, 1, 70), "grass", Color(0.45, 0.6, 0.4), 12.0)
+	box(root, Vector3(0, -0.8, 0), Vector3(600, 1, 600), Color(0.1, 0.18, 0.1))
+	Campfx.ground(root, cfr)
 	box(root, Vector3(0, 0.25, 0), Vector3(1.8, 0.5, 1.8), Color(0.3, 0.3, 0.32))
 	flame(root)
 	log_seat(root, Vector3(-3.6, 0.28, 1.5), 50.0)
@@ -394,9 +400,10 @@ static func build_camp(root: Node3D) -> Dictionary:
 		box(root, Vector3(13.5, 0.5, -1.5), Vector3(1.8, 1.0, 1.2), Color(0.3, 0.3, 0.34))
 		deco_box(root, Vector3(13.5, 1.1, -1.5), Vector3(2.4, 0.3, 1.0), Color(0.2, 0.2, 0.24))
 
-	for i in 18:
-		var a := TAU * i / 18.0
-		tree(root, Vector3(cos(a) * 24.0, 0, sin(a) * 24.0))
+	Campfx.forest(root, cfr)
+	Campfx.props(root, cfr)
+	Campfx.fireflies(root, cfr)
+	Nature.flush(root)
 
 	portal(root, Vector3(0, 0, 14), "return", "Volver", Color(1.0, 0.8, 0.3))
 	return {"spawn": Vector3(0, 1.1, 8)}
