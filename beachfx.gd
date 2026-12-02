@@ -88,7 +88,7 @@ static func palm(root: Node3D, pos: Vector3, lean: float, h: float, rng: RandomN
 		p += up * seg
 	# Corona de hojas
 	Nature.add("blob", p + Vector3(0, 0.1, 0), Vector3(0.38, 0.3, 0.38), Vector3.ZERO, Color(0.42, 0.34, 0.2))
-	var count: int = 12
+	var count: int = 15
 	for i2 in count:
 		var fy: float = float(i2) * 360.0 / float(count) + rng.randf_range(-10.0, 10.0)
 		var fr: float = deg_to_rad(fy)
@@ -102,7 +102,7 @@ static func palm(root: Node3D, pos: Vector3, lean: float, h: float, rng: RandomN
 			var tr: float = deg_to_rad(tilt)
 			var L: float = 0.8
 			var dv: Vector3 = d * cos(tr) + Vector3(0, -sin(tr), 0)
-			var wd: float = 3.4 - 0.46 * float(k)
+			var wd: float = maxf(0.5, 3.0 - 0.5 * float(k))
 			Nature.add("leaf", q + dv * L * 0.5, Vector3(L * 1.1, 1.0, wd), Vector3(roll, fy, -tilt), col2.darkened(0.04 * float(k)))
 			q += dv * L
 	# Hojas secas colgando
@@ -441,10 +441,10 @@ static func wet_sand(root: Node3D) -> void:
 		bm.size = Vector3(124.0, 0.02, 1.8)
 		mi.mesh = bm
 		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.6, 0.48, 0.32, 0.1)
+		m.albedo_color = Color(0.55, 0.42, 0.26, 0.16)
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.roughness = 0.2
-		m.metallic_specular = 0.9
+		m.roughness = 0.4
+		m.metallic_specular = 0.3
 		mi.material_override = m
 		mi.position = Vector3(0, 0.02 + 0.002 * float(k), -3.2 + float(k) * 1.5)
 		root.add_child(mi)

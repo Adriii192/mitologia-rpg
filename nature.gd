@@ -227,8 +227,8 @@ static func lush_tree(root: Node3D, pos: Vector3, rng: RandomNumberGenerator, co
 	if kind < 0.14:
 		# Cipres
 		add("cyl", pos + Vector3(0, 0.5, 0), Vector3(0.32, 1.0, 0.32), Vector3.ZERO, Color(0.8, 0.7, 0.6))
-		add("cone", pos + Vector3(0, h * 0.55, 0), Vector3(1.3 * scale_mul, h * 1.1, 1.3 * scale_mul), Vector3.ZERO, Color(0.07, 0.28, 0.13))
-		add("cone", pos + Vector3(0, h * 0.3, 0), Vector3(1.8 * scale_mul, h * 0.6, 1.8 * scale_mul), Vector3.ZERO, Color(0.09, 0.32, 0.15))
+		add("cone", pos + Vector3(0, h * 0.55, 0), Vector3(1.3 * scale_mul, h * 1.1, 1.3 * scale_mul), Vector3.ZERO, Color(0.03, 0.14, 0.07))
+		add("cone", pos + Vector3(0, h * 0.3, 0), Vector3(1.8 * scale_mul, h * 0.6, 1.8 * scale_mul), Vector3.ZERO, Color(0.04, 0.17, 0.08))
 		if collide:
 			collider(root, pos, 0.45, 2.5)
 		return

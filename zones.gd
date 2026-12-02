@@ -450,7 +450,7 @@ static func build_beach(root: Node3D) -> Dictionary:
 	env.background_mode = Environment.BG_SKY
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.74, 0.87, 0.96)
-	env.fog_density = 0.0045
+	env.fog_density = 0.0013
 	env.fog_sky_affect = 0.15
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2024
@@ -620,7 +620,18 @@ static func build_beach(root: Node3D) -> Dictionary:
 	Nature.add("slab", Vector3(2.5, 0.35, 45.0), Vector3(4.0, 0.7, 0.7), Vector3(0, 70, 0), Color(0.4, 0.3, 0.2))
 	tdeco(root, Vector3(0, 0.015, 52.0), Vector3(120, 0.03, 18.0), "grass", Color(0.8, 0.95, 0.7), 3.5)
 	# Camino de tierra hacia el bosque
-	tdeco(root, Vector3(0, 0.025, 46.0), Vector3(4.2, 0.04, 30.0), "dirt", Color(1, 1, 1), 2.0)
+	tdeco(root, Vector3(0, 0.025, 46.0), Vector3(2.8, 0.04, 30.0), "dirt", Color(1, 1, 1), 2.0)
+	var pz: float = 31.5
+	while pz < 52.0:
+		var pw: float = rng.randf_range(3.4, 4.8)
+		var wob: float = sin(pz * 0.35) * 0.7
+		var tone: float = rng.randf_range(0.85, 1.0)
+		Nature.add("slab", Vector3(wob + rng.randf_range(-0.25, 0.25), 0.03, pz), Vector3(pw, 0.04, rng.randf_range(2.6, 3.6)), Vector3(0, rng.randf_range(-12.0, 12.0), 0), Color(0.52 * tone, 0.4 * tone, 0.27 * tone))
+		for sd2 in [-1.0, 1.0]:
+			var sdv: float = sd2
+			Nature.add("rock", Vector3(wob + sdv * (pw * 0.5 + rng.randf_range(-0.1, 0.5)), 0.05, pz + rng.randf_range(-1.2, 1.2)), Vector3(0.28, 0.16, 0.24), Vector3(0, rng.randf() * 360.0, 0), Color(0.6, 0.57, 0.52))
+			Nature.tuft(Vector3(wob + sdv * (pw * 0.5 + 0.9), 0, pz + rng.randf_range(-1.0, 1.0)), rng, rng.randf_range(0.8, 1.3))
+		pz += 2.4
 	# Luz calida bajo la puerta verde
 	var fl := OmniLight3D.new()
 	fl.light_color = Color(1.0, 0.9, 0.6)
