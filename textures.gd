@@ -3,7 +3,7 @@ extends RefCounted
 # Texturas generadas por codigo: color + relieve (normal map) + brillo.
 # La primera vez se generan y se guardan en el movil; despues se cargan al instante.
 
-const VERSION := "t3"
+const VERSION := "t4"
 const N := 128
 
 static var _tex: Dictionary = {}
@@ -159,12 +159,19 @@ static func _px(name: String, x: int, y: int) -> Color:
 	if name == "rock":
 		var f4: float = _fb(x, y, 4, 50)
 		var f5: float = _fb(x, y, 8, 53)
+		var f6r: float = _pn(x, y, 16, 16, 57)
+		var f7r: float = _pn(x, y, 32, 32, 58)
+		var strata: float = sin(float(y) * 0.38 + _pn(x, y, 3, 3, 61) * 7.0) * 0.5 + 0.5
+		var v10: float = 0.62 + f4 * 0.25 + (f5 - 0.5) * 0.18 + (f6r - 0.5) * 0.12 + (f7r - 0.5) * 0.08 + (strata - 0.5) * 0.1
+		_hv = f4 * 0.45 + f5 * 0.3 + f6r * 0.15 + strata * 0.1
 		var crack2: float = absf(_fb(x, y, 5, 60) - 0.5)
-		var v10: float = 0.55 + f4 * 0.4 + (f5 - 0.5) * 0.2
-		_hv = f4 * 0.7 + f5 * 0.3
-		if crack2 < 0.02:
-			v10 *= 0.55
-			_hv = 0.0
+		var crack3: float = absf(_pn(x, y, 11, 11, 66) - 0.5)
+		if crack2 < 0.008:
+			v10 *= 0.62
+			_hv *= 0.3
+		elif crack3 < 0.006:
+			v10 *= 0.78
+			_hv *= 0.6
 		return _c(0.62, 0.58, 0.54, v10)
 	if name == "bark":
 		var st: float = _pn(x, y, 9, 3, 70)
