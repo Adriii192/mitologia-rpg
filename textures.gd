@@ -271,6 +271,7 @@ static func mat(name: String, tint: Color = Color(1, 1, 1), tile: float = 2.0) -
 	m.normal_texture = t[1]
 	m.normal_scale = _nscale(name)
 	m.roughness = _rough(name)
+	m.metallic_specular = 0.2
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
 	var s: float = 1.0 / tile

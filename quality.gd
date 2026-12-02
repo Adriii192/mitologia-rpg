@@ -9,13 +9,14 @@ static func apply(env: Environment, sun: DirectionalLight3D = null, strength: fl
 	env.tonemap_exposure = 1.0
 	env.tonemap_white = 5.0
 	env.glow_enabled = true
-	env.glow_intensity = 0.55 * strength
+	env.glow_intensity = 0.6 * strength
 	env.glow_strength = 0.95
-	env.glow_bloom = 0.04
-	env.glow_hdr_threshold = 0.95
-	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.2
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	for i in 7:
 		env.set_glow_level(i, i == 2 or i == 4)
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.07
 	env.adjustment_saturation = 1.14

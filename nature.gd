@@ -71,6 +71,7 @@ static func _bmat(kk: String) -> Material:
 	else:
 		m = StandardMaterial3D.new()
 		m.roughness = 0.9
+	m.metallic_specular = 0.12
 	m.vertex_color_use_as_albedo = true
 	_mats[k] = m
 	return m
