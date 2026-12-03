@@ -288,7 +288,7 @@ static func build(root: Node3D) -> Dictionary:
 	_road(root, [Vector3(0, 0, -8), Vector3(7, 0, -17), Vector3(3, 0, -26), Vector3(1, 0, -30)], 3.0)
 	_road(root, [Vector3(-8, 0, 2), Vector3(-18, 0, 9), Vector3(-28, 0, 3), Vector3(-38, 0, -4), Vector3(-44, 0, -6)], 3.0)
 	_road(root, [Vector3(8, 0, -2), Vector3(18, 0, -9), Vector3(28, 0, -4), Vector3(38, 0, 5), Vector3(45, 0, 8)], 3.0)
-	_road(root, [Vector3(-6, 0, 38), Vector3(-16, 0, 40), Vector3(-26, 0, 34)], 2.4)
+	_road(root, [Vector3(-6, 0, 38), Vector3(-14, 0, 40), Vector3(-19, 0, 40)], 2.4)
 	var fpos := Vector3(50, 0, 8)
 	var fplaza := MeshInstance3D.new()
 	var fc := CylinderMesh.new()
@@ -376,10 +376,11 @@ static func build(root: Node3D) -> Dictionary:
 		Zones.deco_box(root, Vector3(0, 3.6, -64.0), Vector3(3.4, 0.9, 0.12), Color(0.3, 0.6, 0.9), Vector3.ZERO, 0.5)
 		Zones.portal(root, Vector3(0, 0, -64.4), "puerto", "Camino del Puerto", Color(0.35, 0.7, 1.0))
 	else:
-		for k in 9:
-			Zones.deco_box(root, Vector3(-4.0 + float(k), 0.8, -64.0), Vector3(0.9, 1.6, 0.25), Color(0.5, 0.35, 0.2))
-		Zones.wall(root, Vector3(0, 1.5, -64.0), Vector3(10.0, 3, 0.6))
-		Zones.interact(root, Vector3(0, 0, -62.0), "talk", "puerta_norte", "EXAMINAR", "")
+		for k in 16:
+			var ns: float = rng.randf_range(1.2, 2.4)
+			Nature.add("rock", Vector3(-5.5 + float(k) * 0.72 + rng.randf_range(-0.3, 0.3), ns * 0.55 + float(k % 3) * 0.55, -63.2 + rng.randf_range(-0.8, 0.8)), Vector3(ns, ns * 0.9, ns), Vector3(0, rng.randf() * 180.0, 0), Color(0.5, 0.46, 0.42).lerp(Color(0.35, 0.32, 0.3), rng.randf()))
+		Zones.wall(root, Vector3(0, 1.5, -63.4), Vector3(12.0, 3, 1.6))
+		Zones.interact(root, Vector3(0, 0, -61.0), "talk", "puerta_norte", "EXAMINAR", "")
 	var placed: int = 0
 	var tries: int = 0
 	while placed < 150 and tries < 1500:

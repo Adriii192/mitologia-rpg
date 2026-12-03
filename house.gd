@@ -557,7 +557,7 @@ static func build(root: Node3D) -> Dictionary:
 	bed(root, -11.9, 7.0, 3.0, 2.4, H1, Color(0.85, 0.82, 0.75), true, -1.0)
 	fb(root, -13.2, 5.4, 0.5, 0.5, 0.6, wood_dark, H1)
 	fb(root, -13.2, 8.6, 0.5, 0.5, 0.6, wood_dark, H1)
-	fb(root, -9.0, 0.6, 2.4, 0.6, 0.9, wood_dark, H1)
+	fb(root, -5.9, 0.6, 2.4, 0.6, 0.9, wood_dark, H1)
 	fb(root, -6.0, 12.5, 1.0, 1.0, 0.5, fab(Color(0.5, 0.3, 0.3)), H1)
 	Hfx.rug(root, Vector3(-9.0, H1 + 0.05, 7.0), 4.5, 5.0, Color(0.55, 0.45, 0.4))
 	lamp(root, Vector3(-9.0, H1 + 3.4, 7.0), 1.2, 12.0)
@@ -634,8 +634,6 @@ static func build(root: Node3D) -> Dictionary:
 	Hfx.plant(root, Vector3(-3.4, H1, 13.0), 1.0)
 	Hfx.plant(root, Vector3(13.0, H1, 5.0), 1.1)
 	Hfx.plant(root, Vector3(-5.5, H1, -0.5), 1.0)
-	# pasamanos de la escalera
-	Hfx.box(root, Vector3(1.55, 2.169 + 1.05, -0.1), Vector3(0.14, 0.1, 9.9), Color(0.42, 0.28, 0.18), Vector3(29.3, 0, 0))
 	Nature.flush(root)
 
 	# ---------- Puerta de entrada (se cierra tras la llegada) ----------

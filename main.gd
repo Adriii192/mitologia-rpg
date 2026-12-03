@@ -1008,7 +1008,7 @@ func _talk(id: String) -> void:
 			State.flags["barco_visto"] = true
 			lines = [["", "Subes a cubierta. La madera huele a cedro y a brea fresca."], ["", "En tu mochila, la Página suelta de Nauplio vibra un instante. Al sacarla, el papel está en blanco... y, despacio, aparece un trazo de tinta: una costa, y una luz muy pequeña."], ["Amaltea", "Eso no estaba antes."], ["Aris", "Creo que es una isla."], ["Nika", "Nauplio sabrá de qué isla se trata. Habrá que hablar con él en el puerto."]]
 	elif id == "puerta_norte":
-		lines = [["", "La verja del norte está atrancada desde hace años. Detrás, el camino se pierde entre pinos."], ["Nika", "Lleva al puerto de Amnisos. Se abrirá cuando haya paz en las Forjas, eso decía mi abuelo."]]
+		lines = [["", "Un desprendimiento de rocas cierra el camino del norte. Detrás, el sendero se pierde entre pinos."], ["Nika", "Lleva al puerto de Amnisos. Se abrirá cuando haya paz en las Forjas, eso decía mi abuelo."]]
 	elif id == "nauplio":
 		if State.flags.has("barco_visto") and not State.flags.has("nauplio_isla"):
 			State.flags["nauplio_isla"] = true
