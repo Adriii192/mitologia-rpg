@@ -96,7 +96,7 @@ static func build(root: Node3D) -> Dictionary:
 	Zones.tbox(root, Vector3(0, -3.2, 7.0), Vector3(100, 6, 2), "rock", Color(0.3, 0.22, 0.2), 4.0)
 	Zones.wall(root, Vector3(-50, -3, 38), Vector3(1, 8, 64))
 	Zones.wall(root, Vector3(50, -3, 38), Vector3(1, 8, 64))
-	var segs: Array = [[70.0, 52.0], [49.0, 33.0], [30.0, 18.0], [15.0, 6.0]]
+	var segs: Array = [[72.5, 52.0], [49.0, 33.0], [30.0, 18.0], [15.0, 6.0]]
 	for sg in segs:
 		var a: Array = sg
 		var za: float = float(a[0])

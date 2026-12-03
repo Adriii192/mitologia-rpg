@@ -222,6 +222,36 @@ static func build(shirt: Color, pants: Color, skin: Color, hair: Color, hair_sty
 		_box(body, Vector3(0, 0.55, -0.22), Vector3(0.1, 0.34, 0.015), tc.lightened(0.15))
 		for k in 4:
 			_box(body, Vector3(-0.24 + 0.16 * float(k), 0.52, -0.215), Vector3(0.012, 0.4, 0.01), tc.darkened(0.12))
+	if opts.has("peplos"):
+		var pe: Color = opts["peplos"]
+		# Falda larga hasta los tobillos y caida de tela sobre el torso
+		_cyl(body, Vector3(0, 0.46, 0), 0.34 * bulk, 0.5 * bulk, 0.98, pe)
+		_cyl(body, Vector3(0, 0.08, 0), 0.5 * bulk, 0.51 * bulk, 0.06, opts.get("hem", pe.darkened(0.3)))
+		for k in 7:
+			var fa: float = float(k) * TAU / 7.0
+			_box(body, Vector3(sin(fa) * 0.42 * bulk, 0.42, cos(fa) * 0.42 * bulk), Vector3(0.012, 0.8, 0.012), pe.darkened(0.12))
+		_rbox(body, Vector3(0, 1.28, -0.012), Vector3(0.68 * bulk, 0.56, 0.4), 0.1, pe)
+		_box(body, Vector3(0, 1.0, -0.215), Vector3(0.5, 0.26, 0.02), pe.lightened(0.08), Vector3(0, 0, 0))
+		_rbox(body, Vector3(0, 1.04, -0.01), Vector3(0.7 * bulk, 0.1, 0.42), 0.03, opts.get("rope", Color(0.8, 0.68, 0.35)))
+		for sxp in [-1.0, 1.0]:
+			_sph(body, Vector3(sxp * 0.3, 1.56, -0.02), 0.045, Color(0.85, 0.7, 0.3), Vector3.ONE, 0.35, 0.7)
+	if opts.has("mantle"):
+		var mc: Color = opts["mantle"]
+		_rbox(body, Vector3(-0.08, 1.46, 0.0), Vector3(0.78, 0.2, 0.46), 0.08, mc, Vector3.ZERO, 0.95)
+		_rbox(body, Vector3(0.2, 1.1, 0.2), Vector3(0.34, 0.8, 0.08), 0.03, mc, Vector3(4, 0, 0), 0.95)
+		_rbox(body, Vector3(0.25, 1.15, -0.2), Vector3(0.3, 0.7, 0.04), 0.02, mc.darkened(0.06), Vector3(0, 0, -6), 0.95)
+	if opts.has("loincloth"):
+		var lc: Color = opts["loincloth"]
+		# Torso desnudo: pectorales y abdomen marcados + taparrabos de cuero
+		for sxc in [-1.0, 1.0]:
+			_ell(body, Vector3(sxc * 0.17 * bulk, 1.36, -0.17), 0.15, Vector3(1.0, 0.8, 0.5), shirt.lightened(0.06))
+			for k in 3:
+				_ell(body, Vector3(sxc * 0.08 * bulk, 1.14 - 0.1 * float(k), -0.185), 0.07, Vector3(1.0, 0.7, 0.4), shirt.darkened(0.03))
+		_rbox(body, Vector3(0, 0.93, 0), Vector3(0.7 * bulk, 0.1, 0.42), 0.03, lc.darkened(0.3))
+		_rbox(body, Vector3(0, 0.66, -0.19), Vector3(0.36 * bulk, 0.5, 0.05), 0.03, lc)
+		_rbox(body, Vector3(0, 0.66, 0.19), Vector3(0.36 * bulk, 0.5, 0.05), 0.03, lc.darkened(0.08))
+		_box(body, Vector3(0, 0.45, -0.22), Vector3(0.36 * bulk, 0.04, 0.01), Color(0.8, 0.62, 0.25))
+		_rbox(body, Vector3(0, 0.93, -0.215), Vector3(0.1, 0.1, 0.03), 0.015, Color(0.85, 0.7, 0.3), Vector3.ZERO, 0.4, 0.7)
 	if opts.has("belt"):
 		_rbox(body, Vector3(0, 0.93, 0), Vector3(0.68 * bulk, 0.08, 0.4), 0.025, opts["belt"])
 		_rbox(body, Vector3(0, 0.93, -0.205), Vector3(0.1, 0.1, 0.03), 0.015, Color(0.85, 0.7, 0.3), Vector3.ZERO, 0.4, 0.7)
@@ -319,10 +349,12 @@ static func build(shirt: Color, pants: Color, skin: Color, hair: Color, hair_sty
 		arm.name = "ArmL" if sx2 < 0.0 else "ArmR"
 		arm.position = Vector3(sx2 * 0.42 * bulk, 1.52, 0)
 		body.add_child(arm)
-		_sph(arm, Vector3(0, -0.02, 0), 0.13, shirt)
+		_sph(arm, Vector3(0, -0.02, 0), 0.13, skin if (opts.has("peplos") or opts.has("loincloth")) else shirt)
 		if bool(opts.get("bare_arms", false)):
-			_cap(arm, Vector3(0, -0.15, 0), 0.115, 0.34, shirt)
-			_rbox(arm, Vector3(0, -0.31, 0), Vector3(0.23, 0.04, 0.23), 0.015, shirt.darkened(0.18))
+			var sleeve: Color = skin if (opts.has("peplos") or opts.has("loincloth")) else shirt
+			_cap(arm, Vector3(0, -0.15, 0), 0.115, 0.34, sleeve)
+			if sleeve == shirt:
+				_rbox(arm, Vector3(0, -0.31, 0), Vector3(0.23, 0.04, 0.23), 0.015, shirt.darkened(0.18))
 			_cap(arm, Vector3(0, -0.47, 0), 0.085, 0.4, skin)
 		else:
 			_cap(arm, Vector3(0, -0.3, 0), 0.105, 0.66, shirt)
@@ -430,6 +462,15 @@ static func build(shirt: Color, pants: Color, skin: Color, hair: Color, hair_sty
 		_rbox(body, Vector3(-0.27, 1.82, 0.1), Vector3(0.05, 0.14, 0.2), 0.02, hair)
 		_rbox(body, Vector3(0.27, 1.82, 0.1), Vector3(0.05, 0.14, 0.2), 0.02, hair)
 		_rbox(body, Vector3(0, 1.8, 0.27), Vector3(0.38, 0.14, 0.05), 0.02, hair)
+	if opts.has("laurel"):
+		for k in 9:
+			var la: float = lerpf(-1.1, 1.1, float(k) / 8.0)
+			_ell(body, Vector3(sin(la) * 0.28, 2.02 - absf(la) * 0.06, -cos(la) * 0.2 + 0.03), 0.04, Vector3(0.5, 0.3, 1.6), opts["laurel"], Vector3(0, rad_to_deg(la), 0), 0.3, 0.7)
+	if opts.has("flowers"):
+		for k in 7:
+			var fa2: float = lerpf(-1.2, 1.2, float(k) / 6.0)
+			_sph(body, Vector3(sin(fa2) * 0.29, 2.0 - absf(fa2) * 0.08, -cos(fa2) * 0.19), 0.035, Color(0.97, 0.97, 0.95), Vector3.ONE, 0.9)
+			_sph(body, Vector3(sin(fa2) * 0.29, 2.0 - absf(fa2) * 0.08, -cos(fa2) * 0.19 - 0.02), 0.014, Color(0.95, 0.8, 0.2), Vector3.ONE, 0.9)
 	if hood:
 		_ell(body, Vector3(0, 1.6, 0.18), 0.25, Vector3(1.25, 0.75, 0.85), shirt)
 		_ell(body, Vector3(0, 1.57, 0.14), 0.19, Vector3(1.2, 0.5, 0.9), shirt.darkened(0.1))
@@ -477,6 +518,10 @@ static func preset(label: String, col: Color) -> Node3D:
 		return build(Color(0.25, 0.42, 0.72), Color(0.22, 0.28, 0.45), Color(0.94, 0.73, 0.56), Color(0.45, 0.28, 0.14), "messy", true, Color(0.95, 0.95, 0.97), {"eye": Color(0.38, 0.24, 0.12), "tee": Color(0.96, 0.92, 0.82), "necklace": true, "brow": Color(0.3, 0.18, 0.09)})
 	if label == "Nika":
 		return build(Color(0.42, 0.47, 0.24), Color(0.45, 0.3, 0.2), Color(0.82, 0.6, 0.43), Color(0.22, 0.14, 0.09), "bun", false, Color(0.3, 0.2, 0.12), {"tunic": Color(0.4, 0.45, 0.24), "belt": Color(0.4, 0.26, 0.14), "vest": Color(0.42, 0.27, 0.16), "harness": Color(0.4, 0.26, 0.15), "quiver": true, "bare_arms": true, "sandals": true, "eye": Color(0.3, 0.27, 0.22), "mouth": "flat", "brow_tilt": -10.0, "brow": Color(0.15, 0.09, 0.06)})
+	if label == "Adrastea":
+		return build(Color(0.93, 0.74, 0.76), Color(0.93, 0.74, 0.76), Color(0.82, 0.58, 0.42), Color(0.2, 0.12, 0.08), "bun", false, Color(0.45, 0.3, 0.18), {"peplos": Color(0.93, 0.74, 0.76), "mantle": Color(0.68, 0.6, 0.45), "sandals": true, "bare_arms": true, "laurel": Color(0.85, 0.68, 0.25), "eye": Color(0.35, 0.25, 0.15)})
+	if label == "Ida":
+		return build(Color(0.5, 0.72, 0.92), Color(0.5, 0.72, 0.92), Color(0.85, 0.62, 0.45), Color(0.78, 0.58, 0.3), "long", false, Color(0.45, 0.3, 0.18), {"peplos": Color(0.5, 0.72, 0.92), "rope": Color(0.82, 0.7, 0.38), "sandals": true, "bare_arms": true, "flowers": true, "necklace": false, "eye": Color(0.45, 0.3, 0.12)})
 	if label == "Curete" or label == "Cirbas":
 		return build(Color(0.5, 0.45, 0.38), Color(0.78, 0.56, 0.4), Color(0.78, 0.56, 0.4), Color(0.1, 0.07, 0.05), "short", false, Color(0.35, 0.24, 0.14), {"armor": Color(0.72, 0.5, 0.22), "sandals": true, "beard": Color(0.1, 0.07, 0.05), "bare_arms": true, "bulk": 1.1, "pteruges": Color(0.6, 0.15, 0.12), "eye_scale": 1.2, "mouth": "open", "brow_tilt": -8.0, "eye": Color(0.3, 0.18, 0.1), "plume": Color(0.72, 0.12, 0.1)})
 	if label == "Anciano":
@@ -623,3 +668,9 @@ static func equip(model: Node3D, eq: Dictionary) -> void:
 		for k in 5:
 			_box(ao, Vector3(-0.26 + 0.13 * float(k), 0.9, -0.0), Vector3(0.1, 0.12, 0.43), Color(0.85, 0.8, 0.7))
 		_box(ao, Vector3(0, 1.0, -0.215), Vector3(0.5, 0.05, 0.02), Color(0.3, 0.2, 0.1))
+
+
+# Cíclope: torso y brazos desnudos, taparrabos de cuero, muy corpulento.
+static func cyclops_model(col: Color) -> Node3D:
+	var skin: Color = Color(0.82, 0.56, 0.4).lerp(col, 0.18)
+	return build(skin, skin.darkened(0.04), skin, Color(0.14, 0.09, 0.06), "short", false, Color(0.35, 0.24, 0.14), {"loincloth": col.darkened(0.25).lerp(Color(0.5, 0.35, 0.2), 0.5), "bulk": 1.38, "sandals": true, "bare_arms": true, "beard": Color(0.14, 0.09, 0.06), "mouth": "flat", "brow_tilt": -12.0})

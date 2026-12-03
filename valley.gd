@@ -250,7 +250,7 @@ static func _anvil(root: Node3D, pos: Vector3, rng: RandomNumberGenerator) -> vo
 	Zones.deco_box(g, Vector3(0, 1.72, 0), Vector3(2.4, 0.06, 0.9), Color(0.35, 0.35, 0.4))
 	# Martillo gigante apoyado
 	Zones.deco_box(g, Vector3(-2.2, 1.0, 1.5), Vector3(0.25, 2.4, 0.25), Color(0.4, 0.28, 0.16), Vector3(0, 0, 70))
-	Zones.deco_box(g, Vector3(-1.2, 2.0, 1.5), Vector3(0.9, 0.7, 0.7), iron)
+	Zones.deco_box(g, Vector3(-3.4, 1.45, 1.5), Vector3(0.7, 1.0, 0.9), iron, Vector3(0, 0, 70))
 	if rng.randf() < 0.5:
 		Fx.glow("cube", pos + Vector3(0, 1.8, 0), Vector3(1.4, 0.05, 0.5), Vector3.ZERO, Color(1.0, 0.55, 0.15))
 

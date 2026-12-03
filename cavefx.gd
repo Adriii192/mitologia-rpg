@@ -838,6 +838,8 @@ static func lair(root: Node3D, rng: RandomNumberGenerator, cradle: Vector3) -> v
 			continue
 		if sin(ca) > 0.85:
 			continue
+		if Vector2(cpos.x - cradle.x, cpos.z - cradle.z).length() < 10.0:
+			continue
 		var broken: bool = (k % 4 == 3)
 		var hcol: float = 8.5 if broken else 13.5
 		Nature.add("cyl", cpos + Vector3(0, hcol * 0.5, 0), Vector3(2.4, hcol, 2.4), Vector3.ZERO, stone)

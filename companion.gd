@@ -165,8 +165,12 @@ static func person(col: Color, label: String) -> Node3D:
 # Cíclope: persona gigante con un solo ojo grande en mitad de la cara.
 static func cyclops(col: Color, label: String, size: float = 2.3) -> Node3D:
 	var root := Node3D.new()
-	var p: Node3D = person(col, label)
-	p.scale = Vector3(size, size, size)
+	var p := Node3D.new()
+	var mdl: Node3D = Character.cyclops_model(col)
+	mdl.rotation.y = PI
+	p.add_child(mdl)
+	p.set_meta("fwd_pz", true)
+	p.scale = Vector3(size * 1.08, size, size * 1.08)
 	root.add_child(p)
 	var eye := Node3D.new()
 	eye.name = "Eye"

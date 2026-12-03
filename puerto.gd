@@ -275,6 +275,12 @@ static func build(root: Node3D) -> Dictionary:
 		Zones.portal(root, Vector3(-57.0, 0, 70.0), "brea", "Sendero a las Marismas de Brea", Color(0.9, 0.5, 0.2))
 		Zones.portal(root, Vector3(57.0, 0, 92.0), "lino", "Camino a los Campos de Lino", Color(0.5, 0.6, 1.0))
 		Zones.portal(root, Vector3(57.0, 0, 66.0), "cedro", "Sendero del Monte de los Cedros", Color(0.6, 0.9, 0.5))
+		# Columnas de luz para localizar cada sendero desde lejos + cartel de caminos junto a la llegada
+		for bp in [[Vector3(-57.0, 0, 70.0), Color(0.9, 0.5, 0.2)], [Vector3(57.0, 0, 92.0), Color(0.5, 0.6, 1.0)], [Vector3(57.0, 0, 66.0), Color(0.6, 0.9, 0.5)]]:
+			Zones.deco_box(root, (bp[0] as Vector3) + Vector3(0, 14.0, 0), Vector3(0.6, 28.0, 0.6), bp[1], Vector3.ZERO, 1.6)
+		Zones.deco_box(root, Vector3(4.0, 1.0, 94.0), Vector3(0.3, 2.0, 0.3), Color(0.4, 0.28, 0.16))
+		Zones.deco_box(root, Vector3(4.0, 1.9, 94.0), Vector3(1.8, 0.8, 0.12), Color(0.55, 0.4, 0.24))
+		Zones.interact(root, Vector3(4.0, 0, 92.6), "talk", "tablilla_caminos", "LEER", "")
 	Zones.portal(root, Vector3(0, 0, 104.0), "village", "Volver a Melisia", Color(0.3, 0.8, 0.5))
 	for lp in [Vector3(0, 6, 4), Vector3(-26, 6, 0), Vector3(26, 6, 0), Vector3(0, 6, -35)]:
 		var l1 := OmniLight3D.new()

@@ -35,6 +35,10 @@ static func build(root: Node3D) -> Dictionary:
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.85, 0.9, 0.97)
 	env.fog_density = 0.003
+	env.glow_enabled = false
+	for ch0 in root.get_children():
+		if ch0 is DirectionalLight3D:
+			(ch0 as DirectionalLight3D).shadow_enabled = false
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7771
 	# Mar de nubes y pilar central
@@ -42,18 +46,18 @@ static func build(root: Node3D) -> Dictionary:
 	sea.name = "CloudSea"
 	var pil := MeshInstance3D.new()
 	var pm := CylinderMesh.new()
-	pm.top_radius = 7.5
-	pm.bottom_radius = 11.0
+	pm.top_radius = 3.0
+	pm.bottom_radius = 5.0
 	pm.height = 90.0
 	pm.radial_segments = 14
 	pil.mesh = pm
 	pil.material_override = Tex.mat("rock", Color(0.62, 0.58, 0.55), 6.0)
 	pil.position = Vector3(0, 22, 0)
 	root.add_child(pil)
-	for k in 5:
+	for k in 3:
 		Nature.mountain(root, Vector3(cos(float(k) * 1.3) * 150.0, -24, sin(float(k) * 1.3) * 150.0), 36.0, 60.0 + float(k) * 8.0, rng, 0.3, false)
 	# Nubes sobre el mar de nubes
-	for k0 in 90:
+	for k0 in 45:
 		var ca: float = rng.randf() * TAU
 		var cr: float = rng.randf_range(16.0, 220.0)
 		var cs: float = rng.randf_range(10.0, 26.0)
@@ -159,21 +163,16 @@ static func _platform(root: Node3D, pos: Vector3, th: float, kind: String, idx: 
 		gl.name = "Top"
 	else:
 		Zones.deco_box(body, Vector3(0, size.y * 0.5 + 0.02, 0), Vector3(size.x + 0.1, 0.04, size.z + 0.1), Color(0.45, 0.62, 0.35))
-		# Pilar de roca hacia el vacio
-		var h: float = pos.y + 14.0
-		Zones.deco_box(root, Vector3(pos.x, pos.y - size.y * 0.5 - h * 0.5, pos.z), Vector3(0.9, h, 0.9), Color(0.42, 0.4, 0.4))
 
 
 static func _rest(root: Node3D, pos: Vector3, th: float, half: float, summit: bool, rng: RandomNumberGenerator) -> void:
 	var body := StaticBody3D.new()
 	_stone(root, body, pos + Vector3(0, -0.3, 0), Vector3(half * 2.0, 0.8, half * 2.0), Color(0.75, 0.7, 0.62), 0.0)
 	Zones.deco_box(body, Vector3(0, 0.42, 0), Vector3(half * 2.0 + 0.1, 0.05, half * 2.0 + 0.1), Color(0.45, 0.65, 0.35))
-	var h: float = pos.y + 14.0
-	Zones.deco_box(root, Vector3(pos.x, pos.y - 0.7 - h * 0.5, pos.z), Vector3(half * 0.8, h, half * 0.8), Color(0.42, 0.4, 0.4))
 	var inward := Vector3(-cos(th), 0, -sin(th))
 	Fx.brazier(root, pos + Vector3(0, 0, 0) + inward * 0.0 + Vector3(half - 0.8, 0, half - 0.8), Color(1.0, 0.7, 0.3), true, 1.2)
 	Fx.brazier(root, pos + Vector3(-half + 0.8, 0, half - 0.8), Color(1.0, 0.7, 0.3), false, 1.2)
-	_cp(root, pos + Vector3(0, 0.1, 0))
+	_cp(root, pos + Vector3(0, 0.1, 3.8 if summit else 0.0))
 	if not summit:
 		Nature.lush_tree(root, pos + Vector3(-half + 1.0, 0, -half + 1.0), rng, false, 0.5)
 		return

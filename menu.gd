@@ -16,6 +16,8 @@ var sel_mode: bool = false # false = lista del grupo, true = ficha del personaje
 var ov: Dictionary = {}    # cuadro de ayuda: {"title", "text", "pulse"}
 var ov_key: String = ""
 var bag_tab: int = 0
+var quest_tab: int = 0
+var quest_off: int = 0
 var bag_sel: String = ""
 var _tex: Dictionary = {}
 var slot_sel: String = "weapon"
@@ -29,7 +31,7 @@ var svc: SubViewportContainer
 var model: Node3D
 var spin: float = 0.0
 const SLOTS := ["weapon", "helmet", "armor", "shield"]
-const TABS := ["Estado", "Equipo", "Habilidades", "Parámetros", "Bolsa"]
+const TABS := ["Estado", "Equipo", "Habilidades", "Parámetros", "Bolsa", "Misiones"]
 const BAG_TABS := ["Equipo", "Consumibles", "Artefactos", "Clave"]
 const INFO := {
 	"0": ["ESTADO", "Aquí ves de un vistazo la vida (PV), los puntos de magia (PM) y la experiencia del personaje.\n\nAbajo aparece su punto fuerte: si equipas lo que le va, gana un plus extra en sus parámetros."],
@@ -37,6 +39,7 @@ const INFO := {
 	"2": ["HABILIDADES", "Las habilidades se usan en combate gastando PM.\n\nLos huecos con «?» están bloqueados: se desbloquean al subir de nivel, y cada personaje aprende las suyas."],
 	"3": ["PARÁMETROS", "Al subir de nivel ganas puntos (5 por nivel, 10 cada 10 niveles). Pulsa «+» para gastarlos:\n\nVida: aguantas más golpes.  PM: más magia.\nAtaque: más daño.  Defensa: menos daño físico.\nAt. Especial: más poder mágico.  Def. Especial: menos daño mágico.\nVelocidad: actúas antes.  Crítico: más golpes críticos.\nEvasión: esquivas más ataques."],
 	"4": ["BOLSA", "Aquí guardas todo lo que vas encontrando, ordenado en pestañas:\n\nEQUIPO: armas, cascos, armaduras y escudos (se equipan en la pestaña Equipo).\nCONSUMIBLES: pociones y éteres. Toca uno y luego toca a un personaje de la derecha para usarlo.\nARTEFACTOS: los objetos míticos especiales que irás consiguiendo.\nCLAVE: objetos importantes de la historia."],
+	"5": ["MISIONES", "Aquí ves lo que tienes entre manos, paso a paso, con una pista de dónde seguir.\n\nLas misiones terminadas pasan a la pestaña COMPLETADAS."],
 	"horn": ["EL CUERNO DE AMALTEA", "Aquí, en el MENÚ (el botón de arriba a la derecha de la pantalla), está el Cuerno de Amaltea, abajo a la izquierda.\n\nPúlsalo para viajar al campamento y volver después al mismo sitio.\n\nSolo funciona en lugares tranquilos: donde hay peligro, el cuerno se niega."],
 }
 
@@ -123,7 +126,7 @@ func _process(delta: float) -> void:
 
 func _tab_rect(i: int) -> Rect2:
 	var s: float = _s()
-	return Rect2((320.0 + float(i) * 168.0) * s, 14.0 * s, 160.0 * s, 52.0 * s)
+	return Rect2((300.0 + float(i) * 150.0) * s, 14.0 * s, 144.0 * s, 52.0 * s)
 
 
 func _close_rect() -> Rect2:
@@ -300,7 +303,7 @@ func handle_touch(pos: Vector2) -> void:
 			return
 		closed.emit()
 		return
-	for i in 5:
+	for i in 6:
 		if _tab_rect(i).has_point(pos):
 			if tut >= 0 and i != 1:
 				return
@@ -389,6 +392,18 @@ func handle_touch(pos: Vector2) -> void:
 					if bag_sel != "":
 						_note("Toca a quién quieres darle el objeto (personajes de la derecha).")
 					return
+	elif page == 5:
+		for i in 2:
+			if _sub_rect(i).has_point(pos):
+				quest_tab = i
+				quest_off = 0
+				return
+		if _sub_rect(2).has_point(pos):
+			quest_off = maxi(0, quest_off - 1)
+			return
+		if _sub_rect(3).has_point(pos):
+			quest_off += 1
+			return
 	elif page == 3:
 		if _pend_total(f) > 0 and _accept_rect().has_point(pos):
 			f.pend = {}
@@ -505,7 +520,7 @@ func _draw() -> void:
 	ui.draw_rect(Rect2(0, 0, v.x, 80.0 * s), Color(0.1, 0.12, 0.25, 1.0))
 	_txt("MENÚ", Vector2(30.0 * s, 52.0 * s), 38.0, Color(0.95, 0.8, 0.35))
 	var f = State.party[who]
-	for i in 5:
+	for i in 6:
 		var r: Rect2 = _tab_rect(i)
 		var sel: bool = sel_mode and i == page
 		_panel(r, Color(0.3, 0.38, 0.65, 1.0) if sel else Color(0.13, 0.16, 0.3, 1.0), gold if sel else Color(0.4, 0.45, 0.6))
@@ -514,7 +529,7 @@ func _draw() -> void:
 			_dot(r.position + Vector2(r.size.x - 8.0 * s, 8.0 * s))
 	_panel(_close_rect(), Color(0.4, 0.15, 0.15, 1.0), Color(0.9, 0.5, 0.4))
 	_ctr("X", _close_rect(), 28.0)
-	_txt("Dracmas: %d" % State.dracmas, Vector2(v.x - 400.0 * s, 52.0 * s), 26.0, Color(1.0, 0.88, 0.4))
+	_txt("Dracmas: %d" % State.dracmas, Vector2(34.0 * s, 622.0 * s), 20.0, Color(1.0, 0.88, 0.4))
 	# Panel izquierdo
 	_panel(Rect2(20.0 * s, 78.0 * s, 270.0 * s, v.y - 98.0 * s), Color(0.09, 0.1, 0.2, 1.0), Color(0.3, 0.35, 0.55))
 	if sel_mode:
@@ -563,6 +578,8 @@ func _draw() -> void:
 		_draw_skills(f)
 	elif page == 4:
 		_draw_bag()
+	elif page == 5:
+		_draw_quests()
 	else:
 		_draw_stats(f)
 	if note_t > 0.0:
@@ -674,6 +691,64 @@ func _draw_bag() -> void:
 		_txt(ds, Vector2(r.position.x + 18.0 * s, r.position.y + 54.0 * s), 17.0, Color(0.75, 0.78, 0.88))
 		if right != "":
 			_txt(right, Vector2(r.end.x - 260.0 * s, r.position.y + 38.0 * s), 20.0, Color(1.0, 0.9, 0.5))
+
+
+func _draw_quests() -> void:
+	var s: float = _s()
+	var gold := Color(0.85, 0.7, 0.3)
+	var names := ["Activas", "Completadas"]
+	for i in 2:
+		var sr: Rect2 = _sub_rect(i)
+		_panel(sr, Color(0.3, 0.38, 0.65, 1.0) if i == quest_tab else Color(0.13, 0.16, 0.3, 1.0), gold if i == quest_tab else Color(0.4, 0.45, 0.6))
+		_ctr(names[i], sr, 21.0)
+	for j in 2:
+		var ar: Rect2 = _sub_rect(2 + j)
+		_panel(ar, Color(0.13, 0.16, 0.3, 1.0), Color(0.4, 0.45, 0.6))
+		_ctr("▲ Subir" if j == 0 else "▼ Bajar", ar, 19.0)
+	var shown: Array = []
+	for q in State.quest_log():
+		var qa: Array = q
+		var steps: Array = qa[1]
+		var all_done: bool = true
+		for st in steps:
+			if not bool((st as Array)[1]):
+				all_done = false
+		if (quest_tab == 1) == all_done:
+			shown.push_front(qa)
+	quest_off = clampi(quest_off, 0, maxi(shown.size() - 1, 0))
+	shown = shown.slice(quest_off)
+	var w: float = _cr() - 320.0 * s
+	if shown.is_empty():
+		var er := Rect2(320.0 * s, 150.0 * s, w, 90.0 * s)
+		_panel(er, Color(0.11, 0.13, 0.26, 1.0), Color(0.3, 0.35, 0.55), 2)
+		_ctr("Nada por aquí de momento." if quest_tab == 0 else "Aún no has completado ninguna misión.", er, 24.0, Color(0.7, 0.72, 0.8))
+		return
+	var y: float = 142.0 * s
+	for qa in shown:
+		var steps2: Array = (qa as Array)[1]
+		var h: float = (64.0 + float(steps2.size()) * 32.0) * s
+		var hint_given: bool = false
+		for st2 in steps2:
+			if not bool((st2 as Array)[1]):
+				h += 62.0 * s
+				break
+		if y + h > _v().y - 10.0 * s:
+			_txt("▼ Hay más misiones: pulsa «Bajar»", Vector2(330.0 * s, _v().y - 24.0 * s), 20.0, Color(0.85, 0.85, 0.5))
+			break
+		var r := Rect2(320.0 * s, y, w, h)
+		_panel(r, Color(0.11, 0.13, 0.26, 1.0), Color(0.3, 0.35, 0.55), 2)
+		_txt(str((qa as Array)[0]), Vector2(r.position.x + 18.0 * s, r.position.y + 34.0 * s), 26.0, Color(1.0, 0.9, 0.5))
+		var ty: float = r.position.y + 68.0 * s
+		for st3 in steps2:
+			var sa: Array = st3
+			var dn: bool = bool(sa[1])
+			_txt(("✔ " if dn else "• ") + str(sa[0]), Vector2(r.position.x + 24.0 * s, ty), 21.0, Color(0.55, 0.85, 0.55) if dn else Color(1, 1, 1))
+			ty += 32.0 * s
+			if not dn and not hint_given:
+				hint_given = true
+				ui.draw_multiline_string(ThemeDB.fallback_font, Vector2(r.position.x + 48.0 * s, ty - 4.0 * s), "Pista: " + str(sa[2]), HORIZONTAL_ALIGNMENT_LEFT, w - 72.0 * s, int(18.0 * s), -1, Color(0.95, 0.8, 0.5))
+				ty += 62.0 * s
+		y += h + 12.0 * s
 
 
 func _draw_state(f) -> void:

@@ -57,7 +57,7 @@ const KEY_ITEMS := {
 	"_brea": {"name": "Brea de pino", "desc": "Un bloque de brea negra del corazón del pantano, aún tibio. Sella cualquier casco contra el agua. (Material del barco)"},
 	"_cedro": {"name": "Madera de cedro", "desc": "Una rama de cedro sagrado, recta, ligera y fragante. Cirbas dirá que no hay mejor madera para un casco. (Material del barco)"},
 	"_pagina": {"name": "Página suelta", "desc": "Una hoja gastada que Nauplio guarda desde una tormenta. La letra no es de nadie conocido... pero el papel huele igual que tu libro."},
-	"_lista_barco": {"name": "Lista del barco", "desc": "Para el barco de Cirbas: madera de cedro, brea de pino y lino de vela. Nauplio dice que las tres cosas se hallan lejos del valle."},
+	"_lista_barco": {"name": "Lista del barco", "desc": "Para el barco de Cirbas: madera de cedro, brea de pino y lino de vela. Brea: marismas al OESTE del puerto. Lino: campos al ESTE. Cedro: monte alto al SURESTE. Cada sendero tiene una columna de luz."},
 	"_sello": {"name": "Sello antiguo", "desc": "Un sello grabado que abre una puerta olvidada."},
 }
 const SLOT_NAMES := {"weapon": "Arma", "helmet": "Casco", "armor": "Armadura", "shield": "Escudo"}
@@ -345,6 +345,52 @@ static func _pct_from(fl) -> int:
 			if fl.has(m):
 				c += 1
 	return int(round(100.0 * float(c) / float(MILESTONES.size())))
+
+
+# ---------- Diario de misiones ----------
+# Cada mision: [titulo, [[paso, hecho, pista], ...], completada]
+static func quest_log() -> Array:
+	var f := flags
+	var out: Array = []
+	if f.has("intro_done") and not f.has("cap1_done"):
+		var st: Array = [
+			["Entrar en la cueva del monte", f.has("cave_enter"), "Está al fondo del Bosque de Creta, siguiendo el sendero desde la aldea."],
+			["Abrir la puerta de las tres torres", f.has("cave_door"), "Cada torre tiene una gema (roja, azul y dorada). Los grabados del suelo indican el orden."],
+			["Derrotar a la gran arpía", f.has("boss_done"), "Su guarida está al fondo de la cueva, tras la puerta."],
+			["Averiguar quién llora en la cuna", f.has("cuna_done"), "Acércate a la cuna al fondo de la cueva."]]
+		out.append(["El llanto de la cueva", st, false])
+	if f.has("cap2_enter") and not f.has("ciclopes_joined"):
+		var st2: Array = [
+			["Cruzar la puerta del ojo", f.has("forja_enter"), "Está al norte del Valle de las Forjas, con un ojo grabado."],
+			["Cruzar el puente roto de la Forja", f.has("campe_seen"), "Hay huecos: salta con carrerilla. Los braseros marcan el camino."],
+			["Derrotar a Campe, la carcelera", defeated.has("campe") or f.has("forja_done"), "Está al fondo de la Forja, delante de los gigantes."],
+			["Liberar a los cíclopes", f.has("ciclopes_joined"), "Habla con Brontes, Steropes y Arges."]]
+		out.append(["Los gigantes encadenados", st2, false])
+	if f.has("barco_quest"):
+		var st3: Array = [
+			["Madera de cedro", f.has("cedro"), "Monte de los Cedros, al SURESTE del puerto (columna de luz verde). Sube en espiral hasta el cedro de la cima; allí hay un portal para bajar."],
+			["Brea de pino", f.has("brea"), "Marismas de Brea, al OESTE del puerto (columna de luz naranja). La brea está en el centro del pantano."],
+			["Lino de vela", f.has("lino"), "Campos de Lino, al ESTE del puerto (columna de luz azul). La Tejedora del campo te lo da."],
+			["Llevar los materiales a Cirbas", f.has("barco_listo"), "Cirbas está junto a la tienda, en el campamento."]]
+		out.append(["Un barco para el libro", st3, f.has("barco_listo")])
+	if f.has("barco_listo"):
+		var st4: Array = [
+			["Zarpar hacia la Isla que Guarda", f.has("isla_llegada"), "Habla con Nauplio en el puerto, o sube al barco del embarcadero."],
+			["Abrir el arco con las runas", f.has("isla_arco"), "Toca las piedras rúnicas de la playa en el orden que cuenta el cartel del camino."],
+			["Derrotar a Talos", f.has("talos_done"), "El gigante de bronce duerme al final del Sendero de Bronce."]]
+		out.append(["La Isla que Guarda", st4, f.has("talos_done")])
+	if f.has("talos_done"):
+		var st5: Array = [
+			["Llegar al Arrecife de Tritón", f.has("arrecife_llegada"), "Navega de nuevo desde el embarcadero y elige el arrecife."],
+			["Abrir las cuatro compuertas", f.has("arrecife_compuertas"), "Hay cuatro ruedas junto a la calzada. Cada una abre varias compuertas."]]
+		out.append(["El Arrecife de Tritón", st5, f.has("arrecife_compuertas")])
+	var pend: Array = []
+	for r in RELICS.keys():
+		if f.has(str(RELICS[r]["flag"])) and not f.has(str(r)):
+			pend.append(str(RELICS[r]["name"]))
+	if not pend.is_empty():
+		out.append(["Reliquias por depositar", [["Dejar en el altar del campamento: " + ", ".join(pend), false, "El altar está al este del campamento, junto a las columnas."]], false])
+	return out
 
 
 static func progress_pct() -> int:

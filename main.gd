@@ -1053,7 +1053,7 @@ func _talk(id: String) -> void:
 			lines = [["", "El cedro susurra con el viento. Ya tienes su rama."]]
 		else:
 			State.flags["cedro"] = true
-			lines = [["", "El cedro es más viejo que el puerto, que la aldea... quizá que el mar. Su madera huele a miel y a resina."], ["Aris", "Con permiso. Solo una rama."], ["Amaltea", "Si el árbol protesta, que conste que fue idea tuya."], ["", "Una rama cae suavemente en tus manos. ¡Has conseguido: Madera de cedro! (Materiales del barco: %d de 3)" % _barco_mats()]]
+			lines = [["", "El cedro es más viejo que el puerto, que la aldea... quizá que el mar. Su madera huele a miel y a resina."], ["Aris", "Con permiso. Solo una rama."], ["Amaltea", "Si el árbol protesta, que conste que fue idea tuya."], ["", "Una rama cae suavemente en tus manos. ¡Has conseguido: Madera de cedro! (Materiales del barco: %d de 3)" % _barco_mats()], ["Nika", "Hay un portal brillante en una esquina de la cima: te baja directo al puerto. No hace falta saltar."]]
 	elif id.begins_with("marea_"):
 		_turn_wheel(int(id.trim_prefix("marea_")))
 		return
@@ -1117,6 +1117,8 @@ func _talk(id: String) -> void:
 		lines = [["", "Un templete de columnas blancas. El tridente de la estatua gotea, aunque lleva semanas sin llover."], ["Amaltea", "Mejor no tocar nada del vecino del mar."]]
 	elif id == "derrumbe":
 		lines = [["", "Un montón de rocas enormes cierra el sendero del este, justo donde acaba la fuente."], ["Aris", "Parece reciente. Pesan demasiado para moverlas."], ["Amaltea", "Y fíjate: están calientes. Las rocas, digo. Qué cosas."]]
+	elif id == "tablilla_caminos":
+		lines = [["", "Un cartel de madera con tres flechas pintadas a mano:"], ["", "OESTE (naranja): Marismas de Brea. Brea de pino.   ESTE (azul): Campos de Lino. Lino de vela.   SURESTE (verde): Monte de los Cedros. Madera de cedro."], ["Nika", "Cada sendero termina en un portal con una columna de luz del mismo color. No tiene pérdida."]]
 	elif id == "pastor":
 		lines = [["Pastor", "Mis cabras llevan desde anoche mirando hacia la cueva y sin comer. Y la tuya también mira, ¿te has fijado?"], ["Amaltea", "Yo miro lo que me da la gana."]]
 	elif id == "aldeano":
@@ -1355,7 +1357,8 @@ func _play_nauplio() -> void:
 		["Aris", "¿Y su barco? Parece..."],
 		["Nauplio", "Partido por la mitad. Un golpe de mar, un mal día. Aquí no queda nadie que sepa hacer uno nuevo, ni madera que valga."],
 		["Nika", "En el campamento tenemos a Cirbas, que es carpintero. Si le consigues los materiales, quizá..."],
-		["Nauplio", "Cedro de monte alto, brea de pino viejo y lino para la vela. Las tres cosas están lejos de este puerto, pero las hay. Apúntalo."],
+		["Nauplio", "Cedro de monte alto, brea de pino viejo y lino para la vela. Y sé dónde: la brea, en las marismas al OESTE, siguiendo la costa bajo los acantilados. El lino, en los campos al ESTE, pasado el mercado. Y el cedro, en el monte más alto del SURESTE: allí solo llega quien salta."],
+		["Nauplio", "Mira hacia los extremos del puerto cuando caiga el sol: cada sendero tiene una luz que se ve desde lejos. Y hay un cartel junto al camino por el que habéis llegado."],
 		["Nauplio", "Cuando tengáis las tres, el mar será vuestro. Y quizá las islas respondan a tu libro, muchacho."],
 	])
 	State.flags["pagina"] = true
@@ -1760,7 +1763,7 @@ func _gate2() -> void:
 		State.flags["gate2_open"] = true
 		await _run_dialog([
 			["", "Una puerta colosal, mucho más alta que cualquier casa. Sobre ella, un único ojo grabado brilla como una brasa."],
-			["Aris", "Esto no lo ha hecho nadie normal. Ni nadie con dos ojos."],
+			["Aris", "Esto no lo ha hecho nadie normal. Mira el tamaño de esa puerta."],
 			["", "Del otro lado llegan golpes lentos y profundos. Cada uno hace temblar las piedras."],
 			["Amaltea", "Yo propongo no llamar. Ni tocar. Ni mirar mucho."],
 			["", "El ojo parpadea. Las hojas de la puerta se abren solas, lentas, soltando una bocanada de aire ardiente."],
@@ -1918,7 +1921,7 @@ func _update_checkpoints(drop: float) -> void:
 					_show_hint("Punto de control alcanzado.", 2.5)
 	# Caida al vacio: vuelta al ultimo descanso
 	if pp.y < cedro_cp.y - drop and not cine_active:
-		player.global_position = cedro_cp
+		player.global_position = cedro_cp + Vector3(0, 0.3, 0)
 		player.velocity = Vector3.ZERO
 		_show_hint("¡Has caído! Vuelves al último descanso.", 2.5)
 		var tw0 := create_tween()
@@ -2169,17 +2172,17 @@ func _santuario() -> void:
 	var lines: Array = []
 	if nuevos.is_empty():
 		if State.flags.has("rel_diente") or State.flags.has("rel_pluma") or State.flags.has("rel_rayo"):
-			lines = [["", "Los pedestales brillan con suavidad. Las reliquias de vuestro viaje velan el campamento."], ["Amaltea", "Aún quedan huecos. Qué mala educación la de los objetos míticos, no venir solos."]]
+			lines = [["", "Las reliquias de vuestro viaje velan el campamento. El altar se ensancha con cada una."], ["Amaltea", "Tiene aspecto de que le cabrán más. A estas cosas les gusta llegar en grupo."]]
 		else:
-			lines = [["", "Un santuario de columnas, con pedestales vacíos. Parece esperar algo."]]
+			lines = [["", "Un altar de piedra bajo un tejado de columnas. Parece esperar algo."]]
 		await _run_dialog(lines)
 		return
 	if not State.flags.has("santuario_visto"):
 		State.flags["santuario_visto"] = true
-		lines.append(["Cirbas", "Lo levanté mientras buscabais. Tres pedestales, por si el libro os trae cosas que pesen más de lo que parecen."])
+		lines.append(["Cirbas", "Lo levanté mientras buscabais. Un altar para lo que el libro os traiga. Cada reliquia tendrá su pedestal, y si hace falta más sitio, lo ampliamos."])
 	for r in nuevos:
 		State.flags[r] = true
-		lines.append(["", "Dejas «%s» sobre el pedestal. La gema se enciende. (%s para todo el grupo)" % [State.RELICS[r]["name"], State.RELICS[r]["text"]]])
+		lines.append(["", "Dejas «%s» sobre el altar. Un pedestal se alza para recibirla y su gema se enciende. (%s para todo el grupo)" % [State.RELICS[r]["name"], State.RELICS[r]["text"]]])
 	for p in State.party:
 		State.refresh(p)
 	Santuario.build(zone)
@@ -2862,6 +2865,7 @@ func _end_chapter() -> void:
 	await _cwalk(ida, cp + Vector3(1.4, 0.0, 1.8), 1.8)
 	_face(ad, player.position.x - ad.position.x, player.position.z - ad.position.z)
 	_face(ida, player.position.x - ida.position.x, player.position.z - ida.position.z)
+	_cset(cp + Vector3(3.0, 1.7, 6.0), cp + Vector3(-0.3, 1.1, 1.8))
 	await _cd([
 		["Adrastea", "¡Amaltea! Menos mal, empezábamos a preocuparnos. Se oyó el chillido desde el valle... ¿Han sido estos jóvenes?"],
 		["Ida", "Entonces les debemos mucho más de lo que podemos decir. Dinos, Amaltea, ¿cómo está el pequeño Zeus?"],
