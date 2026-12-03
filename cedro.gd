@@ -25,8 +25,8 @@ static func build(root: Node3D) -> Dictionary:
 	var env: Environment = Zones.environment(root, Color(0.62, 0.8, 0.97), Color(0.8, 0.82, 0.88), 0.85, 1.0, Color(1.0, 0.95, 0.85))
 	var sky_mat := ProceduralSkyMaterial.new()
 	sky_mat.sky_top_color = Color(0.2, 0.42, 0.85)
-	sky_mat.sky_horizon_color = Color(0.9, 0.93, 0.98)
-	sky_mat.ground_horizon_color = Color(0.9, 0.93, 0.98)
+	sky_mat.sky_horizon_color = Color(0.8, 0.88, 0.97)
+	sky_mat.ground_horizon_color = Color(0.7, 0.8, 0.92)
 	sky_mat.ground_bottom_color = Color(0.85, 0.9, 0.98)
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
@@ -38,7 +38,7 @@ static func build(root: Node3D) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7771
 	# Mar de nubes y pilar central
-	var sea := Zones.deco_box(root, Vector3(0, -22, 0), Vector3(900, 1, 900), Color(0.96, 0.97, 1.0))
+	var sea := Zones.deco_box(root, Vector3(0, -22, 0), Vector3(900, 1, 900), Color(0.66, 0.76, 0.9))
 	sea.name = "CloudSea"
 	var pil := MeshInstance3D.new()
 	var pm := CylinderMesh.new()
@@ -52,6 +52,12 @@ static func build(root: Node3D) -> Dictionary:
 	root.add_child(pil)
 	for k in 5:
 		Nature.mountain(root, Vector3(cos(float(k) * 1.3) * 150.0, -24, sin(float(k) * 1.3) * 150.0), 36.0, 60.0 + float(k) * 8.0, rng, 0.3, false)
+	# Nubes sobre el mar de nubes
+	for k0 in 90:
+		var ca: float = rng.randf() * TAU
+		var cr: float = rng.randf_range(16.0, 220.0)
+		var cs: float = rng.randf_range(10.0, 26.0)
+		Nature.add("blob", Vector3(cos(ca) * cr, -21.0 + rng.randf() * 0.8, sin(ca) * cr), Vector3(cs, cs * 0.28, cs * 0.8), Vector3(0, rng.randf() * 180.0, 0), Color(0.8, 0.86, 0.95).lerp(Color(0.6, 0.7, 0.86), rng.randf()))
 	# Base de salida
 	Zones.tbox(root, BASE_C + Vector3(0, -0.5, 0), Vector3(10, 1, 10), "rock", Color(0.8, 0.76, 0.7), 2.0)
 	Zones.wall(root, BASE_C + Vector3(0, 1, 5.3), Vector3(10, 3, 0.5))
