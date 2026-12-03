@@ -226,6 +226,16 @@ static func build(root: Node3D) -> Dictionary:
 	Nature.mountain(root, Vector3(-130, -2, 40), 44.0, 46.0, rng, 0.35, false)
 	Nature.mountain(root, Vector3(130, -2, 30), 44.0, 50.0, rng, 0.35, false)
 	Nature.mountain(root, Vector3(0, -2, 190), 50.0, 40.0, rng, 0.35, false)
+	# Horizonte en tierra: suelo lejano (sin tapar el mar) y arboleda tras los muros
+	var fgc := Color(0.34, 0.54, 0.28)
+	Zones.deco_box(root, Vector3(0, -0.62, 300), Vector3(900, 1, 380), fgc)
+	Zones.deco_box(root, Vector3(-290, -0.62, 43), Vector3(450, 1, 134), fgc)
+	Zones.deco_box(root, Vector3(290, -0.62, 43), Vector3(450, 1, 134), fgc)
+	for k3 in 60:
+		var fx: float = rng.randf_range(68.0, 150.0) * (1.0 if k3 % 2 == 0 else -1.0)
+		Nature.lush_tree(root, Vector3(fx, 0, rng.randf_range(-15.0, 190.0)), rng, false, rng.randf_range(1.0, 1.5))
+	for k4 in 24:
+		Nature.lush_tree(root, Vector3(rng.randf_range(-140.0, 140.0), 0, rng.randf_range(118.0, 170.0)), rng, false, rng.randf_range(1.0, 1.5))
 	Nature.sea_stack(root, Vector3(-50, 0, -60), 4.0, 11.0, rng)
 	Nature.sea_stack(root, Vector3(54, 0, -48), 3.5, 9.0, rng)
 	Nature.sea_stack(root, Vector3(34, 0, -90), 5.0, 14.0, rng)
@@ -266,12 +276,6 @@ static func build(root: Node3D) -> Dictionary:
 		Zones.portal(root, Vector3(57.0, 0, 92.0), "lino", "Camino a los Campos de Lino", Color(0.5, 0.6, 1.0))
 		Zones.portal(root, Vector3(57.0, 0, 66.0), "cedro", "Sendero del Monte de los Cedros", Color(0.6, 0.9, 0.5))
 	Zones.portal(root, Vector3(0, 0, 104.0), "village", "Volver a Melisia", Color(0.3, 0.8, 0.5))
-	for k in 120:
-		var gpos := Vector3(rng.randf_range(-58.0, 58.0), 0.005 + float(k) * 0.00015, rng.randf_range(-19.0, 104.0))
-		var gcol: Color = Color(0.42, 0.72, 0.28).lerp(Color(0.2, 0.5, 0.2), rng.randf())
-		if k % 4 == 0:
-			gcol = Color(0.62, 0.74, 0.3)
-		Nature.add("blob", gpos, Vector3(rng.randf_range(3.0, 8.0), 0.03, rng.randf_range(2.5, 6.5)), Vector3(0, rng.randf() * 180.0, 0), gcol)
 	for lp in [Vector3(0, 6, 4), Vector3(-26, 6, 0), Vector3(26, 6, 0), Vector3(0, 6, -35)]:
 		var l1 := OmniLight3D.new()
 		l1.light_color = Color(1.0, 0.92, 0.78)
