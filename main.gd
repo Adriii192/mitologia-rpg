@@ -1138,7 +1138,17 @@ func _talk(id: String) -> void:
 		else:
 			lines = [["Arges", "Con una sola vista se ven muchas cosas, y ninguna buena."]]
 	elif id == "brontes_camp":
-		lines = [["Brontes", "Trae metales y dracmas, y trabajaremos vuestro equipo. Todavía estoy calentando los brazos."], ["Amaltea", "Qué gente tan útil."]]
+		if not State.flags.has("forja_camp"):
+			State.flags["forja_camp"] = true
+			await _run_dialog([["Brontes", "Ya tengo yunque, martillo y tres hermanos que no callan. Trae dracmas y forjaremos equipo digno."], ["Amaltea", "Qué gente tan útil."]])
+		await _shop("Forja de Brontes", [["item", "espada_ciclope", 220], ["item", "yelmo_ciclope", 160], ["item", "escudo_ciclope", 200], ["item", "coraza_ciclope", 260]], "Brontes")
+		return
+	elif id == "tejedora_camp":
+		if not State.flags.has("tejedora_camp_vista"):
+			State.flags["tejedora_camp_vista"] = true
+			await _run_dialog([["Tejedora", "Me quedó lino de sobra y ningún telar donde tejerlo. Aquí hay hogueras, gente y una cabra con opiniones. Me quedo."], ["Amaltea", "Bienvenida. Las opiniones son gratis."], ["Tejedora", "Mis hierbas no. Pero para vosotros, precio de amigos."]])
+		await _shop("Provisiones de la Tejedora", [["cons", "pocion", 20], ["cons", "eter", 30], ["cons", "elixir", 70]], "Tejedora")
+		return
 	elif id == "steropes_camp":
 		lines = [["Steropes", "Dicen que en el norte hay un puerto con un marino que busca un libro. No es asunto mío, pero el viento no deja de repetirlo."]]
 	elif id == "arges_camp":
@@ -1957,6 +1967,43 @@ func _golem_defeated() -> void:
 	_cine_end()
 	_show_hint("¡Has conseguido: Brea de pino! (Materiales del barco: %d de 3)" % _barco_mats(), 6.0)
 	_autosave()
+
+
+# Tienda del campamento: stock = [[tipo ("item" o "cons"), id, precio], ...]
+func _shop(title: String, stock: Array, who: String) -> void:
+	while true:
+		var opts: Array = []
+		for e in stock:
+			var nm: String = ""
+			var tag: String = ""
+			if e[0] == "item":
+				nm = str(State.ITEMS[e[1]]["name"])
+				if State.inventory.has(str(e[1])):
+					tag = "  (ya lo tienes)"
+			else:
+				nm = str(State.CONSUMABLES[e[1]]["name"])
+				tag = "  (tienes %d)" % int(State.cons.get(str(e[1]), 0))
+			opts.append("%s: %d dracmas%s" % [nm, int(e[2]), tag])
+		opts.append("Salir")
+		var pick: int = await _choose("%s  |  Dracmas: %d" % [title, State.dracmas], opts)
+		if pick >= stock.size():
+			return
+		var it: Array = stock[pick]
+		var price: int = int(it[2])
+		if it[0] == "item" and State.inventory.has(str(it[1])):
+			await _run_dialog([[who, "Ese ya lo tienes. Equípalo desde el MENÚ."]])
+		elif State.dracmas < price:
+			await _run_dialog([[who, "Te faltan dracmas (%d). Los enemigos suelen soltar algunas." % price]])
+		elif it[0] == "cons" and int(State.cons.get(str(it[1]), 0)) >= State.MAX_STACK:
+			await _run_dialog([[who, "No te caben más."]])
+		else:
+			State.dracmas -= price
+			if it[0] == "item":
+				State.give_item(str(it[1]))
+			else:
+				State.add_cons(str(it[1]), 1)
+			ui.queue_redraw()
+			_autosave()
 
 
 func _santuario() -> void:

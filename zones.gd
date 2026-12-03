@@ -336,6 +336,16 @@ static func build_camp(root: Node3D) -> Dictionary:
 		box(root, Vector3(13.5, 0.5, -1.5), Vector3(1.8, 1.0, 1.2), Color(0.3, 0.3, 0.34))
 		deco_box(root, Vector3(13.5, 1.1, -1.5), Vector3(2.4, 0.3, 1.0), Color(0.2, 0.2, 0.24))
 
+	if State.flags.has("barco_listo"):
+		var tej: Node3D = Companion.person(Color(0.55, 0.4, 0.62), "Tejedora")
+		tej.name = "TejedoraCamp"
+		tej.position = Vector3(-8.5, 0, 6.5)
+		tej.rotation.y = deg_to_rad(60.0)
+		root.add_child(tej)
+		interact(root, tej.position + Vector3(1.6, 0, 0), "talk", "tejedora_camp", "HABLAR", "")
+		box(root, Vector3(-9.8, 0.45, 7.8), Vector3(1.6, 0.9, 1.0), Color(0.5, 0.36, 0.22))
+		deco_box(root, Vector3(-9.8, 1.0, 7.8), Vector3(2.0, 0.2, 1.3), Color(0.7, 0.35, 0.4))
+
 	Campfx.forest(root, cfr)
 	Campfx.props(root, cfr)
 	Campfx.fireflies(root, cfr)

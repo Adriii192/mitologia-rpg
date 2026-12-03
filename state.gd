@@ -32,10 +32,15 @@ const ITEMS := {
 	"escudo_hoplita": {"name": "Escudo hoplita", "slot": "shield", "desc": "Redondo y pesado. Tiene plumas oscuras enganchadas.", "def": 5, "sdef": 3, "spd": -1},
 	"yelmo_forja": {"name": "Yelmo de forja", "slot": "helmet", "desc": "Bronce recién martillado. Aún conserva el calor de la fragua.", "def": 4, "sdef": 3, "hp": 8},
 	"espada_trueno": {"name": "Espada del trueno", "slot": "weapon", "desc": "Forjada por los cíclopes. El bronce zumba como antes de una tormenta.", "atk": 14, "crit": 4},
+	"espada_ciclope": {"name": "Espada del cíclope", "slot": "weapon", "desc": "Hoja ancha que Brontes forjó con hierro de meteorito.", "atk": 18, "crit": 5},
+	"yelmo_ciclope": {"name": "Yelmo del cíclope", "slot": "helmet", "desc": "Bronce grueso con un hueco para un solo ojo. A ti te sirve igual.", "def": 6, "sdef": 5, "hp": 12},
+	"coraza_ciclope": {"name": "Coraza del cíclope", "slot": "armor", "desc": "Placas de forja superpuestas. Pesa, pero casi nada la atraviesa.", "def": 9, "sdef": 4, "hp": 20, "spd": -1},
+	"escudo_ciclope": {"name": "Escudo del cíclope", "slot": "shield", "desc": "Un disco de bronce con el emblema de la forja.", "def": 8, "sdef": 5},
 	"espada_bronce": {"name": "Espada de bronce", "slot": "weapon", "desc": "Una hoja antigua con aire de leyenda.", "atk": 7, "crit": 3},
 }
 const CONSUMABLES := {
 	"pocion": {"name": "Poción", "hp": 30, "desc": "Un frasco de brebaje de hierbas. Recupera 30 PV."},
+	"elixir": {"name": "Elixir de la Tejedora", "hp": 80, "mp": 20, "desc": "Hierbas de Creta maceradas con miel. Recupera 80 PV y 20 PM."},
 	"eter": {"name": "Éter", "mp": 10, "desc": "Un trago de néctar azul. Recupera 10 PM."},
 }
 const KEY_ITEMS := {
