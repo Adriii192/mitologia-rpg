@@ -36,6 +36,10 @@ const ITEMS := {
 	"yelmo_ciclope": {"name": "Yelmo del cíclope", "slot": "helmet", "desc": "Bronce grueso con un hueco para un solo ojo. A ti te sirve igual.", "def": 6, "sdef": 5, "hp": 12},
 	"coraza_ciclope": {"name": "Coraza del cíclope", "slot": "armor", "desc": "Placas de forja superpuestas. Pesa, pero casi nada la atraviesa.", "def": 9, "sdef": 4, "hp": 20, "spd": -1},
 	"escudo_ciclope": {"name": "Escudo del cíclope", "slot": "shield", "desc": "Un disco de bronce con el emblema de la forja.", "def": 8, "sdef": 5},
+	"lanza_rayo": {"name": "Lanza del rayo", "slot": "weapon", "desc": "Asta larga con una punta que chispea. Steropes la templó en plena tormenta.", "atk": 15, "spd": 2, "crit": 6},
+	"daga_relampago": {"name": "Daga relámpago", "slot": "weapon", "desc": "Corta, rápida y con mal carácter.", "atk": 11, "spd": 4, "crit": 9},
+	"escudo_ceniza": {"name": "Escudo de ceniza", "slot": "shield", "desc": "Arges lo apagó en agua del Estigia. Desvía hechizos como una pared.", "def": 5, "sdef": 9},
+	"tunica_ceniza": {"name": "Túnica de ceniza", "slot": "armor", "desc": "Tejido oscuro y ligero, curtido en la fragua. Protege de la magia.", "def": 5, "sdef": 8, "hp": 15, "spd": 1},
 	"espada_bronce": {"name": "Espada de bronce", "slot": "weapon", "desc": "Una hoja antigua con aire de leyenda.", "atk": 7, "crit": 3},
 }
 const CONSUMABLES := {

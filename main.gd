@@ -1150,9 +1150,17 @@ func _talk(id: String) -> void:
 		await _shop("Provisiones de la Tejedora", [["cons", "pocion", 20], ["cons", "eter", 30], ["cons", "elixir", 70]], "Tejedora")
 		return
 	elif id == "steropes_camp":
-		lines = [["Steropes", "Dicen que en el norte hay un puerto con un marino que busca un libro. No es asunto mío, pero el viento no deja de repetirlo."]]
+		if not State.flags.has("steropes_camp_vista"):
+			State.flags["steropes_camp_vista"] = true
+			await _run_dialog([["Steropes", "Yo trabajo el trueno: armas ligeras y rápidas. Dicen que en el norte hay un puerto con un marino que busca un libro; no es asunto mío, pero el viento no deja de repetirlo."]])
+		await _shop("Armas de Steropes", [["item", "daga_relampago", 180], ["item", "lanza_rayo", 240]], "Steropes")
+		return
 	elif id == "arges_camp":
-		lines = [["Arges", "Es la primera hoguera que me calienta en siglos. Me gusta. Aunque la cabra me mira raro."], ["Amaltea", "Es mi mirada normal."]]
+		if not State.flags.has("arges_camp_vista"):
+			State.flags["arges_camp_vista"] = true
+			await _run_dialog([["Arges", "Es la primera hoguera que me calienta en siglos. Me gusta. Aunque la cabra me mira raro."], ["Amaltea", "Es mi mirada normal."], ["Arges", "Yo trabajo la ceniza: cosas que paran la magia. Si me traéis dracmas, claro."]])
+		await _shop("Taller de Arges", [["item", "escudo_ceniza", 190], ["item", "tunica_ceniza", 230]], "Arges")
+		return
 	elif id == "nino":
 		lines = [["Niño", "¡Qué cabra más bonita! Tiene cara de saber cosas."], ["Amaltea", "Este niño tiene muy buen ojo."]]
 	if lines.is_empty():
