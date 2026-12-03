@@ -195,34 +195,3 @@ static func terrain(root: Node3D) -> void:
 	root.add_child(body)
 	# (sin cinta de camino: solo desgaste discreto, lo pone la zona)
 
-
-static func _ribbon(root: Node3D, pts: Array, w: float) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n: int = pts.size()
-	var ls: Array = []
-	var rs: Array = []
-	for i in n:
-		var p: Vector3 = pts[i]
-		var q: Vector3 = pts[mini(i + 1, n - 1)]
-		var o: Vector3 = pts[maxi(i - 1, 0)]
-		var dir: Vector3 = q - o
-		dir.y = 0.0
-		dir = dir.normalized()
-		var nr := Vector3(-dir.z, 0, dir.x)
-		var half: float = w * 0.5
-		if i == 0 or i == n - 1:
-			half *= 0.8
-		ls.append(p - nr * half + Vector3(0, 0.1, 0))
-		rs.append(p + nr * half + Vector3(0, 0.1, 0))
-	var white := Color(1, 1, 1)
-	for i in n - 1:
-		_tri(st, ls[i], rs[i], ls[i + 1], white, white, white)
-		_tri(st, rs[i], rs[i + 1], ls[i + 1], white, white, white)
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	var dm: StandardMaterial3D = Tex.mat("dirt", Color(1, 1, 1), 2.0).duplicate() as StandardMaterial3D
-	dm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = dm
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(mi)

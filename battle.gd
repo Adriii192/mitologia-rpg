@@ -109,31 +109,11 @@ func _enemy_home(i: int) -> Vector3:
 	return Vector3((i - (n - 1) * 0.5) * 3.2 + 0.6, 0.0, -3.8)
 
 
-func _mesh_node(parent: Node3D, mesh: Mesh, pos: Vector3, color: Color, f, track: bool) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	mi.material_override = m
-	mi.position = pos
-	parent.add_child(mi)
-	if track:
-		body_mats[f].append(m)
-	return mi
-
-
 func _sphere(r: float) -> SphereMesh:
 	var sm := SphereMesh.new()
 	sm.radius = r
 	sm.height = r * 2.0
 	return sm
-
-
-func _capsule(r: float, h: float) -> CapsuleMesh:
-	var cm := CapsuleMesh.new()
-	cm.radius = r
-	cm.height = h
-	return cm
 
 
 func _cone(r: float, h: float) -> CylinderMesh:

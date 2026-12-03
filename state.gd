@@ -273,10 +273,23 @@ static func heal_all() -> void:
 
 
 const SAVE_PATH := "user://partida.cfg"
+const MAX_LEVEL := 99
+const MAX_DRACMAS := 999999
+const MAX_STACK := 99
+const WORLD_LIMIT := 400.0
+# Firma anti-manipulacion: no es seguridad absoluta (juego offline) pero detecta ediciones del archivo.
+const _SIG_KEY := "aris-melisa-7f3a91c2e04b"
 
 
 static func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)
+
+
+static func _sign(body: String) -> String:
+	var ctx := HashingContext.new()
+	ctx.start(HashingContext.HASH_SHA256)
+	ctx.update((_SIG_KEY + body + _SIG_KEY).to_utf8_buffer())
+	return ctx.finish().hex_encode()
 
 
 static func save_game(zone: String, pos: Vector3) -> void:
@@ -295,47 +308,114 @@ static func save_game(zone: String, pos: Vector3) -> void:
 	cf.set_value("s", "last_zone", last_zone)
 	cf.set_value("s", "last_pos", last_pos)
 	cf.set_value("s", "has_last", has_last)
-	cf.save(SAVE_PATH)
+	var body: String = cf.encode_to_text()
+	var f := FileAccess.open(SAVE_PATH + ".tmp", FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_line(_sign(body))
+	f.store_string(body)
+	f.close()
+	var da := DirAccess.open("user://")
+	if da != null:
+		da.rename("partida.cfg.tmp", "partida.cfg")
 
 
-# Devuelve {"zone": String, "pos": Vector3} o un diccionario vacio si falla.
+static func _pts_earned(level: int) -> int:
+	var t: int = 0
+	for l in range(2, level + 1):
+		t += 10 if l % 10 == 0 else 5
+	return t
+
+
+static func _clean_pos(v) -> Vector3:
+	if typeof(v) != TYPE_VECTOR3:
+		return Vector3.ZERO
+	var p: Vector3 = v
+	if not (is_finite(p.x) and is_finite(p.y) and is_finite(p.z)) or p.length() > WORLD_LIMIT:
+		return Vector3.ZERO
+	return p
+
+
+# Devuelve {"zone": String, "pos": Vector3} o un diccionario vacio si falla o esta manipulado.
 static func load_game() -> Dictionary:
+	var raw: String = FileAccess.get_file_as_string(SAVE_PATH)
+	if raw == "":
+		return {}
+	var nl: int = raw.find("\n")
+	var body: String = raw
+	if nl > 0 and raw.substr(0, nl).length() == 64 and not raw.begins_with("["):
+		body = raw.substr(nl + 1)
+		if _sign(body) != raw.substr(0, nl):
+			return {}
+	# (partidas antiguas sin firma se aceptan una vez y se vuelven a guardar firmadas)
 	var cf := ConfigFile.new()
-	if cf.load(SAVE_PATH) != OK:
+	if cf.parse(body) != OK:
 		return {}
 	party = []
-	flags = cf.get_value("s", "flags", {})
+	var fl = cf.get_value("s", "flags", {})
+	flags = {}
+	if typeof(fl) == TYPE_DICTIONARY:
+		for k in fl.keys():
+			if typeof(k) == TYPE_STRING and k.length() < 40 and (typeof(fl[k]) == TYPE_BOOL or typeof(fl[k]) == TYPE_INT):
+				flags[k] = fl[k]
 	ensure_party()
 	if flags.has("nika"):
-		var n = _mk_hero("Nika")
-		party.append(n)
-	var arr: Array = cf.get_value("s", "party", [])
+		party.append(_mk_hero("Nika"))
+	var arr = cf.get_value("s", "party", [])
+	if typeof(arr) != TYPE_ARRAY:
+		arr = []
 	for i in mini(arr.size(), party.size()):
+		if typeof(arr[i]) != TYPE_DICTIONARY:
+			continue
 		var d: Dictionary = arr[i]
 		var p = party[i]
-		p.level = int(d.get("lv", 1))
-		p.xp = int(d.get("xp", 0))
-		p.free_pts = int(d.get("free", 0))
-		var sp: Dictionary = d.get("pts", {})
+		p.level = clampi(int(d.get("lv", 1)), 1, MAX_LEVEL)
+		p.xp = maxi(int(d.get("xp", 0)), 0)
+		var sp = d.get("pts", {})
+		if typeof(sp) != TYPE_DICTIONARY:
+			sp = {}
+		var spent: int = 0
 		for k in STAT_KEYS:
-			p.pts[k] = int(sp.get(k, 0))
-		var se: Dictionary = d.get("equip", {})
+			p.pts[k] = maxi(int(sp.get(k, 0)), 0)
+			spent += p.pts[k]
+		var earned: int = _pts_earned(p.level)
+		if spent > earned:
+			for k in STAT_KEYS:
+				p.pts[k] = 0
+			spent = 0
+		p.free_pts = clampi(int(d.get("free", 0)), 0, earned - spent)
+		var se = d.get("equip", {})
+		if typeof(se) != TYPE_DICTIONARY:
+			se = {}
 		for s in p.equip.keys():
 			var id: String = str(se.get(s, ""))
-			p.equip[s] = id if ITEMS.has(id) else ""
+			p.equip[s] = id if (ITEMS.has(id) and ITEMS[id]["slot"] == s) else ""
 		refresh(p)
-		p.hp = int(d.get("hp", p.max_hp))
-		p.mp = int(d.get("mp", p.max_mp))
-		p.hp = clampi(p.hp, 1, p.max_hp)
-		p.mp = clampi(p.mp, 0, p.max_mp)
-	defeated = cf.get_value("s", "defeated", {})
-	flags = cf.get_value("s", "flags", {})
-	inventory = cf.get_value("s", "inventory", [])
-	dracmas = int(cf.get_value("s", "dracmas", 0))
-	cons = cf.get_value("s", "cons", {})
+		p.hp = clampi(int(d.get("hp", p.max_hp)), 1, p.max_hp)
+		p.mp = clampi(int(d.get("mp", p.max_mp)), 0, p.max_mp)
+	defeated = {}
+	var df = cf.get_value("s", "defeated", {})
+	if typeof(df) == TYPE_DICTIONARY:
+		for k in df.keys():
+			if typeof(k) == TYPE_STRING and k.length() < 60:
+				defeated[k] = df[k]
+	inventory = []
+	var inv = cf.get_value("s", "inventory", [])
+	if typeof(inv) == TYPE_ARRAY:
+		for id in inv:
+			var sid: String = str(id)
+			if (ITEMS.has(sid) or KEY_ITEMS.has(sid)) and not inventory.has(sid):
+				inventory.append(sid)
+	dracmas = clampi(int(cf.get_value("s", "dracmas", 0)), 0, MAX_DRACMAS)
+	cons = {}
+	var cn = cf.get_value("s", "cons", {})
+	if typeof(cn) == TYPE_DICTIONARY:
+		for k in cn.keys():
+			if CONSUMABLES.has(str(k)):
+				cons[str(k)] = clampi(int(cn[k]), 0, MAX_STACK)
 	last_zone = str(cf.get_value("s", "last_zone", "beach"))
 	if last_zone == "cap1":
 		last_zone = "beach"
-	last_pos = cf.get_value("s", "last_pos", Vector3.ZERO)
+	last_pos = _clean_pos(cf.get_value("s", "last_pos", Vector3.ZERO))
 	has_last = bool(cf.get_value("s", "has_last", false))
-	return {"zone": str(cf.get_value("s", "zone", "beach")), "pos": cf.get_value("s", "pos", Vector3.ZERO)}
+	return {"zone": str(cf.get_value("s", "zone", "beach")), "pos": _clean_pos(cf.get_value("s", "pos", Vector3.ZERO))}

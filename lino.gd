@@ -6,7 +6,6 @@ extends RefCounted
 
 const Zones = preload("res://zones.gd")
 const Nature = preload("res://nature.gd")
-const Tex = preload("res://textures.gd")
 const Fx = preload("res://cavefx.gd")
 const Village = preload("res://village.gd")
 const Brea = preload("res://brea.gd")
