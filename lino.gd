@@ -251,7 +251,14 @@ static func _hedge(root: Node3D, p: Vector3, along_x: bool, rng: RandomNumberGen
 	var sz := Vector3(len, H, 0.9) if along_x else Vector3(0.9, H, len)
 	Zones.wall(root, p + Vector3(0, H * 0.5, 0), sz)
 	var g: Color = Color(0.16, 0.38, 0.14).lerp(Color(0.45, 0.5, 0.2), rng.randf() * 0.6)
-	Nature.add("cube", p + Vector3(0, H * 0.5, 0), sz, Vector3.ZERO, g)
+	var core := Vector3(len - 0.3, H * 0.8, 0.6) if along_x else Vector3(0.6, H * 0.8, len - 0.3)
+	Nature.add("cube", p + Vector3(0, H * 0.4, 0), core, Vector3.ZERO, g.darkened(0.25))
+	var nb: int = int(len / 1.1)
+	for j in nb:
+		var u: float = (float(j) + 0.5) / float(nb) - 0.5
+		var bo := Vector3(u * len, 0, 0) if along_x else Vector3(0, 0, u * len)
+		var bs: float = rng.randf_range(0.95, 1.3)
+		Nature.add("blob", p + bo + Vector3(rng.randf_range(-0.12, 0.12), H * 0.5, rng.randf_range(-0.12, 0.12)), Vector3(bs, H * rng.randf_range(0.8, 1.0), bs), Vector3(0, rng.randf() * 360.0, 0), g.lerp(Color(0.3, 0.55, 0.2), rng.randf() * 0.5))
 	for k in 3:
 		var t: float = (float(k) - 1.0) * (len * 0.3)
 		var off := Vector3(t, 0, 0) if along_x else Vector3(0, 0, t)
