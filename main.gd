@@ -559,7 +559,7 @@ var respawn_t: float = 0.0
 func _is_defeated(id: String) -> bool:
 	if not State.defeated.has(id):
 		return false
-	if id == "boss" or id == "campe" or id == "golem":
+	if id == "boss" or id == "campe" or id == "golem" or id == "talos":
 		return true
 	var now: float = Time.get_unix_time_from_system()
 	if not State.defeat_t.has(id):
@@ -601,7 +601,7 @@ func _spawn_enemies(defs: Array) -> void:
 		n.set_meta("state", "idle")
 		n.set_meta("wt", randf_range(0.5, 3.0))
 		n.set_meta("wtarget", n.position)
-		n.set_meta("static", kinds.has("aelo") or kinds.has("campe") or kinds.has("golem"))
+		n.set_meta("static", kinds.has("aelo") or kinds.has("campe") or kinds.has("golem") or kinds.has("talos"))
 		var body := Node3D.new()
 		body.name = "Body"
 		n.add_child(body)
@@ -1053,7 +1053,15 @@ func _talk(id: String) -> void:
 		_touch_rune(id.trim_prefix("isla_rune_"))
 		return
 	elif id == "talos_dormido":
-		lines = [["", "Un gigante de bronce, sentado y encogido sobre una plataforma, con las manos sobre las rodillas. Del tobillo derecho asoma un clavo del grosor de un brazo."], ["Amaltea", "No lo despertéis. De hecho, no lo miréis fijamente."], ["Aris", "Es Talos. El guardián de la isla."], ["Nika", "Respira. Fíjate en el vapor de la espalda."], ["Nika", "Aún no. Descansemos y preparémonos antes de despertar a algo así."]]
+		if State.flags.has("talos_done"):
+			lines = [["", "Donde dormía Talos solo queda una plataforma de piedra, caliente aún, y un reguero de ícor dorado ya seco."]]
+		else:
+			lines = [["", "Un gigante de bronce, sentado y encogido sobre una plataforma, con las manos sobre las rodillas. Del tobillo derecho asoma un clavo del grosor de un brazo."], ["Amaltea", "No lo despertéis. De hecho, no lo miréis fijamente."], ["Nika", "Respira. Ese clavo es lo único que le sella el ícor. Si lo sacamos, despertará... pero también será vulnerable."], ["Aris", "Estamos aquí por la luz del arco. Y la luz está detrás de él."]]
+			await _run_dialog(lines)
+			var tidx: int = await _choose("¿Tirar del clavo y despertar a Talos?", ["Tirar del clavo", "Retroceder"])
+			if tidx == 0:
+				await _talos_wake()
+			return
 	elif id == "barco_camp":
 		if State.flags.has("nauplio_isla"):
 			await _barco_zarpar()
@@ -1945,6 +1953,77 @@ func _golem_defeated() -> void:
 	_autosave()
 
 
+func _talos_wake() -> void:
+	_cine_start()
+	player.position = Vector3(0.0, 1.1, 100.0)
+	player.velocity = Vector3.ZERO
+	_face(player, 0.0, 1.0)
+	if companion != null:
+		companion.position = Vector3(-1.6, 0.0, 99.0)
+		_face(companion, 0.0, 1.0)
+	_cine_nika(Vector3(1.8, 0.0, 99.0), Vector3(0, 0, 118))
+	_cset(Vector3(-7.0, 3.0, 96.0), Vector3(0, 4.0, 118.0))
+	await _cd([
+		["Aris", "Allá voy... A la de tres."],
+		["Amaltea", "Yo cuento hasta dos y salgo corriendo."],
+	])
+	_ccam(Vector3(-4.0, 1.4, 104.0), Vector3(0.9, 0.5, 118.0), 1.6)
+	await _cw(1.8)
+	await _cd([["", "El clavo sale con un chirrido que hace temblar toda la arena. De la herida mana ícor dorado."]])
+	for k in 8:
+		_cset(Vector3(-7.0 + randf_range(-0.3, 0.3), 3.0 + randf_range(-0.3, 0.3), 96.0), Vector3(0, 4.0, 118.0))
+		await _cw(0.07)
+	await _cd([
+		["", "Dos ojos de fragua se abren. El gigante se pone en pie, y la sombra le cubre media arena."],
+		["Talos", "NADIE... SE LLEVA... LO QUE LA ISLA GUARDA."],
+		["Nika", "Habla. Genial."],
+		["Amaltea", "Yo esto ya lo he vivido. O lo viviré. ¡Con el libro nunca sé!"],
+		["Aris", "¡Preparaos!"],
+	])
+	for nm in ["TalosDormido", "TalosWall"]:
+		var tn: Node = zone.get_node_or_null(nm)
+		if tn != null:
+			tn.queue_free()
+	_spawn_enemies([["talos", Vector3(0, 0, 114.0), ["talos"]]])
+	_cine_end()
+	var boss: Node3D = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if str(e.get_meta("id", "")) == "talos":
+			boss = e as Node3D
+	if boss != null:
+		_start_battle(boss)
+
+
+func _talos_defeated() -> void:
+	_cine_start()
+	player.position = Vector3(0.0, 1.1, 104.0)
+	player.velocity = Vector3.ZERO
+	_face(player, 0.0, 1.0)
+	if companion != null:
+		companion.position = Vector3(-1.6, 0.0, 103.0)
+		_face(companion, 0.0, 1.0)
+	_cine_nika(Vector3(1.8, 0.0, 103.0), Vector3(0, 0, 116))
+	_cset(Vector3(-5.0, 3.2, 100.0), Vector3(0, 1.5, 116.0))
+	await _cd([
+		["", "Talos se arrodilla. Los ojos de fragua se apagan despacio, como brasas bajo ceniza."],
+		["Talos", "Lo... hicisteis. Nadie... lo había hecho. Mi misión era... vigilar. Ya puedo... descansar."],
+		["Aris", "No queremos robar nada. Solo necesitamos lo que guardas."],
+		["Talos", "Era para quien llegara... con el mar... en la sangre. Llévalo, hijo del libro."],
+	])
+	State.flags["talos_done"] = true
+	State.flags["diente"] = true
+	await _cd([
+		["", "Del pecho del gigante se desprende una punta de bronce y coral. Brilla fría en tu mano y late despacio, como un corazón."],
+		["", "¡Has conseguido: Primer Diente del Tridente de Poseidón!"],
+		["Amaltea", "Tres dientes tiene un tridente. Y yo que pensaba que ya habíamos acabado."],
+		["Nika", "Si es de Poseidón, el mar tendrá algo que decir. Y el libro también."],
+		["Aris", "Entonces, a seguir. Pero antes... descansemos."],
+	])
+	_cine_end()
+	_show_hint("El Diente del Tridente está en el menú, en Artefactos. Volverá a pesar en el campamento", 7.0)
+	_autosave()
+
+
 func _update_isla2(delta: float) -> void:
 	var pp: Vector3 = player.global_position
 	var t: float = Time.get_ticks_msec() / 1000.0
@@ -2637,6 +2716,8 @@ func _on_battle_finished(result: String) -> void:
 		await _campe_defeated()
 	if won_id == "golem":
 		await _golem_defeated()
+	if won_id == "talos":
+		await _talos_defeated()
 	_autosave()
 
 

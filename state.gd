@@ -42,6 +42,7 @@ const KEY_ITEMS := {
 	"_libro": {"name": "Libro de mitología", "desc": "El libro que te trajo hasta aquí. Guarda tu viaje en el campamento."},
 	"_cuerno": {"name": "Cuerno de Amaltea", "desc": "Te lleva al campamento desde los sitios tranquilos."},
 	"_rayo": {"name": "Esquirla de rayo", "desc": "Un trozo de metal azulado que chispea. Los cíclopes dicen que es el comienzo de algo enorme."},
+	"_diente": {"name": "Primer Diente del Tridente", "desc": "Una punta de bronce y coral, fría como el fondo del mar. Es la primera de tres piezas del Tridente de Poseidón. Late despacio, como un corazón."},
 	"_pluma": {"name": "Pluma de Aelo", "desc": "Una pluma grande y oscura. Aún está tibia y huele a miel."},
 	"_lino": {"name": "Lino de vela", "desc": "Rollos de lino azulado, tejido por la Tejedora de los campos. Resistirá cualquier viento. (Material del barco)"},
 	"_brea": {"name": "Brea de pino", "desc": "Un bloque de brea negra del corazón del pantano, aún tibio. Sella cualquier casco contra el agua. (Material del barco)"},
@@ -229,6 +230,8 @@ static func enemy_info(kind: String) -> Dictionary:
 		return {"name": "Golem de brea", "color": Color(0.12, 0.1, 0.12), "scale": 1.5, "hp": 340, "atk": 20, "def": 8, "sdef": 6, "spd": 6, "xp": 260, "dr": 150, "crit": 6.0, "eva": 2.0}
 	if kind == "campe":
 		return {"name": "Campe", "color": Color(0.25, 0.4, 0.3), "scale": 1.5, "hp": 260, "atk": 18, "def": 7, "sdef": 6, "spd": 7, "xp": 220, "dr": 120, "crit": 6.0, "eva": 3.0}
+	if kind == "talos":
+		return {"name": "Talos", "color": Color(0.72, 0.46, 0.2), "scale": 1.7, "hp": 520, "atk": 24, "def": 10, "sdef": 8, "spd": 6, "xp": 420, "dr": 300, "crit": 6.0, "eva": 2.0}
 	if kind == "lobo":
 		return {"name": "Lobo", "color": Color(0.5, 0.5, 0.55), "scale": 1.0, "hp": 24, "atk": 9, "def": 2, "sdef": 1, "spd": 8, "xp": 15, "dr": 6, "crit": 8.0, "eva": 4.0}
 	return {"name": "Jabalí", "color": Color(0.38, 0.27, 0.2), "scale": 1.0, "hp": 30, "atk": 9, "def": 4, "sdef": 1, "spd": 4, "xp": 15, "dr": 6, "crit": 3.0, "eva": 1.0}

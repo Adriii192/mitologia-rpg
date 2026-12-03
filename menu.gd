@@ -171,6 +171,8 @@ func _bag_items() -> Array:
 			out.append("_pluma")
 		if State.flags.has("rayo"):
 			out.append("_rayo")
+		if State.flags.has("diente"):
+			out.append("_diente")
 	elif bag_tab == 3:
 		if State.flags.has("intro_done"):
 			out.append("_libro")

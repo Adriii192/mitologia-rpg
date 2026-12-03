@@ -138,4 +138,12 @@ static func _talos(root: Node3D, p: Vector3) -> void:
 	Zones.deco_box(g, Vector3(-0.7, 11.5, -0.1), Vector3(0.7, 0.18, 0.1), Color(1.0, 0.5, 0.15), Vector3.ZERO, 0.5)
 	Zones.deco_box(g, Vector3(0.7, 11.5, -0.1), Vector3(0.7, 0.18, 0.1), Color(1.0, 0.5, 0.15), Vector3.ZERO, 0.5)
 	Zones.deco_box(g, Vector3(0, 6.4, -1.3), Vector3(1.0, 0.18, 0.1), Color(1.0, 0.55, 0.2), Vector3.ZERO, 1.2)
-	Zones.wall(root, p + Vector3(0, 3.0, 0), Vector3(9.0, 6.0, 7.0))
+	var tw := StaticBody3D.new()
+	tw.name = "TalosWall"
+	tw.position = p + Vector3(0, 3.0, 0)
+	var tcs := CollisionShape3D.new()
+	var tbs := BoxShape3D.new()
+	tbs.size = Vector3(9.0, 6.0, 7.0)
+	tcs.shape = tbs
+	tw.add_child(tcs)
+	root.add_child(tw)

@@ -71,6 +71,8 @@ static func height(kind: String) -> float:
 		return 4.2
 	if kind == "golem":
 		return 3.9
+	if kind == "talos":
+		return 4.4
 	return 3.6
 
 
@@ -192,6 +194,30 @@ static func build(kind: String, col: Color) -> Node3D:
 			_part(gb, _cone(0.12, 0.8), Vector3(s6 * 1.75, 0.3, -0.1), tar, Vector3(180, 0, 0))
 			_part(gb, _cone(0.16, 0.9), Vector3(s6 * 0.7, 0.35, 0.1), tar, Vector3(180, 0, 0))
 			_part(gb, _sph(0.4), Vector3(s6 * 0.55, 0.3, 0.0), tar)
+		return root
+	if kind == "talos":
+		# Talos: gigante de bronce, con un clavo en el tobillo y ojos de fragua
+		var br: Color = Color(0.72, 0.46, 0.2)
+		var br2: Color = Color(0.5, 0.3, 0.14)
+		var gl: Color = Color(1.0, 0.55, 0.15)
+		var tb := Node3D.new()
+		tb.name = "Beast"
+		root.add_child(tb)
+		for sx7 in [-1.0, 1.0]:
+			var s7: float = sx7
+			_part(tb, _cap(0.34, 1.9), Vector3(s7 * 0.5, 1.0, 0), br2)
+			_part(tb, _box(0.6, 0.25, 0.9), Vector3(s7 * 0.5, 0.12, -0.15), br)
+			_part(tb, _cap(0.3, 1.8), Vector3(s7 * 1.35, 2.7, -0.05), br, Vector3(0, 0, s7 * 10.0))
+			_part(tb, _sph(0.42), Vector3(s7 * 1.45, 1.55, -0.05), br2)
+			_part(tb, _sph(0.3), Vector3(s7 * 1.05, 3.55, 0), br)
+		_part(tb, _box(1.9, 1.8, 1.1), Vector3(0, 2.7, 0), br)
+		_part(tb, _box(1.3, 0.7, 0.9), Vector3(0, 1.7, 0), br2)
+		_part(tb, _sph(0.52), Vector3(0, 3.85, -0.05), br)
+		_part(tb, _box(0.14, 0.5, 0.9), Vector3(0, 4.35, 0), gl.darkened(0.3))
+		_part(tb, _sph(0.07), Vector3(-0.2, 3.9, -0.48), gl)
+		_part(tb, _sph(0.07), Vector3(0.2, 3.9, -0.48), gl)
+		_part(tb, _box(0.5, 0.35, 0.05), Vector3(0, 2.75, -0.56), gl)
+		_part(tb, _cyl(0.07, 0.07, 0.5), Vector3(0.5, 0.35, 0.3), Color(0.25, 0.22, 0.2), Vector3(90, 0, 0))
 		return root
 	if kind == "satiro":
 		var fur: Color = Color(0.45, 0.28, 0.17)
