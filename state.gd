@@ -257,6 +257,10 @@ static func enemy_info(kind: String) -> Dictionary:
 		return {"name": "Campe", "color": Color(0.25, 0.4, 0.3), "scale": 1.5, "hp": 260, "atk": 18, "def": 7, "sdef": 6, "spd": 7, "xp": 220, "dr": 120, "crit": 6.0, "eva": 3.0}
 	if kind == "talos":
 		return {"name": "Talos", "color": Color(0.72, 0.46, 0.2), "scale": 1.7, "hp": 520, "atk": 24, "def": 10, "sdef": 8, "spd": 6, "xp": 420, "dr": 300, "crit": 6.0, "eva": 2.0}
+	if kind == "cangrejo":
+		return {"name": "Cangrejo de arrecife", "color": Color(0.85, 0.35, 0.3), "scale": 1.3, "hp": 48, "atk": 12, "def": 7, "sdef": 3, "spd": 4, "xp": 26, "dr": 12, "crit": 3.0, "eva": 1.0}
+	if kind == "medusa":
+		return {"name": "Medusa de cristal", "color": Color(0.55, 0.6, 0.95), "scale": 1.2, "hp": 40, "atk": 11, "def": 2, "sdef": 9, "spd": 6, "xp": 24, "dr": 11, "crit": 4.0, "eva": 5.0}
 	if kind == "lobo":
 		return {"name": "Lobo", "color": Color(0.5, 0.5, 0.55), "scale": 1.0, "hp": 24, "atk": 9, "def": 2, "sdef": 1, "spd": 8, "xp": 15, "dr": 6, "crit": 8.0, "eva": 4.0}
 	return {"name": "Jabalí", "color": Color(0.38, 0.27, 0.2), "scale": 1.0, "hp": 30, "atk": 9, "def": 4, "sdef": 1, "spd": 4, "xp": 15, "dr": 6, "crit": 3.0, "eva": 1.0}
@@ -305,7 +309,7 @@ static func heal_all() -> void:
 
 const SLOTS := 3
 const LEGACY_PATH := "user://partida.cfg"
-const MILESTONES := ["intro_done", "palo", "boss_done", "curete_joined", "camp_seen", "cuna_done", "village_seen", "nika", "cap1_done", "cap2_enter", "forja_enter", "forja_done", "ciclopes_joined", "puerto_enter", "nauplio_met", "lino", "brea", "cedro", "barco_listo", "nauplio_isla", "isla_llegada", "isla_arco", "talos_done"]
+const MILESTONES := ["intro_done", "palo", "boss_done", "curete_joined", "camp_seen", "cuna_done", "village_seen", "nika", "cap1_done", "cap2_enter", "forja_enter", "forja_done", "ciclopes_joined", "puerto_enter", "nauplio_met", "lino", "brea", "cedro", "barco_listo", "nauplio_isla", "isla_llegada", "isla_arco", "talos_done", "arrecife_llegada", "arrecife_compuertas"]
 const MAX_LEVEL := 99
 const MAX_DRACMAS := 999999
 const MAX_STACK := 99

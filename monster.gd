@@ -69,6 +69,10 @@ static func height(kind: String) -> float:
 		return 1.8
 	if kind == "campe":
 		return 4.2
+	if kind == "cangrejo":
+		return 1.4
+	if kind == "medusa":
+		return 2.2
 	if kind == "golem":
 		return 3.9
 	if kind == "talos":
@@ -218,6 +222,37 @@ static func build(kind: String, col: Color) -> Node3D:
 		_part(tb, _sph(0.07), Vector3(0.2, 3.9, -0.48), gl)
 		_part(tb, _box(0.5, 0.35, 0.05), Vector3(0, 2.75, -0.56), gl)
 		_part(tb, _cyl(0.07, 0.07, 0.5), Vector3(0.5, 0.35, 0.3), Color(0.25, 0.22, 0.2), Vector3(90, 0, 0))
+		return root
+	if kind == "cangrejo":
+		var cr: Color = col
+		var cd: Color = col.darkened(0.35)
+		var cb := Node3D.new()
+		cb.name = "Beast"
+		root.add_child(cb)
+		_part(cb, _sph(0.6), Vector3(0, 0.55, 0), cr, Vector3(1.3, 0.7, 1.0))
+		_part(cb, _sph(0.12), Vector3(-0.22, 0.95, -0.4), Color(0.1, 0.1, 0.1))
+		_part(cb, _sph(0.12), Vector3(0.22, 0.95, -0.4), Color(0.1, 0.1, 0.1))
+		for sx8 in [-1.0, 1.0]:
+			var s8: float = sx8
+			_part(cb, _cap(0.16, 0.7), Vector3(s8 * 0.9, 0.6, -0.55), cd, Vector3(60, 0, s8 * 40.0))
+			_part(cb, _sph(0.3), Vector3(s8 * 1.15, 0.7, -0.95), cr, Vector3(1.0, 0.8, 1.3))
+			_part(cb, _cone(0.14, 0.4), Vector3(s8 * 1.15, 0.7, -1.25), cd, Vector3(-90, 0, 0))
+			for k in 3:
+				_part(cb, _cap(0.05, 0.6), Vector3(s8 * 0.7, 0.2, 0.2 - float(k) * 0.25), cd, Vector3(0, 0, s8 * 60.0))
+		return root
+	if kind == "medusa":
+		var md: Color = col
+		var mb := Node3D.new()
+		mb.name = "Beast"
+		mb.position = Vector3(0, 0.6, 0)
+		root.add_child(mb)
+		_part(mb, _sph(0.7), Vector3(0, 1.0, 0), Color(md.r, md.g, md.b), Vector3(1.1, 0.75, 1.1))
+		_part(mb, _sph(0.4), Vector3(0, 1.1, 0), md.lightened(0.5), Vector3(1.0, 0.8, 1.0))
+		_part(mb, _sph(0.07), Vector3(-0.2, 0.9, -0.55), Color(0.1, 0.1, 0.25))
+		_part(mb, _sph(0.07), Vector3(0.2, 0.9, -0.55), Color(0.1, 0.1, 0.25))
+		for k in 6:
+			var a: float = float(k) * TAU / 6.0
+			_part(mb, _cyl(0.04, 0.07, 1.1), Vector3(cos(a) * 0.38, 0.35, sin(a) * 0.38), md.lightened(0.25), Vector3(cos(a) * 8.0, 0, sin(a) * 8.0))
 		return root
 	if kind == "satiro":
 		var fur: Color = Color(0.45, 0.28, 0.17)

@@ -19,6 +19,7 @@ const Astillero = preload("res://astillero.gd")
 const Isla = preload("res://isla.gd")
 const Isla2 = preload("res://isla2.gd")
 const Santuario = preload("res://santuario.gd")
+const Arrecife = preload("res://arrecife.gd")
 const Character = preload("res://character.gd")
 const Menu = preload("res://menu.gd")
 
@@ -88,6 +89,7 @@ var hint_label: Label
 var fade: ColorRect
 var cave_seq: Array = []
 var isla_seq: Array = []
+var reef_gates: Array = [false, false, false, false]
 var hurt_cd: float = 0.0
 var char_menu = null
 var in_charmenu := false
@@ -260,7 +262,7 @@ func _act_pos() -> Vector2:
 	return Vector2(_view().x - 370, _view().y - 130)
 
 
-const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "cave": "Cueva del monte", "cap2": "Valle de las Forjas", "forja": "Forja de los Cíclopes", "puerto": "Puerto de Amnisos", "cedro": "Monte de los Cedros", "brea": "Marismas de Brea", "lino": "Campos de Lino", "village": "Aldea de Melisia", "camp": "Campamento", "isla": "Isla que Guarda", "isla2": "Sendero de Bronce"}
+const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "cave": "Cueva del monte", "cap2": "Valle de las Forjas", "forja": "Forja de los Cíclopes", "puerto": "Puerto de Amnisos", "cedro": "Monte de los Cedros", "brea": "Marismas de Brea", "lino": "Campos de Lino", "village": "Aldea de Melisia", "camp": "Campamento", "isla": "Isla que Guarda", "isla2": "Sendero de Bronce", "arrecife": "Arrecife de Tritón"}
 
 
 func _draw_hud() -> void:
@@ -501,6 +503,10 @@ func _load_zone(zone_name: String) -> void:
 		_spawn_enemies(Puerto.enemies())
 	elif zone_name == "isla":
 		info = Isla.build(zone)
+	elif zone_name == "arrecife":
+		info = Arrecife.build(zone)
+		_spawn_enemies(Arrecife.enemies())
+		reef_gates = [State.flags.has("arrecife_compuertas"), State.flags.has("arrecife_compuertas"), State.flags.has("arrecife_compuertas"), State.flags.has("arrecife_compuertas")]
 	elif zone_name == "isla2":
 		info = Isla2.build(zone)
 		_spawn_enemies(Isla2.enemies())
@@ -649,7 +655,7 @@ func _spawn_enemies(defs: Array) -> void:
 func _update_enemies(delta: float) -> void:
 	if cine_active:
 		return
-	if current_zone != "cap1" and current_zone != "cave" and current_zone != "cap2" and current_zone != "forja" and current_zone != "puerto" and current_zone != "brea" and current_zone != "isla2":
+	if current_zone != "cap1" and current_zone != "cave" and current_zone != "cap2" and current_zone != "forja" and current_zone != "puerto" and current_zone != "brea" and current_zone != "isla2" and current_zone != "arrecife":
 		return
 	var pp: Vector3 = player.global_position
 	var tnow: float = Time.get_ticks_msec() / 1000.0
@@ -720,7 +726,7 @@ func _update_enemies(delta: float) -> void:
 		var gait: float = spd * 2.2
 		for mdl2 in body.get_children():
 			var beast: Node3D = mdl2.get_node_or_null("Beast") as Node3D
-			if beast != null:
+			if beast != null and beast.has_node("LegFL"):
 				var sw: float = sin(tnow * (4.0 + spd * 1.5)) * 0.6 * minf(1.0, spd / 1.5)
 				(beast.get_node("LegFL") as Node3D).rotation.x = sw
 				(beast.get_node("LegBR") as Node3D).rotation.x = sw
@@ -1048,6 +1054,16 @@ func _talk(id: String) -> void:
 		else:
 			State.flags["cedro"] = true
 			lines = [["", "El cedro es más viejo que el puerto, que la aldea... quizá que el mar. Su madera huele a miel y a resina."], ["Aris", "Con permiso. Solo una rama."], ["Amaltea", "Si el árbol protesta, que conste que fue idea tuya."], ["", "Una rama cae suavemente en tus manos. ¡Has conseguido: Madera de cedro! (Materiales del barco: %d de 3)" % _barco_mats()]]
+	elif id.begins_with("marea_"):
+		_turn_wheel(int(id.trim_prefix("marea_")))
+		return
+	elif id == "tablilla_marea":
+		lines = [["", "Una tablilla de coral grabada: «CUATRO PUERTAS CIERRAN EL AGUA. CADA RUEDA MUEVE SU PUERTA Y A LA VECINA DE DELANTE. LA ÚLTIMA SOLO SE MUEVE A SÍ MISMA.»"], ["Nika", "Y las luces de arriba dicen cuáles están abiertas. Qué considerado."], ["Amaltea", "Yo pensaba que las mareas se mandaban solas. Esto es trampa."]]
+	elif id == "concha_triton":
+		if State.flags.has("arrecife_compuertas"):
+			lines = [["", "La concha gigante vibra con un canto grave. Aún permanece cerrada: Tritón espera a quien supere las pruebas del mar."], ["Amaltea", "O sea, que quedan deberes."]]
+		else:
+			lines = [["", "Una concha de varios pisos de altura, cerrada a cal y canto. Detrás se oye un canto lejano, como de caracola."], ["Aris", "Primero tendremos que pasar las compuertas."]]
 	elif id == "santuario":
 		await _santuario()
 		return
@@ -1388,20 +1404,31 @@ func _play_curete_exit() -> void:
 
 
 func _barco_zarpar() -> void:
-	var first: bool = not State.flags.has("isla_llegada")
+	var first_isla: bool = not State.flags.has("isla_llegada")
 	var lines: Array = []
-	if first:
+	if first_isla:
 		lines = [["", "La Página de Nauplio vibra en tu mochila. La costa dibujada ya no está quieta: parece cabecear con el oleaje."], ["Amaltea", "El viento ha cambiado. Hasta yo lo noto, y soy una cabra."]]
+	elif State.flags.has("talos_done") and not State.flags.has("arrecife_llegada"):
+		lines = [["", "La Página se reescribe sola, con tinta color turquesa: una gran concha, un mar claro y una palabra: TRITÓN."], ["Nauplio", "Eso es un arrecife, y de los traicioneros. Yo llevo el timón; vosotros, los ojos bien abiertos."], ["Amaltea", "Huelo sal vieja. Más vieja que yo, y mira que es difícil."]]
 	else:
 		lines = [["", "La Melisa espera, con la vela recogida."]]
 	await _run_dialog(lines)
-	var idx: int = await _choose("¿Zarpar hacia la Isla que Guarda?", ["Zarpar", "Todavía no"])
-	if idx != 0:
+	var dests: Array = ["Isla que Guarda"]
+	var ids: Array = ["isla"]
+	if State.flags.has("talos_done"):
+		dests.append("Arrecife de Tritón")
+		ids.append("arrecife")
+	dests.append("Todavía no")
+	var idx: int = await _choose("¿Adónde zarpar?", dests)
+	if idx >= ids.size():
 		return
-	if first:
+	var dest: String = str(ids[idx])
+	if dest == "isla" and first_isla:
 		await _play_viaje()
+	elif dest == "arrecife" and not State.flags.has("arrecife_llegada"):
+		await _play_viaje_arrecife()
 	else:
-		_travel("isla", false)
+		_travel(dest, false)
 
 
 # Mueve el barco y a la tripulacion a la vez que la camara los sigue.
@@ -2012,6 +2039,126 @@ func _shop(title: String, stock: Array, who: String) -> void:
 				State.add_cons(str(it[1]), 1)
 			ui.queue_redraw()
 			_autosave()
+
+
+func _turn_wheel(i: int) -> void:
+	if State.flags.has("arrecife_compuertas"):
+		return
+	Arrecife.spin_wheel(zone, i)
+	for g in Arrecife.WHEELS[i]:
+		reef_gates[g] = not bool(reef_gates[g])
+		Arrecife.set_gate(zone, int(g), bool(reef_gates[g]))
+	var all_open: bool = true
+	for g in reef_gates:
+		if not bool(g):
+			all_open = false
+	if all_open:
+		State.flags["arrecife_compuertas"] = true
+		_show_hint("Las cuatro compuertas están abiertas. La calzada llega hasta la gran concha", 5.0)
+		_autosave()
+
+
+func _play_viaje_arrecife() -> void:
+	_cine_start()
+	await _cfade(1.0, 0.8)
+	_load_zone("arrecife")
+	var env: Environment = null
+	for we in zone.find_children("*", "WorldEnvironment", true, false):
+		env = (we as WorldEnvironment).environment
+	var sky_mat: ProceduralSkyMaterial = null
+	if env != null:
+		env.fog_light_color = Color(0.35, 0.38, 0.46)
+		env.fog_density = 0.03
+		if env.sky != null:
+			sky_mat = env.sky.sky_material as ProceduralSkyMaterial
+		if sky_mat != null:
+			sky_mat.sky_top_color = Color(0.12, 0.14, 0.2)
+			sky_mat.sky_horizon_color = Color(0.3, 0.33, 0.4)
+	var boat: Node3D = Puerto._boat(zone, Vector3(0, -0.55, -300.0), 180.0, 12.0, 4.0, null, false)
+	boat.name = "Melisa"
+	var dy: float = 1.0
+	var nk: Node3D = _cine_nika(Vector3(0.9, 0, 0), Vector3(0, 0, 100))
+	var nau: Node3D = Companion.person(Color(0.3, 0.45, 0.65), "Nauplio")
+	zone.add_child(nau)
+	var crew: Array = [[player, Vector3(-0.8, dy + 1.1, 3.0)], [companion, Vector3(0.1, dy, 4.3)], [nau, Vector3(0.0, dy, -3.8)]]
+	if nk != null:
+		crew.append([nk, Vector3(1.0, dy, 2.0)])
+	_face(player, 0.0, 1.0)
+	if companion != null:
+		_face(companion, 0.0, 1.0)
+	_face(nau, 0.0, 1.0)
+	var p0 := Vector3(0, -0.55, -300.0)
+	for c in crew:
+		(c[0] as Node3D).position = p0 + (c[1] as Vector3)
+	_cset(p0 + Vector3(8.0, 3.6, -3.0), p0 + Vector3(0, 2.2, 3.0))
+	await _cfade(0.0, 1.2)
+	await _cd([
+		["Nauplio", "¡Agarraos a lo que sea! Esta tormenta no estaba en mis cartas."],
+		["Nika", "¡Ni en las mías, y yo no tengo!"],
+		["Amaltea", "¡Aris! ¡La página! ¡Está pintando olas!"],
+		["Aris", "¡Sujétala tú, yo me agarro al mástil!"],
+	])
+	if env != null and not cine_skip:
+		for k in 3:
+			env.ambient_light_energy = 3.0
+			await get_tree().create_timer(0.08).timeout
+			env.ambient_light_energy = 0.7
+			await get_tree().create_timer(0.25).timeout
+	await _sail(boat, Vector3(0, -0.55, -190.0), 7.0, crew, Vector3(8.0, 3.6, -3.0), Vector3(-7.0, 3.0, 4.0), Vector3(0, 2.2, 3.0))
+	await _cd([
+		["", "El viento cambia de golpe. Las nubes se abren como una cortina y el mar queda liso, de un turquesa imposible."],
+		["Nauplio", "Eso no ha sido el tiempo. Eso ha sido... una bienvenida."],
+		["Amaltea", "Las bienvenidas con rayos las manda alguien con ganas de impresionar."],
+	])
+	if env != null:
+		if cine_skip:
+			env.fog_density = 0.0035
+			env.fog_light_color = Color(0.8, 0.9, 0.96)
+			if sky_mat != null:
+				sky_mat.sky_top_color = Color(0.25, 0.5, 0.85)
+				sky_mat.sky_horizon_color = Color(0.85, 0.92, 0.98)
+		else:
+			var ftw := create_tween().set_parallel(true)
+			ftw.tween_property(env, "fog_density", 0.0035, 4.0)
+			ftw.tween_property(env, "fog_light_color", Color(0.8, 0.9, 0.96), 4.0)
+			if sky_mat != null:
+				ftw.tween_property(sky_mat, "sky_top_color", Color(0.25, 0.5, 0.85), 4.0)
+				ftw.tween_property(sky_mat, "sky_horizon_color", Color(0.85, 0.92, 0.98), 4.0)
+	await _sail(boat, Vector3(0, -0.55, -80.0), 7.0, crew, Vector3(-7.0, 3.0, 4.0), Vector3(0.0, 3.0, 12.0), Vector3(0, 2.4, 3.0))
+	_cset(Vector3(0, 4.0, -74.0), Vector3(0, 5.0, 60.0))
+	await _cd([
+		["Nika", "Mirad al fondo: una concha del tamaño de una casa."],
+		["Aris", "Y una calzada que se mete en el mar. Alguien lo ha dispuesto todo."],
+		["Amaltea", "Esa canción... la oigo desde aquí. Es de agua vieja, y tiene dueño."],
+		["Nauplio", "Yo me quedo con la Melisa. Si algo sale mal, gritad: tengo buena voz y mal oído."],
+	])
+	await _sail(boat, Vector3(0, -0.55, -14.0), 6.0, crew, Vector3(9.0, 3.4, -4.0), Vector3(9.0, 3.4, -4.0), Vector3(0, 2.2, 5.0))
+	await _cfade(1.0, 0.8)
+	boat.position = Vector3(0, -0.55, -14.0)
+	boat.rotation.z = 0.0
+	if nk != null:
+		nk.position = Vector3(1.6, 0, 6.0)
+		_face(nk, 0.0, 1.0)
+	nau.position = Vector3(0.0, 0.45, -14.0)
+	player.position = Vector3(0, 1.1, 8.0)
+	player.velocity = Vector3.ZERO
+	_place_companion()
+	_face(player, 0.0, 1.0)
+	_cset(Vector3(-6.0, 2.6, -2.0), Vector3(0, 2.0, 24.0))
+	State.flags["arrecife_llegada"] = true
+	yaw = PI
+	await _cd([["", "Nauplio echa el ancla y la Melisa se queda mecida a pocos pasos del embarcadero."]])
+	await _cfade(0.0, 1.0)
+	await _cd([
+		["Aris", "Cuatro puertas de agua, una concha cerrada y un canto que no deja de sonar."],
+		["Nika", "Empecemos por lo que esté a mano."],
+	])
+	var bt := create_tween().set_loops()
+	bt.tween_property(boat, "position:y", -0.43, 2.0).set_trans(Tween.TRANS_SINE)
+	bt.tween_property(boat, "position:y", -0.63, 2.4).set_trans(Tween.TRANS_SINE)
+	_cine_end()
+	_show_hint("Explora el embarcadero. Hay cuatro ruedas junto a la calzada", 7.0)
+	_autosave()
 
 
 func _santuario() -> void:
@@ -3145,6 +3292,8 @@ func _process(delta: float) -> void:
 	if current_zone == "isla2":
 		_update_enemies(delta)
 		_update_isla2(delta)
+	if current_zone == "arrecife":
+		_update_enemies(delta)
 	if current_zone == "brea":
 		_update_enemies(delta)
 		_update_brea(delta)
