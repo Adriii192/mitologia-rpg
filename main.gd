@@ -16,6 +16,7 @@ const Cedro = preload("res://cedro.gd")
 const Brea = preload("res://brea.gd")
 const Lino = preload("res://lino.gd")
 const Astillero = preload("res://astillero.gd")
+const Isla = preload("res://isla.gd")
 const Character = preload("res://character.gd")
 const Menu = preload("res://menu.gd")
 
@@ -256,7 +257,7 @@ func _act_pos() -> Vector2:
 	return Vector2(_view().x - 370, _view().y - 130)
 
 
-const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "cave": "Cueva del monte", "cap2": "Valle de las Forjas", "forja": "Forja de los Cíclopes", "puerto": "Puerto de Amnisos", "cedro": "Monte de los Cedros", "brea": "Marismas de Brea", "lino": "Campos de Lino", "village": "Aldea de Melisia", "camp": "Campamento"}
+const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "cave": "Cueva del monte", "cap2": "Valle de las Forjas", "forja": "Forja de los Cíclopes", "puerto": "Puerto de Amnisos", "cedro": "Monte de los Cedros", "brea": "Marismas de Brea", "lino": "Campos de Lino", "village": "Aldea de Melisia", "camp": "Campamento", "isla": "Isla que Guarda"}
 
 
 func _draw_hud() -> void:
@@ -492,6 +493,8 @@ func _load_zone(zone_name: String) -> void:
 	elif zone_name == "puerto":
 		info = Puerto.build(zone)
 		_spawn_enemies(Puerto.enemies())
+	elif zone_name == "isla":
+		info = Isla.build(zone)
 	elif zone_name == "cave":
 		info = Cave.build(zone)
 		_spawn_enemies(Cave.enemies())
@@ -1036,7 +1039,14 @@ func _talk(id: String) -> void:
 		else:
 			State.flags["cedro"] = true
 			lines = [["", "El cedro es más viejo que el puerto, que la aldea... quizá que el mar. Su madera huele a miel y a resina."], ["Aris", "Con permiso. Solo una rama."], ["Amaltea", "Si el árbol protesta, que conste que fue idea tuya."], ["", "Una rama cae suavemente en tus manos. ¡Has conseguido: Madera de cedro! (Materiales del barco: %d de 3)" % _barco_mats()]]
+	elif id == "isla_arco":
+		lines = [["", "Un arco de piedra gris, alto como tres hombres. Entre sus pilares tiembla una luz dorada que no proyecta sombras."], ["Aris", "Es la luz del dibujo de la página."], ["Amaltea", "Y no nos deja pasar. Qué educada."], ["", "En la piedra, a la altura de tu pecho, hay una hendidura con forma de página. Ahora mismo, el arco no responde."], ["Nika", "Habrá que buscar la manera de abrirlo. Esta isla guarda algo, y no quiere que lo cojan a la primera."]]
+	elif id == "isla_menhir":
+		lines = [["", "Letras antiguas, talladas a mano y pulidas por el viento: «QUIEN LLEGA POR EL MAR NO ES EXTRAÑO. QUIEN SE LLEVA ALGO, SÍ.»"], ["Aris", "Ese tipo de cartel que nadie lee hasta que es tarde."], ["Amaltea", "Yo lo he leído. Y no me gusta cómo suena."]]
 	elif id == "barco_camp":
+		if State.flags.has("nauplio_isla"):
+			await _barco_zarpar()
+			return
 		if State.flags.has("barco_visto"):
 			lines = [["", "La Melisa cabecea suavemente aunque no haya agua. O quizá es la brisa."], ["Amaltea", "Zarpar aún no. Falta saber hacia dónde."]]
 		else:
@@ -1331,6 +1341,126 @@ func _play_curete_exit() -> void:
 	cur.queue_free()
 	_cine_end()
 	_show_hint("Cirbas irá al campamento. Abre el MENÚ y usa el cuerno cuando quieras", 7.0)
+	_autosave()
+
+
+func _barco_zarpar() -> void:
+	var first: bool = not State.flags.has("isla_llegada")
+	var lines: Array = []
+	if first:
+		lines = [["", "La Página de Nauplio vibra en tu mochila. La costa dibujada ya no está quieta: parece cabecear con el oleaje."], ["Amaltea", "El viento ha cambiado. Hasta yo lo noto, y soy una cabra."]]
+	else:
+		lines = [["", "La Melisa espera, con la vela recogida."]]
+	await _run_dialog(lines)
+	var idx: int = await _choose("¿Zarpar hacia la Isla que Guarda?", ["Zarpar", "Todavía no"])
+	if idx != 0:
+		return
+	if first:
+		await _play_viaje()
+	else:
+		_travel("isla", false)
+
+
+# Mueve el barco y a la tripulacion a la vez que la camara los sigue.
+func _sail(boat: Node3D, to: Vector3, dur: float, crew: Array, cam_a: Vector3, cam_b: Vector3, look: Vector3) -> void:
+	var p0: Vector3 = boat.position
+	var apply := func(t: float) -> void:
+		var p: Vector3 = p0.lerp(to, t)
+		boat.position = p
+		boat.rotation.z = sin(p.z * 0.35) * 0.025
+		for c in crew:
+			(c[0] as Node3D).position = p + (c[1] as Vector3)
+		_cset(p + cam_a.lerp(cam_b, t), p + look)
+	if cine_skip:
+		apply.call(1.0)
+		return
+	var tw := create_tween()
+	tw.tween_method(apply, 0.0, 1.0, dur)
+	while tw.is_running() and not cine_skip:
+		await get_tree().process_frame
+	if cine_skip:
+		tw.kill()
+	apply.call(1.0)
+
+
+func _play_viaje() -> void:
+	_cine_start()
+	await _cfade(1.0, 0.8)
+	_load_zone("isla")
+	var env: Environment = null
+	for we in zone.find_children("*", "WorldEnvironment", true, false):
+		env = (we as WorldEnvironment).environment
+	if env != null:
+		env.fog_density = 0.02
+	var boat: Node3D = Puerto._boat(zone, Vector3(0, -0.35, -300.0), 180.0, 12.0, 4.0, null, false)
+	boat.name = "Melisa"
+	var dy: float = 1.15
+	var nk: Node3D = _cine_nika(Vector3(0.9, 0, 0), Vector3(0, 0, 100))
+	var crew: Array = [[player, Vector3(-0.8, dy + 1.1, 3.0)], [companion, Vector3(0.1, dy, 4.3)]]
+	if nk != null:
+		crew.append([nk, Vector3(1.0, dy, 2.0)])
+	_face(player, 0.0, 1.0)
+	if companion != null:
+		_face(companion, 0.0, 1.0)
+	var p0 := Vector3(0, -0.35, -300.0)
+	for c in crew:
+		(c[0] as Node3D).position = p0 + (c[1] as Vector3)
+	_cset(p0 + Vector3(8.0, 3.6, -3.0), p0 + Vector3(0, 2.2, 3.0))
+	await _cfade(0.0, 1.2)
+	await _cd([
+		["Nika", "Nunca había visto el mar tan quieto."],
+		["Amaltea", "El mar de las historias siempre está quieto. Justo antes."],
+		["Aris", "¿Antes de qué?"],
+		["Amaltea", "No lo sé. Me ha salido solo."],
+	])
+	await _sail(boat, Vector3(0, -0.35, -170.0), 7.0, crew, Vector3(8.0, 3.6, -3.0), Vector3(-7.0, 3.0, 4.0), Vector3(0, 2.2, 3.0))
+	await _cd([
+		["", "Aris saca la Página. La costa dibujada se ha acercado un dedo, igual que el barco al horizonte."],
+		["Nika", "Llevamos horas sin ver una gaviota."],
+		["Amaltea", "Las gaviotas tienen más sentido común que nosotros."],
+	])
+	await _sail(boat, Vector3(0, -0.35, -70.0), 7.0, crew, Vector3(-7.0, 3.0, 4.0), Vector3(0.0, 3.0, 12.0), Vector3(0, 2.4, 3.0))
+	if env != null:
+		if cine_skip:
+			env.fog_density = 0.004
+		else:
+			var ftw := create_tween()
+			ftw.tween_property(env, "fog_density", 0.004, 3.0)
+			await ftw.finished
+	_cset(Vector3(0, 4.0, -64.0), Vector3(0, 6.0, 40.0))
+	await _cd([
+		["Aris", "Ahí está. La luz."],
+		["Nika", "La niebla no se ha levantado... se ha apartado."],
+		["Amaltea", "Esas piedras en fila... me suenan. Me suenan muchísimo, que es peor."],
+		["Aris", "¿De antes del libro?"],
+		["Amaltea", "De antes de todo. Eso es lo que me da miedo."],
+	])
+	await _sail(boat, Vector3(0, -0.35, -22.0), 6.0, crew, Vector3(9.0, 3.4, -4.0), Vector3(9.0, 3.4, -4.0), Vector3(0, 2.2, 5.0))
+	await _cfade(1.0, 0.8)
+	boat.position = Vector3(0, -0.35, -22.0)
+	boat.rotation.z = 0.0
+	if nk != null:
+		nk.position = Vector3(1.6, 0, 6.0)
+		_face(nk, 0.0, 1.0)
+	player.position = Vector3(0, 1.1, 10.0)
+	player.velocity = Vector3.ZERO
+	_place_companion()
+	_face(player, 0.0, 1.0)
+	_cset(Vector3(-6.0, 2.6, -2.0), Vector3(0, 2.0, 24.0))
+	State.flags["isla_llegada"] = true
+	yaw = PI
+	await _cd([["", "Echan el ancla. La arena es plateada, como si alguien la hubiera lavado con luna."]])
+	await _cfade(0.0, 1.0)
+	await _cd([
+		["Nika", "Pisamos tierra que ningún mapa conoce."],
+		["Aris", "Y alguien ha puesto piedras en fila para recibirnos."],
+		["Amaltea", "O para advertirnos. Yo siempre dudo."],
+	])
+	var bt := create_tween().set_loops()
+	bt.tween_property(boat, "position:y", -0.23, 2.0).set_trans(Tween.TRANS_SINE)
+	bt.tween_property(boat, "position:y", -0.43, 2.4).set_trans(Tween.TRANS_SINE)
+	_cine_end()
+	_show_hint("Explora la isla. Al fondo del camino brilla una luz", 7.0)
 	_autosave()
 
 

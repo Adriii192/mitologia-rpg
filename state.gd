@@ -277,7 +277,7 @@ static func heal_all() -> void:
 
 const SLOTS := 3
 const LEGACY_PATH := "user://partida.cfg"
-const MILESTONES := ["intro_done", "palo", "boss_done", "curete_joined", "camp_seen", "cuna_done", "village_seen", "nika", "cap1_done", "cap2_enter", "forja_enter", "forja_done", "ciclopes_joined", "puerto_enter", "nauplio_met", "lino", "brea", "cedro", "barco_listo", "nauplio_isla"]
+const MILESTONES := ["intro_done", "palo", "boss_done", "curete_joined", "camp_seen", "cuna_done", "village_seen", "nika", "cap1_done", "cap2_enter", "forja_enter", "forja_done", "ciclopes_joined", "puerto_enter", "nauplio_met", "lino", "brea", "cedro", "barco_listo", "nauplio_isla", "isla_llegada"]
 const MAX_LEVEL := 99
 const MAX_DRACMAS := 999999
 const MAX_STACK := 99
