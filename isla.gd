@@ -11,6 +11,9 @@ const Puerto = preload("res://puerto.gd")
 const Tex = preload("res://textures.gd")
 
 const ARCH_Z := 54.0
+const SEQ := ["mar", "luna", "sol"]
+# [id, posicion, color]
+const RUNES := [["mar", Vector3(-9.0, 0, 30.0), Color(0.3, 0.6, 1.0)], ["luna", Vector3(9.0, 0, 37.0), Color(0.85, 0.9, 1.0)], ["sol", Vector3(-9.0, 0, 44.0), Color(1.0, 0.8, 0.3)]]
 
 
 static func build(root: Node3D) -> Dictionary:
@@ -113,8 +116,22 @@ static func build(root: Node3D) -> Dictionary:
 	ol.omni_range = 16.0
 	ol.position = Vector3(0, 2.4, -1.5)
 	arch.add_child(ol)
-	Zones.wall(root, Vector3(0, 2.0, ARCH_Z), Vector3(5.0, 4.0, 1.0))
-	Zones.interact(root, Vector3(0, 0, ARCH_Z - 3.0), "talk", "isla_arco", "EXAMINAR", "")
+	if State.flags.has("isla_arco"):
+		open_arch(root, false)
+	else:
+		var aw := StaticBody3D.new()
+		aw.name = "ArchWall"
+		aw.position = Vector3(0, 2.0, ARCH_Z)
+		var acs := CollisionShape3D.new()
+		var abs_ := BoxShape3D.new()
+		abs_.size = Vector3(5.0, 4.0, 1.0)
+		acs.shape = abs_
+		aw.add_child(acs)
+		root.add_child(aw)
+		Zones.interact(root, Vector3(0, 0, ARCH_Z - 3.0), "talk", "isla_arco", "EXAMINAR", "")
+	# Tres piedras de runas: hay que tocarlas en el orden que dice el menhir
+	for r in RUNES:
+		_rune(root, r)
 	# Menhir grande con inscripcion, a la izquierda del camino
 	Nature.add("rock", Vector3(-13.0, 2.2, 24.0), Vector3(2.0, 4.4, 1.4), Vector3(0, 20, 0), Color(0.85, 0.85, 0.88))
 	Nature.collider(root, Vector3(-13.0, 0, 24.0), 1.3, 4.4)
@@ -155,3 +172,65 @@ static func build(root: Node3D) -> Dictionary:
 static func anchored_boat(root: Node3D) -> void:
 	var b: Node3D = Puerto._boat(root, Vector3(0, -0.35, -22.0), 180.0, 12.0, 4.0, null, true)
 	b.name = "Melisa"
+
+
+static func _rune(root: Node3D, r: Array) -> void:
+	var g := Node3D.new()
+	g.name = "Rune_" + str(r[0])
+	g.position = r[1]
+	root.add_child(g)
+	Zones.deco_box(g, Vector3(0, 0.4, 0), Vector3(1.6, 0.8, 1.6), Color(0.5, 0.5, 0.54))
+	Zones.deco_box(g, Vector3(0, 1.6, 0), Vector3(0.9, 1.6, 0.9), Color(0.6, 0.6, 0.64))
+	var gem := MeshInstance3D.new()
+	gem.name = "Gem"
+	var sm := SphereMesh.new()
+	sm.radius = 0.38
+	sm.height = 0.76
+	gem.mesh = sm
+	gem.material_override = Zones.mat(r[2], 0.15)
+	gem.position = Vector3(0, 2.7, 0)
+	g.add_child(gem)
+	var gl := OmniLight3D.new()
+	gl.name = "Glow"
+	gl.light_color = r[2]
+	gl.light_energy = 0.25
+	gl.omni_range = 7.0
+	gl.position = Vector3(0, 2.7, 0)
+	g.add_child(gl)
+	Nature.collider(root, r[1], 0.9, 2.4)
+	Zones.interact(root, r[1] + Vector3(0, 0, 1.9), "talk", "isla_rune_" + str(r[0]), "TOCAR", "")
+
+
+static func set_rune(root: Node3D, id: String, lit: bool) -> void:
+	var g: Node = root.get_node_or_null("Rune_" + id)
+	if g == null:
+		return
+	var col: Color = Color.WHITE
+	for r in RUNES:
+		if r[0] == id:
+			col = r[2]
+	(g.get_node("Gem") as MeshInstance3D).material_override = Zones.mat(col, 3.0 if lit else 0.15)
+	(g.get_node("Glow") as OmniLight3D).light_energy = 2.0 if lit else 0.25
+
+
+# Abre el arco: quita la pared y la luz, y deja un portal al sendero.
+static func open_arch(root: Node3D, animate: bool = true) -> void:
+	var w: Node = root.get_node_or_null("ArchWall")
+	if w != null:
+		w.queue_free()
+	for n in root.get_tree().get_nodes_in_group("portals"):
+		if str(n.get_meta("id", "")) == "isla_arco":
+			n.queue_free()
+	var arch: Node = root.get_node_or_null("ArcoSellado")
+	if arch != null:
+		var orb: Node3D = null
+		for c in arch.get_children():
+			if c is MeshInstance3D and (c as MeshInstance3D).mesh is SphereMesh:
+				orb = c
+		if orb != null:
+			if animate:
+				var tw := orb.create_tween()
+				tw.tween_property(orb, "scale", Vector3(0.01, 0.01, 0.01), 1.5)
+			else:
+				orb.scale = Vector3(0.01, 0.01, 0.01)
+	Zones.portal(root, Vector3(0, 0, ARCH_Z), "isla2", "Sendero de Bronce", Color(1.0, 0.8, 0.4))

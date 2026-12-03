@@ -17,6 +17,7 @@ const Brea = preload("res://brea.gd")
 const Lino = preload("res://lino.gd")
 const Astillero = preload("res://astillero.gd")
 const Isla = preload("res://isla.gd")
+const Isla2 = preload("res://isla2.gd")
 const Character = preload("res://character.gd")
 const Menu = preload("res://menu.gd")
 
@@ -85,6 +86,7 @@ var hero_portrait_tried: bool = false
 var hint_label: Label
 var fade: ColorRect
 var cave_seq: Array = []
+var isla_seq: Array = []
 var hurt_cd: float = 0.0
 var char_menu = null
 var in_charmenu := false
@@ -257,7 +259,7 @@ func _act_pos() -> Vector2:
 	return Vector2(_view().x - 370, _view().y - 130)
 
 
-const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "cave": "Cueva del monte", "cap2": "Valle de las Forjas", "forja": "Forja de los Cíclopes", "puerto": "Puerto de Amnisos", "cedro": "Monte de los Cedros", "brea": "Marismas de Brea", "lino": "Campos de Lino", "village": "Aldea de Melisia", "camp": "Campamento", "isla": "Isla que Guarda"}
+const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "cave": "Cueva del monte", "cap2": "Valle de las Forjas", "forja": "Forja de los Cíclopes", "puerto": "Puerto de Amnisos", "cedro": "Monte de los Cedros", "brea": "Marismas de Brea", "lino": "Campos de Lino", "village": "Aldea de Melisia", "camp": "Campamento", "isla": "Isla que Guarda", "isla2": "Sendero de Bronce"}
 
 
 func _draw_hud() -> void:
@@ -460,6 +462,7 @@ func _load_zone(zone_name: String) -> void:
 		zone.queue_free()
 	companion = null
 	cur_defs = []
+	isla_seq = []
 	zone = Node3D.new()
 	add_child(zone)
 	current_zone = zone_name
@@ -495,6 +498,9 @@ func _load_zone(zone_name: String) -> void:
 		_spawn_enemies(Puerto.enemies())
 	elif zone_name == "isla":
 		info = Isla.build(zone)
+	elif zone_name == "isla2":
+		info = Isla2.build(zone)
+		_spawn_enemies(Isla2.enemies())
 	elif zone_name == "cave":
 		info = Cave.build(zone)
 		_spawn_enemies(Cave.enemies())
@@ -640,7 +646,7 @@ func _spawn_enemies(defs: Array) -> void:
 func _update_enemies(delta: float) -> void:
 	if cine_active:
 		return
-	if current_zone != "cap1" and current_zone != "cave" and current_zone != "cap2" and current_zone != "forja" and current_zone != "puerto" and current_zone != "brea":
+	if current_zone != "cap1" and current_zone != "cave" and current_zone != "cap2" and current_zone != "forja" and current_zone != "puerto" and current_zone != "brea" and current_zone != "isla2":
 		return
 	var pp: Vector3 = player.global_position
 	var tnow: float = Time.get_ticks_msec() / 1000.0
@@ -1042,7 +1048,12 @@ func _talk(id: String) -> void:
 	elif id == "isla_arco":
 		lines = [["", "Un arco de piedra gris, alto como tres hombres. Entre sus pilares tiembla una luz dorada que no proyecta sombras."], ["Aris", "Es la luz del dibujo de la página."], ["Amaltea", "Y no nos deja pasar. Qué educada."], ["", "En la piedra, a la altura de tu pecho, hay una hendidura con forma de página. Ahora mismo, el arco no responde."], ["Nika", "Habrá que buscar la manera de abrirlo. Esta isla guarda algo, y no quiere que lo cojan a la primera."]]
 	elif id == "isla_menhir":
-		lines = [["", "Letras antiguas, talladas a mano y pulidas por el viento: «QUIEN LLEGA POR EL MAR NO ES EXTRAÑO. QUIEN SE LLEVA ALGO, SÍ.»"], ["Aris", "Ese tipo de cartel que nadie lee hasta que es tarde."], ["Amaltea", "Yo lo he leído. Y no me gusta cómo suena."]]
+		lines = [["", "Letras antiguas, talladas a mano y pulidas por el viento: «QUIEN LLEGA POR EL MAR NO ES EXTRAÑO. QUIEN SE LLEVA ALGO, SÍ.»"], ["Aris", "Ese tipo de cartel que nadie lee hasta que es tarde."], ["", "Más abajo, con letra más pequeña: «EL MAR PARIÓ A LA LUNA. LA LUNA, AL SOL QUE LA ALCANZA. DESPIERTA A CADA UNO EN SU ORDEN.»"], ["Nika", "Hay tres piedras con gemas junto al camino. Mar, luna y sol."], ["Amaltea", "Y yo que creía que los acertijos eran cosa de esfinges."]]
+	elif id.begins_with("isla_rune_"):
+		_touch_rune(id.trim_prefix("isla_rune_"))
+		return
+	elif id == "talos_dormido":
+		lines = [["", "Un gigante de bronce, sentado y encogido sobre una plataforma, con las manos sobre las rodillas. Del tobillo derecho asoma un clavo del grosor de un brazo."], ["Amaltea", "No lo despertéis. De hecho, no lo miréis fijamente."], ["Aris", "Es Talos. El guardián de la isla."], ["Nika", "Respira. Fíjate en el vapor de la espalda."], ["Nika", "Aún no. Descansemos y preparémonos antes de despertar a algo así."]]
 	elif id == "barco_camp":
 		if State.flags.has("nauplio_isla"):
 			await _barco_zarpar()
@@ -1759,6 +1770,29 @@ func _campe_defeated() -> void:
 	_autosave()
 
 
+func _touch_rune(id: String) -> void:
+	if State.flags.has("isla_arco"):
+		return
+	isla_seq.append(id)
+	Isla.set_rune(zone, id, true)
+	var ok: bool = true
+	for i in isla_seq.size():
+		if str(isla_seq[i]) != str(Isla.SEQ[i]):
+			ok = false
+	if not ok:
+		isla_seq = []
+		for k in Isla.SEQ:
+			Isla.set_rune(zone, str(k), false)
+		_show_hint("Las gemas se apagan. El orden no era ese. Relee el menhir.", 4.0)
+		return
+	if isla_seq.size() == Isla.SEQ.size():
+		State.flags["isla_arco"] = true
+		_show_hint("Las tres gemas arden a la vez y el arco se abre.", 4.0)
+		Isla.open_arch(zone)
+		return
+	_show_hint("La gema se enciende... (%d de 3)" % isla_seq.size(), 2.5)
+
+
 func _touch_crystal(id: String) -> void:
 	if State.flags.has("cave_door"):
 		return
@@ -1909,6 +1943,15 @@ func _golem_defeated() -> void:
 	_cine_end()
 	_show_hint("¡Has conseguido: Brea de pino! (Materiales del barco: %d de 3)" % _barco_mats(), 6.0)
 	_autosave()
+
+
+func _update_isla2(delta: float) -> void:
+	var pp: Vector3 = player.global_position
+	var t: float = Time.get_ticks_msec() / 1000.0
+	hurt_cd = maxf(0.0, hurt_cd - delta)
+	_update_crumble(delta, t, pp)
+	_update_flames(delta, t, pp)
+	_update_checkpoints(4.5)
 
 
 func _update_cedro(delta: float) -> void:
@@ -2643,6 +2686,9 @@ func _travel(target: String, remember: bool = true) -> void:
 		yaw = -PI * 0.5
 		spawn_point = player.position
 		_place_companion()
+	if dest == "isla2":
+		yaw = 0.0
+		cedro_cp = player.position
 	if dest == "cedro":
 		yaw = PI * 0.5
 		cedro_cp = player.position
@@ -2929,6 +2975,9 @@ func _process(delta: float) -> void:
 		_update_cedro(delta)
 	if current_zone == "lino":
 		_update_lino(delta)
+	if current_zone == "isla2":
+		_update_enemies(delta)
+		_update_isla2(delta)
 	if current_zone == "brea":
 		_update_enemies(delta)
 		_update_brea(delta)
