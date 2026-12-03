@@ -151,9 +151,25 @@ static func aff_bonus(f, key: String) -> float:
 	return float((a["bonus"] as Dictionary).get(key, 0)) * float(n)
 
 
+# Reliquias depositadas en el santuario del campamento: bonus para todo el grupo.
+const RELICS := {
+	"rel_pluma": {"name": "Pluma de Aelo", "flag": "pluma", "bonus": {"spd": 3.0, "eva": 2.0}, "text": "+3 velocidad, +2 % esquiva"},
+	"rel_rayo": {"name": "Esquirla de rayo", "flag": "rayo", "bonus": {"mag": 4.0, "sdef": 2.0}, "text": "+4 ataque especial, +2 def. especial"},
+	"rel_diente": {"name": "Primer Diente del Tridente", "flag": "diente", "bonus": {"hp": 20.0, "def": 3.0}, "text": "+20 PV, +3 defensa"},
+}
+
+
+static func relic_bonus(key: String) -> float:
+	var t: float = 0.0
+	for r in RELICS.keys():
+		if flags.has(r):
+			t += float(RELICS[r]["bonus"].get(key, 0.0))
+	return t
+
+
 static func stat_value(f, key: String) -> float:
 	var lv: float = float(f.level - 1)
-	return float(f.base.get(key, 0.0)) + float(f.gain.get(key, 0.0)) * lv + float(f.pts.get(key, 0)) * float(PT_VALUE[key]) + item_bonus(f, key) + aff_bonus(f, key)
+	return float(f.base.get(key, 0.0)) + float(f.gain.get(key, 0.0)) * lv + float(f.pts.get(key, 0)) * float(PT_VALUE[key]) + item_bonus(f, key) + aff_bonus(f, key) + relic_bonus(key)
 
 
 # Recalcula los valores efectivos de un heroe
@@ -280,7 +296,7 @@ static func heal_all() -> void:
 
 const SLOTS := 3
 const LEGACY_PATH := "user://partida.cfg"
-const MILESTONES := ["intro_done", "palo", "boss_done", "curete_joined", "camp_seen", "cuna_done", "village_seen", "nika", "cap1_done", "cap2_enter", "forja_enter", "forja_done", "ciclopes_joined", "puerto_enter", "nauplio_met", "lino", "brea", "cedro", "barco_listo", "nauplio_isla", "isla_llegada", "isla_arco"]
+const MILESTONES := ["intro_done", "palo", "boss_done", "curete_joined", "camp_seen", "cuna_done", "village_seen", "nika", "cap1_done", "cap2_enter", "forja_enter", "forja_done", "ciclopes_joined", "puerto_enter", "nauplio_met", "lino", "brea", "cedro", "barco_listo", "nauplio_isla", "isla_llegada", "isla_arco", "talos_done"]
 const MAX_LEVEL := 99
 const MAX_DRACMAS := 999999
 const MAX_STACK := 99

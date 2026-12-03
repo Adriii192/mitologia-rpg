@@ -18,6 +18,7 @@ const Lino = preload("res://lino.gd")
 const Astillero = preload("res://astillero.gd")
 const Isla = preload("res://isla.gd")
 const Isla2 = preload("res://isla2.gd")
+const Santuario = preload("res://santuario.gd")
 const Character = preload("res://character.gd")
 const Menu = preload("res://menu.gd")
 
@@ -469,6 +470,8 @@ func _load_zone(zone_name: String) -> void:
 	var info: Dictionary
 	if zone_name == "camp":
 		info = Zones.build_camp(zone)
+		if Santuario.available():
+			Santuario.build(zone)
 		if State.flags.has("barco_quest"):
 			Astillero.build(zone, State.flags.has("barco_listo"))
 			if State.flags.has("barco_listo"):
@@ -1045,6 +1048,9 @@ func _talk(id: String) -> void:
 		else:
 			State.flags["cedro"] = true
 			lines = [["", "El cedro es más viejo que el puerto, que la aldea... quizá que el mar. Su madera huele a miel y a resina."], ["Aris", "Con permiso. Solo una rama."], ["Amaltea", "Si el árbol protesta, que conste que fue idea tuya."], ["", "Una rama cae suavemente en tus manos. ¡Has conseguido: Madera de cedro! (Materiales del barco: %d de 3)" % _barco_mats()]]
+	elif id == "santuario":
+		await _santuario()
+		return
 	elif id == "isla_arco":
 		lines = [["", "Un arco de piedra gris, alto como tres hombres. Entre sus pilares tiembla una luz dorada que no proyecta sombras."], ["Aris", "Es la luz del dibujo de la página."], ["Amaltea", "Y no nos deja pasar. Qué educada."], ["", "En la piedra, a la altura de tu pecho, hay una hendidura con forma de página. Ahora mismo, el arco no responde."], ["Nika", "Habrá que buscar la manera de abrirlo. Esta isla guarda algo, y no quiere que lo cojan a la primera."]]
 	elif id == "isla_menhir":
@@ -1951,6 +1957,31 @@ func _golem_defeated() -> void:
 	_cine_end()
 	_show_hint("¡Has conseguido: Brea de pino! (Materiales del barco: %d de 3)" % _barco_mats(), 6.0)
 	_autosave()
+
+
+func _santuario() -> void:
+	var nuevos: Array = []
+	for r in State.RELICS.keys():
+		if State.flags.has(str(State.RELICS[r]["flag"])) and not State.flags.has(r):
+			nuevos.append(r)
+	var lines: Array = []
+	if nuevos.is_empty():
+		if State.flags.has("rel_diente") or State.flags.has("rel_pluma") or State.flags.has("rel_rayo"):
+			lines = [["", "Los pedestales brillan con suavidad. Las reliquias de vuestro viaje velan el campamento."], ["Amaltea", "Aún quedan huecos. Qué mala educación la de los objetos míticos, no venir solos."]]
+		else:
+			lines = [["", "Un santuario de columnas, con pedestales vacíos. Parece esperar algo."]]
+		await _run_dialog(lines)
+		return
+	if not State.flags.has("santuario_visto"):
+		State.flags["santuario_visto"] = true
+		lines.append(["Cirbas", "Lo levanté mientras buscabais. Tres pedestales, por si el libro os trae cosas que pesen más de lo que parecen."])
+	for r in nuevos:
+		State.flags[r] = true
+		lines.append(["", "Dejas «%s» sobre el pedestal. La gema se enciende. (%s para todo el grupo)" % [State.RELICS[r]["name"], State.RELICS[r]["text"]]])
+	for p in State.party:
+		State.refresh(p)
+	Santuario.build(zone)
+	await _run_dialog(lines)
 
 
 func _talos_wake() -> void:
