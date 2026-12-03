@@ -13,6 +13,8 @@ static var dracmas: int = 0
 static var last_zone: String = "beach"
 static var last_pos: Vector3 = Vector3.ZERO
 static var has_last: bool = false
+static var slot: int = 1
+static var playtime: float = 0.0
 
 # Puntos de habilidad: valor de cada punto
 const PT_VALUE := {"hp": 4.0, "mp": 2.0, "atk": 1.0, "def": 1.0, "mag": 1.0, "sdef": 1.0, "spd": 1.0, "crit": 0.5, "eva": 0.5}
@@ -263,6 +265,7 @@ static func reset() -> void:
 	last_zone = "beach"
 	last_pos = Vector3.ZERO
 	has_last = false
+	playtime = 0.0
 
 
 static func heal_all() -> void:
@@ -272,7 +275,9 @@ static func heal_all() -> void:
 		p.defending = false
 
 
-const SAVE_PATH := "user://partida.cfg"
+const SLOTS := 3
+const LEGACY_PATH := "user://partida.cfg"
+const MILESTONES := ["intro_done", "palo", "boss_done", "curete_joined", "camp_seen", "cuna_done", "village_seen", "nika", "cap1_done", "cap2_enter", "forja_enter", "forja_done", "ciclopes_joined", "puerto_enter", "nauplio_met", "lino", "brea", "cedro", "barco_listo", "nauplio_isla"]
 const MAX_LEVEL := 99
 const MAX_DRACMAS := 999999
 const MAX_STACK := 99
@@ -281,8 +286,79 @@ const WORLD_LIMIT := 400.0
 const _SIG_KEY := "aris-melisa-7f3a91c2e04b"
 
 
+static func slot_path(n: int) -> String:
+	return "user://partida_%d.cfg" % clampi(n, 1, SLOTS)
+
+
+# La partida antigua (un solo archivo) pasa a la ranura 1.
+static func migrate_legacy() -> void:
+	if FileAccess.file_exists(LEGACY_PATH) and not FileAccess.file_exists(slot_path(1)):
+		var da := DirAccess.open("user://")
+		if da != null:
+			da.rename("partida.cfg", "partida_1.cfg")
+
+
 static func has_save() -> bool:
-	return FileAccess.file_exists(SAVE_PATH)
+	migrate_legacy()
+	for n in range(1, SLOTS + 1):
+		if FileAccess.file_exists(slot_path(n)):
+			return true
+	return false
+
+
+static func _pct_from(fl) -> int:
+	var c: int = 0
+	if typeof(fl) == TYPE_DICTIONARY:
+		for m in MILESTONES:
+			if fl.has(m):
+				c += 1
+	return int(round(100.0 * float(c) / float(MILESTONES.size())))
+
+
+static func progress_pct() -> int:
+	return _pct_from(flags)
+
+
+static func fmt_time(t: float) -> String:
+	var m: int = int(t / 60.0)
+	return "%d h %02d min" % [m / 60, m % 60]
+
+
+# Lee y verifica un archivo de guardado; devuelve null si no existe o esta manipulado.
+static func _read(path: String) -> ConfigFile:
+	var raw: String = FileAccess.get_file_as_string(path)
+	if raw == "":
+		return null
+	var nl: int = raw.find("\n")
+	var body: String = raw
+	if nl > 0 and raw.substr(0, nl).length() == 64 and not raw.begins_with("["):
+		body = raw.substr(nl + 1)
+		if _sign(body) != raw.substr(0, nl):
+			return null
+	# (partidas antiguas sin firma se aceptan una vez y se vuelven a guardar firmadas)
+	var cf := ConfigFile.new()
+	if cf.parse(body) != OK:
+		return null
+	return cf
+
+
+# Datos para mostrar en la ranura: {} si esta vacia o danada.
+static func slot_info(n: int) -> Dictionary:
+	var cf: ConfigFile = _read(slot_path(n))
+	if cf == null:
+		return {}
+	var arr = cf.get_value("s", "party", [])
+	var lv: int = 1
+	if typeof(arr) == TYPE_ARRAY and arr.size() > 0 and typeof(arr[0]) == TYPE_DICTIONARY:
+		lv = clampi(int(arr[0].get("lv", 1)), 1, MAX_LEVEL)
+	return {"time": maxf(float(cf.get_value("s", "playtime", 0.0)), 0.0), "pct": _pct_from(cf.get_value("s", "flags", {})), "lv": lv}
+
+
+static func slot_label(n: int) -> String:
+	var d: Dictionary = slot_info(n)
+	if d.is_empty():
+		return "Ranura %d  ·  Vacía" % n
+	return "Ranura %d  ·  %s  ·  %d %%  ·  Nv %d" % [n, fmt_time(d["time"]), d["pct"], d["lv"]]
 
 
 static func _sign(body: String) -> String:
@@ -308,8 +384,9 @@ static func save_game(zone: String, pos: Vector3) -> void:
 	cf.set_value("s", "last_zone", last_zone)
 	cf.set_value("s", "last_pos", last_pos)
 	cf.set_value("s", "has_last", has_last)
+	cf.set_value("s", "playtime", playtime)
 	var body: String = cf.encode_to_text()
-	var f := FileAccess.open(SAVE_PATH + ".tmp", FileAccess.WRITE)
+	var f := FileAccess.open(slot_path(slot) + ".tmp", FileAccess.WRITE)
 	if f == null:
 		return
 	f.store_line(_sign(body))
@@ -317,7 +394,7 @@ static func save_game(zone: String, pos: Vector3) -> void:
 	f.close()
 	var da := DirAccess.open("user://")
 	if da != null:
-		da.rename("partida.cfg.tmp", "partida.cfg")
+		da.rename("partida_%d.cfg.tmp" % slot, "partida_%d.cfg" % slot)
 
 
 static func _pts_earned(level: int) -> int:
@@ -337,20 +414,12 @@ static func _clean_pos(v) -> Vector3:
 
 
 # Devuelve {"zone": String, "pos": Vector3} o un diccionario vacio si falla o esta manipulado.
-static func load_game() -> Dictionary:
-	var raw: String = FileAccess.get_file_as_string(SAVE_PATH)
-	if raw == "":
+static func load_game(n: int) -> Dictionary:
+	var cf: ConfigFile = _read(slot_path(n))
+	if cf == null:
 		return {}
-	var nl: int = raw.find("\n")
-	var body: String = raw
-	if nl > 0 and raw.substr(0, nl).length() == 64 and not raw.begins_with("["):
-		body = raw.substr(nl + 1)
-		if _sign(body) != raw.substr(0, nl):
-			return {}
-	# (partidas antiguas sin firma se aceptan una vez y se vuelven a guardar firmadas)
-	var cf := ConfigFile.new()
-	if cf.parse(body) != OK:
-		return {}
+	slot = clampi(n, 1, SLOTS)
+	playtime = maxf(float(cf.get_value("s", "playtime", 0.0)), 0.0)
 	party = []
 	var fl = cf.get_value("s", "flags", {})
 	flags = {}

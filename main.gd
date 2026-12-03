@@ -157,10 +157,10 @@ func _menu_touch(pos: Vector2) -> void:
 	var r1: Rect2 = rects[1]
 	if r0.has_point(pos):
 		_close_menu()
-		_continue_game()
+		_pick_slot(true)
 	elif r1.has_point(pos):
 		_close_menu()
-		_new_game()
+		_pick_slot(false)
 
 
 func _close_menu() -> void:
@@ -169,10 +169,32 @@ func _close_menu() -> void:
 	menu_layer = null
 
 
-func _continue_game() -> void:
-	var d: Dictionary = State.load_game()
-	if d.is_empty():
+# Elige ranura en el menu inicial: para continuar (solo las ocupadas) o para empezar una partida nueva.
+func _pick_slot(cont: bool) -> void:
+	var opts: Array = []
+	var ids: Array = []
+	for n in range(1, State.SLOTS + 1):
+		if cont and State.slot_info(n).is_empty():
+			continue
+		opts.append(State.slot_label(n))
+		ids.append(n)
+	opts.append("Volver")
+	var idx: int = await _choose("Elige partida" if cont else "¿En qué ranura quieres jugar?", opts)
+	if idx >= ids.size():
+		_show_menu()
+		return
+	if cont:
+		_continue_game(int(ids[idx]))
+	else:
+		State.slot = int(ids[idx])
 		_new_game()
+
+
+func _continue_game(n: int) -> void:
+	var d: Dictionary = State.load_game(n)
+	if d.is_empty():
+		_show_hint("No se pudo cargar esa ranura", 3.0)
+		_show_menu()
 		return
 	var z: String = str(d["zone"])
 	_load_zone(z)
@@ -199,8 +221,21 @@ func _autosave() -> void:
 
 
 func _save_book() -> void:
+	var opts: Array = []
+	for n in range(1, State.SLOTS + 1):
+		opts.append(State.slot_label(n) + ("  ◄" if n == State.slot else ""))
+	opts.append("Cancelar")
+	var idx: int = await _choose("¿Dónde guardar?  (Ahora: %s · %d %%)" % [State.fmt_time(State.playtime), State.progress_pct()], opts)
+	if idx >= State.SLOTS:
+		return
+	var n: int = idx + 1
+	if n != State.slot and not State.slot_info(n).is_empty():
+		var ok: int = await _choose("¿Sobrescribir la ranura %d?" % n, ["Sí, sobrescribir", "No"])
+		if ok != 0:
+			return
+	State.slot = n
 	State.save_game(current_zone, player.global_position)
-	await _run_dialog([["", "Pasas una página del libro y las letras brillan un instante: vuestro viaje queda escrito."], ["", "Partida guardada."]])
+	await _run_dialog([["", "Pasas una página del libro y las letras brillan un instante: vuestro viaje queda escrito."], ["", "Partida guardada en la ranura %d." % n]])
 
 
 func _notification(what: int) -> void:
@@ -2715,6 +2750,8 @@ func _animate_player(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if not in_menu:
+		State.playtime += delta
 	_animate_player(delta)
 	cam_pivot.global_position = player.global_position + Vector3(0, 1.5, 0)
 	cam_pivot.rotation = Vector3(pitch, yaw, 0)
