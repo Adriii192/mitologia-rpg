@@ -119,6 +119,13 @@ static func item_bonus(f, key: String) -> float:
 		var id: String = str(f.equip[slot])
 		if id != "" and ITEMS.has(id):
 			total += float((ITEMS[id] as Dictionary).get(key, 0))
+			var up: int = int(flags.get("up_" + id, 0))
+			if up > 0:
+				if str((ITEMS[id] as Dictionary)["slot"]) == "weapon":
+					if key == "atk":
+						total += 2.0 * float(up)
+				elif key == "def":
+					total += float(up)
 	return total
 
 

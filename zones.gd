@@ -970,6 +970,37 @@ static func chest(root: Node3D, pos: Vector3, id: String, yaw_deg: float = 0.0) 
 		interact(root, pos, "chest", id, "ABRIR", "Cofre")
 
 
+# Jarra de barro que se rompe y suelta dracmas
+static func jar(root: Node3D, pos: Vector3, id: String) -> void:
+	if State.flags.has(id):
+		return
+	var j := Node3D.new()
+	j.name = "Jar_" + id
+	j.position = pos
+	var body := cylinder_vis(j, Vector3(0, 0.45, 0), 0.38, 0.9, Color(0.78, 0.42, 0.22))
+	deco_box(j, Vector3(0, 0.93, 0), Vector3(0.32, 0.22, 0.32), Color(0.72, 0.38, 0.2))
+	deco_box(j, Vector3(0, 0.55, 0), Vector3(0.82, 0.1, 0.82), Color(0.25, 0.15, 0.1), Vector3(0, 45, 0))
+	deco_box(j, Vector3(0.36, 0.7, 0), Vector3(0.08, 0.35, 0.16), Color(0.7, 0.36, 0.18))
+	deco_box(j, Vector3(-0.36, 0.7, 0), Vector3(0.08, 0.35, 0.16), Color(0.7, 0.36, 0.18))
+	root.add_child(j)
+	body.name = "Body"
+	interact(root, pos, "jar", id, "ROMPER", "")
+
+
+static func cylinder_vis(root: Node3D, pos: Vector3, radius: float, height: float, color: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = radius * 0.8
+	cm.bottom_radius = radius
+	cm.height = height
+	cm.radial_segments = 10
+	mi.mesh = cm
+	mi.material_override = mat(color)
+	mi.position = pos
+	root.add_child(mi)
+	return mi
+
+
 static func refresh_cap1(root: Node3D) -> void:
 	for i in 3:
 		var id: String = "b" + str(i + 1)

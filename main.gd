@@ -523,6 +523,7 @@ func _load_zone(zone_name: String) -> void:
 	spawn_point = info["spawn"]
 	safe_pos = spawn_point
 	speed_mul = 1.0
+	_scatter_loot(zone_name, spawn_point)
 	player.position = spawn_point
 	player.velocity = Vector3.ZERO
 	player.scale = Vector3.ONE
@@ -545,6 +546,81 @@ func _load_zone(zone_name: String) -> void:
 		cave_seq = []
 	elif cl != null:
 		cl.queue_free()
+	ui.queue_redraw()
+
+
+# ---------- Jarras y cofres extra repartidos por las zonas ----------
+const LOOT_ZONES := {"cap1": [6, 1, 1.0], "village": [5, 1, 1.0], "cap2": [6, 1, 1.5], "puerto": [6, 1, 1.5], "lino": [4, 0, 1.5], "forja": [3, 0, 2.0], "isla": [5, 1, 2.5], "arrecife": [3, 0, 3.0]}
+
+
+func _scatter_loot(zone_name: String, center: Vector3) -> void:
+	if not LOOT_ZONES.has(zone_name):
+		return
+	await get_tree().physics_frame
+	if current_zone != zone_name or zone == null or not is_instance_valid(zone):
+		return
+	var cfg: Array = LOOT_ZONES[zone_name]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(zone_name) + 77
+	var space: PhysicsDirectSpaceState3D = zone.get_world_3d().direct_space_state
+	var spots: Array = []
+	var want: int = int(cfg[0]) + int(cfg[1])
+	var shape := SphereShape3D.new()
+	shape.radius = 0.7
+	for _t in 260:
+		if spots.size() >= want:
+			break
+		var p := Vector3(center.x + rng.randf_range(-42.0, 42.0), 0, center.z + rng.randf_range(-42.0, 42.0))
+		var rq := PhysicsRayQueryParameters3D.create(Vector3(p.x, 40.0, p.z), Vector3(p.x, -6.0, p.z))
+		var hit: Dictionary = space.intersect_ray(rq)
+		if hit.is_empty() or (hit["normal"] as Vector3).y < 0.95:
+			continue
+		var gp: Vector3 = hit["position"]
+		if gp.y < -0.05 or gp.y > center.y + 8.0:
+			continue
+		var up: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(gp + Vector3(0, 0.3, 0), gp + Vector3(0, 6.0, 0)))
+		if not up.is_empty():
+			continue
+		var sq := PhysicsShapeQueryParameters3D.new()
+		sq.shape = shape
+		sq.transform = Transform3D(Basis(), gp + Vector3(0, 0.95, 0))
+		if not space.intersect_shape(sq, 1).is_empty():
+			continue
+		var ok: bool = true
+		for s in spots:
+			if (s as Vector3).distance_to(gp) < 7.0:
+				ok = false
+		for n in get_tree().get_nodes_in_group("portals"):
+			if (n as Node3D).global_position.distance_to(gp) < 4.5:
+				ok = false
+		if gp.distance_to(center) < 5.0:
+			ok = false
+		if ok:
+			spots.append(gp)
+	for i in spots.size():
+		var gp2: Vector3 = spots[i]
+		if i < int(cfg[0]):
+			Zones.jar(zone, gp2, "jr_%s_%d" % [zone_name, i])
+		else:
+			Zones.chest(zone, gp2, "xc_%s_%d" % [zone_name, i], rng.randf_range(0.0, 360.0))
+
+
+func _break_jar(node: Node3D) -> void:
+	var id: String = str(node.get_meta("id"))
+	State.flags[id] = true
+	var vis: Node = zone.get_node_or_null("Jar_" + id)
+	if vis != null:
+		vis.queue_free()
+	_drop_interact(node)
+	var f: float = float((LOOT_ZONES.get(current_zone, [0, 0, 1.0]) as Array)[2])
+	var h: int = absi(hash(id))
+	var dr: int = roundi((6.0 + float(h % 18)) * f)
+	State.dracmas += dr
+	var extra: String = ""
+	if h % 5 == 0:
+		State.add_cons("pocion", 1)
+		extra = " y una poción"
+	_show_hint("La jarra se rompe: +%d dracmas%s" % [dr, extra], 2.5)
 	ui.queue_redraw()
 
 
@@ -950,6 +1026,8 @@ func _do_action(node: Node3D) -> void:
 		_light_brazier(node)
 	elif action == "chest":
 		_open_chest(node)
+	elif action == "jar":
+		_break_jar(node)
 	elif action == "fountain":
 		_use_fountain()
 	elif action == "tent":
@@ -1137,10 +1215,16 @@ func _talk(id: String) -> void:
 			lines = [["Cirbas", "El esqueleto del barco ya tiene quilla. Me faltan %d cosas: %s." % [falta.size(), ", ".join(falta)]], ["Cirbas", "Nauplio sabrá dónde buscarlas. Y la lista que te dio, ¿la tienes?"]]
 		elif State.flags.has("barco_listo"):
 			lines = [["Cirbas", "El barco está listo. Cuando sepáis hacia dónde, yo me encargo de que flote."]]
+			if tl >= 2:
+				lines.append(["Cirbas", "Y si queréis, en mi taller refuerzo vuestro equipo."])
 		elif tl < 4:
 			lines = [["Cirbas", "La tienda aguanta, pero con dracmas puedo mejorarla: más lona, más mantas, mejor sueño. Habla con la tienda cuando quieras."], ["Amaltea", "Y que haya paja para mí."]]
 		else:
 			lines = [["Cirbas", "Esta tienda ya es un palacio. Si vienen más manos al campamento, habrá trabajo para todos."]]
+		if tl >= 2:
+			await _run_dialog(lines)
+			await _workshop()
+			return
 	elif id == "brontes":
 		if State.flags.has("forja_done"):
 			lines = [["Brontes", "Id al campamento. En cuanto me despeje los brazos, el yunque será vuestro."]]
@@ -1252,6 +1336,46 @@ func _play_village() -> void:
 const TENT_HP := [0, 15, 35, 70, 9999]
 const TENT_MP := [0, 4, 10, 20, 9999]
 const TENT_COST := [0, 0, 40, 120, 300]
+
+
+const UP_MAX := 5
+
+
+# Taller de Cirbas: refuerza el equipo puesto (arma +2 ATK, resto +1 DEF por nivel)
+func _workshop() -> void:
+	while true:
+		var opts: Array = []
+		var refs: Array = []
+		for p in State.party:
+			for sl in ["weapon", "helmet", "armor", "shield"]:
+				var id: String = str(p.equip[sl])
+				if id == "" or not State.ITEMS.has(id):
+					continue
+				var lv: int = int(State.flags.get("up_" + id, 0))
+				if lv >= UP_MAX:
+					continue
+				refs.append(id)
+				opts.append("%s: %s  nv %d → %d  (%d dr.)" % [p.fname, State.ITEMS[id]["name"], lv, lv + 1, 50 * (lv + 1)])
+		if refs.is_empty():
+			await _run_dialog([["Cirbas", "No veo nada que reforzar. Equipad algo desde el MENÚ, o ya está todo al máximo."]])
+			return
+		opts.append("Salir")
+		var pick: int = await _choose("Taller de Cirbas  |  Dracmas: %d" % State.dracmas, opts)
+		if pick >= refs.size() or pick < 0:
+			return
+		var iid: String = str(refs[pick])
+		var lv2: int = int(State.flags.get("up_" + iid, 0))
+		var cost: int = 50 * (lv2 + 1)
+		if State.dracmas < cost:
+			await _run_dialog([["Cirbas", "Me faltan dracmas para el material (%d). Vuelve con la bolsa más llena." % cost]])
+			continue
+		State.dracmas -= cost
+		State.flags["up_" + iid] = lv2 + 1
+		for q in State.party:
+			State.refresh(q)
+		ui.queue_redraw()
+		await _run_dialog([["Cirbas", "¡Listo! «%s» queda como nuevo. Mejor que nuevo." % str(State.ITEMS[iid]["name"])]])
+		_autosave()
 
 
 func _use_tent() -> void:
@@ -2755,6 +2879,16 @@ func _open_chest(node: Node3D) -> void:
 	var lid: Node3D = zone.get_node_or_null("Chest_" + id + "/Lid") as Node3D
 	if lid != null:
 		Zones.open_lid(lid)
+	if id.begins_with("xc_"):
+		var hh: int = absi(hash(id))
+		var zf: float = float((LOOT_ZONES.get(current_zone, [0, 0, 1.0]) as Array)[2])
+		var dr: int = roundi((50.0 + float(hh % 40)) * zf)
+		State.dracmas += dr
+		State.add_cons("pocion", 2)
+		State.add_cons("eter", 1 + hh % 2)
+		await _run_dialog([["", "Un cofre olvidado, con polvo de siglos y una bolsa de monedas."], ["", "¡Has conseguido: %d dracmas, 2 Pociones y Éter!" % dr]])
+		_autosave()
+		return
 	if id == "palo_chest":
 		State.give_item("palo")
 		State.flags["palo"] = true
