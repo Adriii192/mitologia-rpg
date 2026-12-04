@@ -13,6 +13,7 @@ var ui: Control
 var page: int = 0          # 0 estado, 1 equipo, 2 habilidades, 3 parametros
 var who: int = 0           # indice del personaje
 var sel_mode: bool = false # false = lista del grupo, true = ficha del personaje
+var conf_id: String = ""   # confirmacion de quitar un objeto a otro personaje
 var ov: Dictionary = {}    # cuadro de ayuda: {"title", "text", "pulse"}
 var ov_key: String = ""
 var bag_tab: int = 0
@@ -289,7 +290,30 @@ func _candidates() -> Array:
 
 # ---------- Entrada ----------
 
+func _conf_yes() -> Rect2:
+	var p: Rect2 = _ov_panel()
+	var s: float = _s()
+	return Rect2(p.position.x + p.size.x * 0.5 - 280.0 * s, p.position.y + p.size.y - 76.0 * s, 250.0 * s, 56.0 * s)
+
+
+func _conf_no() -> Rect2:
+	var y: Rect2 = _conf_yes()
+	return Rect2(y.position.x + _s() * 310.0, y.position.y, y.size.x, y.size.y)
+
+
 func handle_touch(pos: Vector2) -> void:
+	if conf_id != "":
+		if _conf_yes().has_point(pos):
+			var f0 = State.party[who]
+			var own = State.equipped_by(conf_id)
+			if own != null and own != f0:
+				State.unequip(own, str(State.ITEMS[conf_id]["slot"]))
+			State.equip_item(f0, conf_id)
+			conf_id = ""
+			_build_model()
+		elif _conf_no().has_point(pos):
+			conf_id = ""
+		return
 	if not ov.is_empty():
 		if _ov_button().has_point(pos):
 			State.flags["mt_" + ov_key] = true
@@ -374,7 +398,8 @@ func handle_touch(pos: Vector2) -> void:
 				var id: String = str(cand[i])
 				var owner = State.equipped_by(id)
 				if owner != null and owner != f:
-					State.unequip(owner, slot_sel)
+					conf_id = id
+					return
 				State.equip_item(f, id)
 				_build_model()
 				return
@@ -602,6 +627,27 @@ func _draw() -> void:
 					_pulse(_item_rect(i + 1))
 	if not ov.is_empty():
 		_draw_overlay()
+	if conf_id != "":
+		_draw_conf()
+
+
+func _draw_conf() -> void:
+	var s: float = _s()
+	var v: Vector2 = _v()
+	ui.draw_rect(Rect2(300.0 * s, 78.0 * s, v.x - 300.0 * s, v.y - 78.0 * s), Color(0, 0, 0, 0.7))
+	var p: Rect2 = _ov_panel()
+	_panel(p, Color(0.1, 0.14, 0.3, 1.0), Color(1, 0.9, 0.3), 4)
+	var own = State.equipped_by(conf_id)
+	var nm: String = str(State.ITEMS[conf_id]["name"])
+	_txt("¿Cambiar de dueño?", Vector2(p.position.x + 30.0 * s, p.position.y + 54.0 * s), 34.0, Color(1, 0.9, 0.45))
+	var t: String = "«%s» lo lleva %s. Si continúas, se lo quitarás y lo llevará %s." % [nm, str(own.fname) if own != null else "otro", str(State.party[who].fname)]
+	ui.draw_multiline_string(ThemeDB.fallback_font, Vector2(p.position.x + 30.0 * s, p.position.y + 100.0 * s), t, HORIZONTAL_ALIGNMENT_LEFT, p.size.x - 60.0 * s, int(23.0 * s), -1, Color(1, 1, 1))
+	var y: Rect2 = _conf_yes()
+	_panel(y, Color(0.2, 0.5, 0.25, 1.0), Color(0.5, 0.9, 0.5))
+	_ctr("SÍ, CAMBIAR", y, 22.0)
+	var n: Rect2 = _conf_no()
+	_panel(n, Color(0.45, 0.2, 0.2, 1.0), Color(0.9, 0.5, 0.5))
+	_ctr("NO", n, 22.0)
 
 
 func _draw_overlay() -> void:
@@ -799,6 +845,13 @@ func _draw_equip(f) -> void:
 		_panel(r1, Color(0.2, 0.3, 0.2, 1.0) if on else Color(0.11, 0.13, 0.26, 1.0), Color(0.5, 0.8, 0.5) if on else Color(0.35, 0.4, 0.6))
 		_txt(str((State.ITEMS[id2] as Dictionary)["name"]), Vector2(r1.position.x + 14.0 * s, r1.position.y + 25.0 * s), 22.0)
 		_txt(_bonus_text(id2), Vector2(r1.position.x + 14.0 * s, r1.position.y + 48.0 * s), 17.0, Color(0.6, 0.95, 0.6))
+		var ow = State.equipped_by(id2)
+		if ow != null:
+			var br := Rect2(r1.end.x - 44.0 * s, r1.position.y + 8.0 * s, 34.0 * s, 34.0 * s)
+			_panel(br, Color(0.75, 0.6, 0.15, 1.0) if ow == f else Color(0.45, 0.2, 0.2, 1.0), Color(1, 0.9, 0.5), 2)
+			_ctr("E", br, 22.0)
+			if ow != f:
+				_txt(str(ow.fname), Vector2(r1.end.x - 130.0 * s, r1.position.y + 52.0 * s), 15.0, Color(1, 0.7, 0.6))
 	if cand.is_empty():
 		_txt("No tienes objetos para este hueco.", Vector2(670.0 * s, 190.0 * s), 20.0, Color(0.6, 0.62, 0.7))
 	var eid: String = str(f.equip[slot_sel])

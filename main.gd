@@ -19,6 +19,7 @@ const Astillero = preload("res://astillero.gd")
 const Isla = preload("res://isla.gd")
 const Isla2 = preload("res://isla2.gd")
 const Santuario = preload("res://santuario.gd")
+const Campfx = preload("res://campfx.gd")
 const Arrecife = preload("res://arrecife.gd")
 const Character = preload("res://character.gd")
 const Menu = preload("res://menu.gd")
@@ -262,7 +263,7 @@ func _act_pos() -> Vector2:
 	return Vector2(_view().x - 370, _view().y - 130)
 
 
-const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "cave": "Cueva del monte", "cap2": "Valle de las Forjas", "forja": "Forja de los Cíclopes", "puerto": "Puerto de Amnisos", "cedro": "Monte de los Cedros", "brea": "Marismas de Brea", "lino": "Campos de Lino", "village": "Aldea de Melisia", "camp": "Campamento", "isla": "Isla que Guarda", "isla2": "Sendero de Bronce", "arrecife": "Arrecife de Tritón"}
+const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "cave": "Cueva del monte", "cap2": "Valle de las Forjas", "forja": "Forja de los Cíclopes", "puerto": "Puerto de Amnisos", "cedro": "Monte de los Cedros", "brea": "Marismas de Brea", "lino": "Campos de Lino", "village": "Aldea de Melisia", "camp": "Campamento", "isla": "Isla que Guarda", "isla2": "Sendero de Bronce", "arrecife": "Arrecife de Nereo"}
 
 
 func _draw_hud() -> void:
@@ -1061,7 +1062,7 @@ func _talk(id: String) -> void:
 		lines = [["", "Una tablilla de coral grabada: «CUATRO PUERTAS CIERRAN EL AGUA. CADA RUEDA MUEVE SU PUERTA Y A LA VECINA DE DELANTE. LA ÚLTIMA SOLO SE MUEVE A SÍ MISMA.»"], ["Nika", "Y las luces de arriba dicen cuáles están abiertas. Qué considerado."], ["Amaltea", "Yo pensaba que las mareas se mandaban solas. Esto es trampa."]]
 	elif id == "concha_triton":
 		if State.flags.has("arrecife_compuertas"):
-			lines = [["", "La concha gigante vibra con un canto grave. Aún permanece cerrada: Tritón espera a quien supere las pruebas del mar."], ["Amaltea", "O sea, que quedan deberes."]]
+			lines = [["", "La concha gigante vibra con un canto grave. Aún permanece cerrada: Nereo espera a quien supere las pruebas del mar."], ["Amaltea", "O sea, que quedan deberes."]]
 		else:
 			lines = [["", "Una concha de varios pisos de altura, cerrada a cal y canto. Detrás se oye un canto lejano, como de caracola."], ["Aris", "Primero tendremos que pasar las compuertas."]]
 	elif id == "santuario":
@@ -1412,14 +1413,14 @@ func _barco_zarpar() -> void:
 	if first_isla:
 		lines = [["", "La Página de Nauplio vibra en tu mochila. La costa dibujada ya no está quieta: parece cabecear con el oleaje."], ["Amaltea", "El viento ha cambiado. Hasta yo lo noto, y soy una cabra."]]
 	elif State.flags.has("talos_done") and not State.flags.has("arrecife_llegada"):
-		lines = [["", "La Página se reescribe sola, con tinta color turquesa: una gran concha, un mar claro y una palabra: TRITÓN."], ["Nauplio", "Eso es un arrecife, y de los traicioneros. Yo llevo el timón; vosotros, los ojos bien abiertos."], ["Amaltea", "Huelo sal vieja. Más vieja que yo, y mira que es difícil."]]
+		lines = [["", "La Página se reescribe sola, con tinta color turquesa: una gran concha, un mar claro y una palabra: NEREO."], ["Nauplio", "Eso es un arrecife, y de los traicioneros. Yo llevo el timón; vosotros, los ojos bien abiertos."], ["Amaltea", "Huelo sal vieja. Más vieja que yo, y mira que es difícil."]]
 	else:
 		lines = [["", "La Melisa espera, con la vela recogida."]]
 	await _run_dialog(lines)
 	var dests: Array = ["Isla que Guarda"]
 	var ids: Array = ["isla"]
 	if State.flags.has("talos_done"):
-		dests.append("Arrecife de Tritón")
+		dests.append("Arrecife de Nereo")
 		ids.append("arrecife")
 	dests.append("Todavía no")
 	var idx: int = await _choose("¿Adónde zarpar?", dests)
@@ -3055,6 +3056,9 @@ func _travel(target: String, remember: bool = true) -> void:
 		await _play_camp_first()
 	if current_zone == "camp" and State.flags.has("curete_joined") and not State.flags.has("tent_built"):
 		await _play_curete_camp()
+	if current_zone == "camp" and State.flags.has("ciclopes_joined") and not State.flags.has("hall_seen"):
+		State.flags["hall_seen"] = true
+		await _run_dialog([["", "Mientras estabais fuera, Cirbas y los cíclopes han levantado una gran tienda al este del campamento, con mostrador, fragua y todo."], ["Amaltea", "Y caminos con antorchas. Esto ya parece un pueblo, y no un campamento de náufragos."]])
 	if current_zone == "village" and State.flags.has("cap1_done") and State.flags.has("curete_joined") and not State.flags.has("elder_report"):
 		await _play_elder_report()
 	if current_zone == "cap1" and from_zone == "cave" and State.flags.has("cap1_done") and not State.flags.has("curete_joined"):
@@ -3243,9 +3247,19 @@ func _animate_player(delta: float) -> void:
 	Character.animate(model, walk_t, anim_speed)
 
 
+var camp_clock: float = Campfx.start_clock()
+var camp_tick: float = 0.0
+
+
 func _process(delta: float) -> void:
 	if not in_menu:
 		State.playtime += delta
+	if current_zone == "camp" and not in_battle:
+		camp_clock += delta
+		camp_tick -= delta
+		if camp_tick <= 0.0:
+			camp_tick = 0.2
+			Campfx.cycle(fmod(camp_clock / Campfx.CYCLE, 1.0))
 	_animate_player(delta)
 	cam_pivot.global_position = player.global_position + Vector3(0, 1.5, 0)
 	cam_pivot.rotation = Vector3(pitch, yaw, 0)

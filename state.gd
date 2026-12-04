@@ -391,9 +391,9 @@ static func quest_log() -> Array:
 		out.append(["La Isla que Guarda", st4, f.has("talos_done")])
 	if f.has("talos_done"):
 		var st5: Array = [
-			["Llegar al Arrecife de Tritón", f.has("arrecife_llegada"), "Navega de nuevo desde el embarcadero y elige el arrecife."],
+			["Llegar al Arrecife de Nereo", f.has("arrecife_llegada"), "Navega de nuevo desde el embarcadero y elige el arrecife."],
 			["Abrir las cuatro compuertas", f.has("arrecife_compuertas"), "Hay cuatro ruedas junto a la calzada. Cada una abre varias compuertas."]]
-		out.append(["El Arrecife de Tritón", st5, f.has("arrecife_compuertas")])
+		out.append(["El Arrecife de Nereo", st5, f.has("arrecife_compuertas")])
 	var pend: Array = []
 	for r in RELICS.keys():
 		if f.has(str(RELICS[r]["flag"])) and not f.has(str(r)):

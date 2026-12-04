@@ -1,7 +1,7 @@
 extends RefCounted
 
-# Arrecife de Tritón (capítulo 5, parte 1): embarcadero, calzada sobre el mar con cuatro compuertas
-# que se abren moviendo cuatro ruedas, y la gran concha sellada de Tritón al final.
+# Arrecife de Nereo (capítulo 5, parte 1): embarcadero, calzada sobre el mar con cuatro compuertas
+# que se abren moviendo cuatro ruedas, y la gran concha sellada de Nereo al final.
 
 const Zones = preload("res://zones.gd")
 const State = preload("res://state.gd")
@@ -89,7 +89,7 @@ static func build(root: Node3D) -> Dictionary:
 	Nature.island(root, Vector3(-140, 0, 60), 30.0, 22.0, rng)
 	Nature.island(root, Vector3(150, 0, 100), 36.0, 26.0, rng)
 	Nature.clouds(rng, 10)
-	# La gran concha sellada de Tritón
+	# La gran concha sellada de Nereo
 	_conch(root, Vector3(0, 0, CONCH_Z))
 	Zones.interact(root, Vector3(0, 0, CONCH_Z - 8.0), "talk", "concha_triton", "EXAMINAR", "")
 	Zones.interact(root, Vector3(-3.0, 0, 6.0), "talk", "tablilla_marea", "LEER", "")

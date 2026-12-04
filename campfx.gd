@@ -26,6 +26,8 @@ static func sky(root: Node3D, env: Environment, rng: RandomNumberGenerator) -> v
 	var sk := Sky.new()
 	sk.sky_material = sm
 	env.sky = sk
+	cy_env = env
+	cy_sky = sm
 	env.background_mode = Environment.BG_SKY
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.07, 0.1, 0.2)
@@ -50,6 +52,7 @@ static func sky(root: Node3D, env: Environment, rng: RandomNumberGenerator) -> v
 	st.material_override = _unshaded(Color(0.95, 0.95, 1.0))
 	st.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(st)
+	cy_stars = st
 	# Luna
 	var moon := MeshInstance3D.new()
 	var ms := SphereMesh.new()
@@ -61,6 +64,10 @@ static func sky(root: Node3D, env: Environment, rng: RandomNumberGenerator) -> v
 	moon.position = Vector3(-120, 170, -260)
 	moon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(moon)
+	cy_moon = moon
+	for ch in root.get_children():
+		if ch is DirectionalLight3D:
+			cy_sun = ch
 
 
 static func ground(root: Node3D, rng: RandomNumberGenerator) -> void:
@@ -173,3 +180,79 @@ static func fireflies(root: Node3D, rng: RandomNumberGenerator) -> void:
 		var d: float = rng.randf_range(2.5, 4.5)
 		tw.tween_property(m, "position", base + Vector3(rng.randf_range(-1.5, 1.5), rng.randf_range(0.3, 1.0), rng.randf_range(-1.5, 1.5)), d).set_trans(Tween.TRANS_SINE)
 		tw.tween_property(m, "position", base, d).set_trans(Tween.TRANS_SINE)
+
+
+# ---------- Ciclo de dia y noche ----------
+static var cy_env: Environment
+static var cy_sky: ProceduralSkyMaterial
+static var cy_stars: Node3D
+static var cy_moon: Node3D
+static var cy_sun: DirectionalLight3D
+const CYCLE := 300.0
+
+
+static func start_clock() -> float:
+	return 0.93 * CYCLE
+
+
+# p en 0..1. Empieza de noche, amanece, dia, atardece.
+static func cycle(p: float) -> void:
+	if cy_env == null or cy_sky == null or not is_instance_valid(cy_sky):
+		return
+	var d: float = clampf(0.5 + 0.9 * sin(TAU * p - 0.6), 0.0, 1.0)
+	d = d * d * (3.0 - 2.0 * d)
+	var warm: float = clampf(1.0 - absf(2.0 * d - 1.0) * 1.7, 0.0, 1.0) * 0.55
+	var orange := Color(1.0, 0.55, 0.3)
+	cy_sky.sky_top_color = Color(0.02, 0.04, 0.14).lerp(Color(0.28, 0.52, 0.88), d)
+	var hor: Color = Color(0.12, 0.17, 0.34).lerp(Color(0.75, 0.88, 0.97), d)
+	cy_sky.sky_horizon_color = hor.lerp(orange, warm)
+	cy_sky.ground_horizon_color = Color(0.06, 0.09, 0.18).lerp(Color(0.55, 0.65, 0.6), d)
+	cy_sky.ground_bottom_color = Color(0.03, 0.05, 0.1).lerp(Color(0.3, 0.4, 0.35), d)
+	cy_env.fog_light_color = Color(0.07, 0.1, 0.2).lerp(Color(0.7, 0.82, 0.9), d).lerp(orange, warm * 0.5)
+	cy_env.fog_density = lerpf(0.012, 0.004, d)
+	cy_env.ambient_light_color = Color(0.3, 0.35, 0.55).lerp(Color(0.8, 0.82, 0.86), d)
+	cy_env.ambient_light_energy = lerpf(0.5, 0.75, d)
+	if cy_sun != null and is_instance_valid(cy_sun):
+		cy_sun.light_energy = lerpf(0.35, 0.95, d)
+		cy_sun.light_color = Color(0.6, 0.7, 1.0).lerp(Color(1.0, 0.95, 0.85), d).lerp(orange, warm * 0.4)
+		cy_sun.rotation_degrees = Vector3(lerpf(-14.0, -55.0, d), -30.0, 0.0)
+	if cy_stars != null and is_instance_valid(cy_stars):
+		cy_stars.visible = d < 0.45
+	if cy_moon != null and is_instance_valid(cy_moon):
+		cy_moon.visible = d < 0.45
+
+
+# Caminos de tierra con antorchas (solo brillo propio, sin luces extra)
+static func paths(root: Node3D, tent_lv: int, cyc: bool, shop: bool) -> void:
+	var segs: Array = [
+		[Vector3(0, 0, 0), Vector3(0, 0, 13.5)],
+		[Vector3(0, 0, 0), Vector3(-8, 0, -3.2)],
+		[Vector3(0, 0, 0), Vector3(5.5, 0, -3.0)],
+		[Vector3(0, 0, 0), Vector3(-7.5, 0, 5.5)],
+		[Vector3(0, 0, 0), Vector3(2, 0, -8)],
+		[Vector3(2, 0, -8), Vector3(11, 0, -12.5)],
+		[Vector3(0, 0, 0), Vector3(-2, 0, -9)],
+		[Vector3(-2, 0, -9), Vector3(-12, 0, -13)],
+		[Vector3(0, 0, 0), Vector3(10.0, 0, 2.0)],
+	]
+	var col := Color(0.5, 0.4, 0.28)
+	var nt: int = 0
+	for sg in segs:
+		var a: Vector3 = sg[0]
+		var b: Vector3 = sg[1]
+		var dv: Vector3 = b - a
+		var ln: float = dv.length()
+		var mid: Vector3 = (a + b) * 0.5
+		var yaw: float = atan2(dv.x, dv.z)
+		var m := Zones.deco_box(root, mid + Vector3(0, 0.045, 0), Vector3(2.4, 0.03, ln), col, Vector3(0, rad_to_deg(yaw), 0))
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var steps: int = int(ln / 5.0)
+		for k in range(1, steps + 1):
+			var q: Vector3 = a + dv * (float(k) / float(steps + 1))
+			var side: Vector3 = Vector3(dv.z, 0, -dv.x).normalized() * (1.7 if (nt % 2 == 0) else -1.7)
+			nt += 1
+			var tp: Vector3 = q + side
+			if tp.length() < 4.0:
+				continue
+			Zones.deco_box(root, tp + Vector3(0, 0.8, 0), Vector3(0.12, 1.6, 0.12), Color(0.3, 0.2, 0.12))
+			Zones.deco_box(root, tp + Vector3(0, 1.7, 0), Vector3(0.26, 0.3, 0.26), Color(1.0, 0.7, 0.3), Vector3.ZERO, 3.0)

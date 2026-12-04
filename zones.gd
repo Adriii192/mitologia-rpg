@@ -210,6 +210,9 @@ static func camp_tent(root: Node3D, lv: int) -> void:
 	root.add_child(t)
 	var sizes: Array = [Vector3(3.4, 2.2, 4.2), Vector3(4.0, 3.0, 5.0), Vector3(4.6, 3.4, 5.6), Vector3(5.2, 3.8, 6.2), Vector3(5.8, 4.2, 6.8)]
 	var cols: Array = [Color(0.45, 0.4, 0.33), Color(0.75, 0.6, 0.35), Color(0.8, 0.45, 0.35), Color(0.85, 0.3, 0.3), Color(0.9, 0.75, 0.3)]
+	if lv >= 3:
+		_camp_house(t, lv)
+		return
 	var sz: Vector3 = sizes[lv]
 	var body := StaticBody3D.new()
 	body.position = Vector3(0, sz.y * 0.5, 0)
@@ -261,6 +264,139 @@ static func camp_tent(root: Node3D, lv: int) -> void:
 	tag(t, Vector3(0, sz.y + 2.6, 0), "Tienda (nivel %d)" % lv)
 
 
+# Niveles 3 y 4 de la tienda: casa de madera y posada de dos plantas
+static func _camp_house(t: Node3D, lv: int) -> void:
+	var inn: bool = lv >= 4
+	var w: float = 9.0 if inn else 6.4
+	var d: float = 7.0 if inn else 6.0
+	var h1: float = 3.4 if inn else 3.2
+	var front: float = d * 0.5
+	tbox(t, Vector3(0, h1 * 0.5, 0), Vector3(w, h1, d), "wood", Color(0.9, 0.82, 0.7) if inn else Color(0.78, 0.6, 0.42), 2.0)
+	var top: float = h1
+	if inn:
+		tbox(t, Vector3(0, h1 + 1.5, 0), Vector3(w - 0.8, 3.0, d - 0.8), "wood", Color(0.7, 0.5, 0.34), 2.0)
+		top = h1 + 3.0
+		# balcon con barandilla
+		deco_box(t, Vector3(0, h1 + 0.1, front + 0.5), Vector3(w - 0.6, 0.2, 1.2), Color(0.4, 0.28, 0.16))
+		deco_box(t, Vector3(0, h1 + 0.8, front + 1.05), Vector3(w - 0.6, 0.12, 0.1), Color(0.4, 0.28, 0.16))
+		for k in 7:
+			deco_box(t, Vector3(-w * 0.5 + 0.6 + float(k) * (w - 1.2) / 6.0, h1 + 0.5, front + 1.05), Vector3(0.1, 0.8, 0.1), Color(0.4, 0.28, 0.16))
+		for sx in [-1.0, 1.0]:
+			var cx: float = sx
+			deco_box(t, Vector3(cx * (w * 0.5 - 0.3), h1 * 0.5, front + 0.55), Vector3(0.35, h1, 0.35), Color(0.9, 0.85, 0.75))
+	var rm := MeshInstance3D.new()
+	var pr := PrismMesh.new()
+	pr.size = Vector3(w + 1.0, 2.6 if inn else 2.2, d + 1.0)
+	rm.mesh = pr
+	rm.material_override = mat(Color(0.7, 0.3, 0.2))
+	rm.position = Vector3(0, top + pr.size.y * 0.5, 0)
+	t.add_child(rm)
+	# puerta, ventanas calidas, chimenea
+	deco_box(t, Vector3(0, 1.2, front + 0.03), Vector3(1.4, 2.4, 0.08), Color(0.2, 0.12, 0.08))
+	deco_box(t, Vector3(0, 0.08, front + 0.5), Vector3(2.2, 0.16, 1.0), Color(0.5, 0.45, 0.4))
+	for wx in ([-2.8, -1.7, 1.7, 2.8] if inn else [-2.0, 2.0]):
+		deco_box(t, Vector3(wx, 1.9, front + 0.03), Vector3(0.7, 0.8, 0.06), Color(1.0, 0.8, 0.45), Vector3.ZERO, 1.6)
+		if inn:
+			deco_box(t, Vector3(wx, h1 + 1.7, front - 0.4), Vector3(0.7, 0.8, 0.06), Color(1.0, 0.8, 0.45), Vector3.ZERO, 1.6)
+	deco_box(t, Vector3(w * 0.3, top + 2.2, -d * 0.2), Vector3(0.7, 1.6, 0.7), Color(0.45, 0.42, 0.4))
+	if inn:
+		deco_box(t, Vector3(0, top + 3.6, 0), Vector3(0.1, 1.6, 0.1), Color(0.4, 0.28, 0.16))
+		deco_box(t, Vector3(0.55, top + 4.0, 0), Vector3(1.0, 0.6, 0.05), Color(0.85, 0.2, 0.2))
+	for sx in [-1.0, 1.0]:
+		var s2: float = sx
+		deco_box(t, Vector3(s2 * (w * 0.5 + 1.3), 0.9, front + 1.0), Vector3(0.1, 1.8, 0.1), Color(0.4, 0.28, 0.16))
+		deco_box(t, Vector3(s2 * (w * 0.5 + 1.3), 1.9, front + 1.0), Vector3(0.3, 0.3, 0.3), Color(1.0, 0.8, 0.4), Vector3.ZERO, 3.0)
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.8, 0.5)
+	l.light_energy = 1.0
+	l.omni_range = 8.0
+	l.position = Vector3(0, 2.4, front + 1.5)
+	t.add_child(l)
+
+
+# Gran tienda de los cuatro: los tres cíclopes tras un mostrador
+static func cyclops_hall(root: Node3D) -> void:
+	var h := Node3D.new()
+	h.name = "CyclopsHall"
+	h.position = Vector3(13.5, 0, 2.0)
+	root.add_child(h)
+	deco_box(h, Vector3(0, 0.06, 0), Vector3(9.0, 0.12, 15.0), Color(0.45, 0.35, 0.26))
+	deco_box(h, Vector3(0.6, 0.14, 0), Vector3(5.0, 0.03, 10.0), Color(0.62, 0.2, 0.16))
+	tbox(h, Vector3(4.3, 2.7, 0), Vector3(0.4, 5.4, 15.0), "wood", Color(0.6, 0.45, 0.32), 2.0)
+	for sz in [-7.4, 7.4]:
+		tbox(h, Vector3(0, 3.3, sz), Vector3(9.0, 6.6, 0.4), "wood", Color(0.58, 0.43, 0.3), 2.0)
+	# techo a dos aguas
+	for sgn in [1.0, -1.0]:
+		var sg: float = sgn
+		var rs := deco_box(h, Vector3(-2.25 * sg, 6.75, 0), Vector3(5.3, 0.3, 15.6), Color(0.55, 0.28, 0.2), Vector3(0, 0, 29.0 * sg))
+		rs.name = "Roof"
+	for pz in [-7.0, -3.5, 3.5, 7.0]:
+		var pzz: float = pz
+		deco_box(h, Vector3(-4.4, 2.9, pzz), Vector3(0.5, 5.8, 0.5), Color(0.38, 0.26, 0.15))
+		wall(h, Vector3(-4.4, 1.5, pzz), Vector3(0.6, 3.0, 0.6))
+	# mostrador
+	tbox(h, Vector3(-1.5, 0.55, 0), Vector3(1.4, 1.1, 11.0), "wood", Color(0.75, 0.55, 0.38), 1.5)
+	deco_box(h, Vector3(-1.5, 1.14, 0), Vector3(1.7, 0.12, 11.4), Color(0.35, 0.22, 0.13))
+	for k in 9:
+		var cc: Color = [Color(0.8, 0.3, 0.3), Color(0.3, 0.6, 0.85), Color(0.9, 0.75, 0.3)][k % 3]
+		deco_box(h, Vector3(-1.5, 1.4, -4.6 + float(k) * 1.15), Vector3(0.28, 0.4, 0.28), cc, Vector3.ZERO, 0.4)
+	# yunque y fragua
+	box(h, Vector3(3.2, 0.5, -5.6), Vector3(0.9, 1.0, 0.9), Color(0.3, 0.3, 0.34))
+	deco_box(h, Vector3(3.2, 1.15, -5.6), Vector3(1.7, 0.35, 0.8), Color(0.18, 0.18, 0.22))
+	cylinder(h, Vector3(3.2, 0.7, 5.6), 1.0, 1.4, Color(0.3, 0.28, 0.28))
+	deco_box(h, Vector3(3.2, 1.45, 5.6), Vector3(1.3, 0.2, 1.3), Color(1.0, 0.45, 0.1), Vector3.ZERO, 3.0)
+	var fl := OmniLight3D.new()
+	fl.light_color = Color(1.0, 0.55, 0.25)
+	fl.light_energy = 1.6
+	fl.omni_range = 9.0
+	fl.position = Vector3(3.0, 2.2, 5.0)
+	h.add_child(fl)
+	# armas y escudos en la pared del fondo
+	for k in 6:
+		var kk: float = float(k)
+		deco_box(h, Vector3(4.0, 3.3, -6.0 + kk * 2.4), Vector3(0.1, 2.2, 0.22), Color(0.7, 0.72, 0.78), Vector3(0, 0, 0))
+		deco_box(h, Vector3(4.0, 2.3, -6.0 + kk * 2.4), Vector3(0.12, 0.2, 0.7), Color(0.55, 0.35, 0.15))
+	for k2 in 3:
+		deco_box(h, Vector3(4.0, 4.6, -4.0 + float(k2) * 4.0), Vector3(0.12, 1.1, 1.1), Color(0.8, 0.6, 0.25), Vector3(0, 0, 0), 0.3)
+	# barriles, cajas y estandarte
+	for bz in [-6.4, -5.0, 6.4]:
+		var bb: float = bz
+		cylinder(h, Vector3(1.0, 0.55, bb), 0.45, 1.1, Color(0.5, 0.35, 0.22))
+	tbox(h, Vector3(1.0, 0.45, 4.8), Vector3(1.0, 0.9, 1.0), "wood", Color(0.8, 0.6, 0.42), 1.0)
+	deco_box(h, Vector3(-4.7, 5.0, 0), Vector3(0.08, 2.4, 2.2), Color(0.75, 0.2, 0.15))
+	deco_box(h, Vector3(-4.76, 5.3, 0), Vector3(0.06, 0.6, 0.6), Color(1.0, 0.8, 0.3), Vector3.ZERO, 1.5)
+	for lz in [-5.0, 5.0]:
+		var lzz: float = lz
+		deco_box(h, Vector3(-3.4, 4.4, lzz), Vector3(0.1, 0.8, 0.1), Color(0.2, 0.15, 0.1))
+		deco_box(h, Vector3(-3.4, 3.9, lzz), Vector3(0.4, 0.4, 0.4), Color(1.0, 0.75, 0.35), Vector3.ZERO, 3.0)
+
+
+# Taller de Cirbas
+static func camp_workshop(root: Node3D) -> void:
+	var w := Node3D.new()
+	w.name = "Workshop"
+	w.position = Vector3(-14.5, 0, 1.5)
+	root.add_child(w)
+	deco_box(w, Vector3(0, 0.05, 0), Vector3(6.4, 0.1, 8.0), Color(0.5, 0.4, 0.3))
+	tbox(w, Vector3(-3.0, 1.7, 0), Vector3(0.3, 3.4, 8.0), "wood", Color(0.6, 0.45, 0.32), 2.0)
+	deco_box(w, Vector3(0, 3.75, 0), Vector3(7.0, 0.25, 8.6), Color(0.5, 0.3, 0.2), Vector3(0, 0, 12))
+	for pz in [-3.9, 3.9]:
+		var pp: float = pz
+		deco_box(w, Vector3(3.0, 1.9, pp), Vector3(0.3, 3.8, 0.3), Color(0.38, 0.26, 0.15))
+		wall(w, Vector3(3.0, 1.0, pp), Vector3(0.4, 2.0, 0.4))
+	tbox(w, Vector3(1.0, 0.5, 0), Vector3(1.2, 1.0, 4.4), "wood", Color(0.8, 0.6, 0.42), 1.5)
+	deco_box(w, Vector3(1.0, 1.04, 0), Vector3(1.5, 0.1, 4.7), Color(0.4, 0.28, 0.16))
+	deco_box(w, Vector3(1.0, 1.16, -1.0), Vector3(0.9, 0.06, 0.2), Color(0.75, 0.75, 0.8))
+	deco_box(w, Vector3(1.0, 1.2, 1.2), Vector3(0.7, 0.16, 0.5), Color(0.82, 0.68, 0.45))
+	for k in 5:
+		deco_box(w, Vector3(-2.2, 0.15 + float(k) * 0.14, -2.6 + float(k % 2) * 0.1), Vector3(1.8, 0.1, 0.5), Color(0.72, 0.56, 0.36))
+	for k2 in 4:
+		cylinder(w, Vector3(-1.2 + float(k2 % 2) * 0.6, 0.3, 2.6 + float(k2 / 2) * 0.6), 0.3, 0.6, Color(0.5, 0.36, 0.22))
+	for k3 in 4:
+		deco_box(w, Vector3(-2.9, 2.2, -2.8 + float(k3) * 1.8), Vector3(0.1, 0.9, 0.12), Color(0.7, 0.72, 0.78))
+	deco_box(w, Vector3(2.4, 3.0, 0), Vector3(0.3, 0.3, 0.3), Color(1.0, 0.75, 0.35), Vector3.ZERO, 3.0)
+
+
 static func camp_book(root: Node3D) -> Node3D:
 	var n := Node3D.new()
 	n.name = "BookStand"
@@ -303,6 +439,7 @@ static func build_camp(root: Node3D) -> Dictionary:
 	var cfr := RandomNumberGenerator.new()
 	cfr.seed = 5150
 	Campfx.sky(root, cenv, cfr)
+	Campfx.cycle(0.93)
 	tbox(root, Vector3(0, -0.5, 0), Vector3(70, 1, 70), "grass", Color(0.45, 0.6, 0.4), 12.0)
 	box(root, Vector3(0, -0.8, 0), Vector3(600, 1, 600), Color(0.1, 0.18, 0.1))
 	Campfx.ground(root, cfr)
@@ -317,24 +454,27 @@ static func build_camp(root: Node3D) -> Dictionary:
 	Zones_interact_tent(root)
 	if State.flags.has("camp_seen"):
 		camp_book(root)
+	var shop_up: bool = int(State.flags.get("tent_lv", 0)) >= 2
+	Campfx.paths(root, int(State.flags.get("tent_lv", 0)), State.flags.has("ciclopes_joined"), shop_up)
+	if shop_up:
+		camp_workshop(root)
 	if State.flags.has("tent_built"):
 		var cur: Node3D = Companion.person(Color(0.62, 0.45, 0.22), "Cirbas")
 		cur.name = "CureteCamp"
-		cur.position = Vector3(-4.6, 0, -2.6)
-		cur.rotation.y = deg_to_rad(-40.0)
+		cur.position = Vector3(-4.6, 0, -2.6) if not shop_up else Vector3(-14.0, 0, 1.5)
+		cur.rotation.y = deg_to_rad(-40.0) if not shop_up else deg_to_rad(90.0)
 		root.add_child(cur)
-		interact(root, cur.position, "talk", "curete_camp", "HABLAR", "")
+		interact(root, cur.position + (Vector3(2.4, 0, 0) if shop_up else Vector3.ZERO), "talk", "curete_camp", "HABLAR", "")
 
 	if State.flags.has("ciclopes_joined"):
-		for cc in [["brontes", Color(0.35, 0.42, 0.62), Vector3(9.5, 0, -4.0)], ["steropes", Color(0.72, 0.5, 0.3), Vector3(11.5, 0, 1.0)], ["arges", Color(0.72, 0.3, 0.25), Vector3(8.5, 0, 6.0)]]:
+		cyclops_hall(root)
+		for cc in [["brontes", Color(0.35, 0.42, 0.62), Vector3(14.7, 0, -1.6)], ["steropes", Color(0.72, 0.5, 0.3), Vector3(14.7, 0, 2.0)], ["arges", Color(0.72, 0.3, 0.25), Vector3(14.7, 0, 5.6)]]:
 			var cy: Node3D = Companion.cyclops(cc[1], str(cc[0]).capitalize(), 2.0)
 			cy.name = "Cyclops_" + str(cc[0])
 			cy.position = cc[2]
-			cy.rotation.y = deg_to_rad(-100.0)
+			cy.rotation.y = deg_to_rad(-90.0)
 			root.add_child(cy)
-			interact(root, cy.position + Vector3(-2.4, 0, 0), "talk", str(cc[0]) + "_camp", "HABLAR", "")
-		box(root, Vector3(13.5, 0.5, -1.5), Vector3(1.8, 1.0, 1.2), Color(0.3, 0.3, 0.34))
-		deco_box(root, Vector3(13.5, 1.1, -1.5), Vector3(2.4, 0.3, 1.0), Color(0.2, 0.2, 0.24))
+			interact(root, cy.position + Vector3(-4.2, 0, 0), "talk", str(cc[0]) + "_camp", "HABLAR", "")
 
 	if State.flags.has("barco_listo"):
 		var tej: Node3D = Companion.person(Color(0.55, 0.4, 0.62), "Tejedora")
