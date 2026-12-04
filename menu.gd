@@ -282,7 +282,7 @@ func _portrait(n: String) -> Texture2D:
 func _candidates() -> Array:
 	var out: Array = []
 	for id in State.inventory:
-		if str((State.ITEMS[id] as Dictionary)["slot"]) == slot_sel:
+		if str((State.ITEMS[id] as Dictionary)["slot"]) == slot_sel and State.can_equip(State.party[who], str(id)):
 			out.append(id)
 	return out
 

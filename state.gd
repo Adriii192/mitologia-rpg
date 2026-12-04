@@ -22,25 +22,25 @@ const STAT_KEYS := ["hp", "mp", "atk", "def", "mag", "sdef", "spd", "crit", "eva
 const STAT_NAMES := {"hp": "Vida", "mp": "PM", "atk": "Ataque", "def": "Defensa", "mag": "At. Especial", "sdef": "Def. Especial", "spd": "Velocidad", "crit": "Crítico %", "eva": "Evasión %"}
 
 const ITEMS := {
-	"palo": {"name": "Palo", "slot": "weapon", "desc": "Una rama firme. Mejor que nada.", "atk": 3, "spd": 1},
+	"palo": {"name": "Palo", "slot": "weapon", "wt": "palo", "desc": "Una rama firme. Mejor que nada.", "atk": 3, "spd": 1},
 	"escudo_tablas": {"name": "Escudo de tablas", "slot": "shield", "desc": "Tablas del naufragio claveteadas a toda prisa.", "def": 3, "sdef": 1, "spd": -1},
 	"casco_bronce": {"name": "Casco de bronce", "slot": "helmet", "desc": "El casco de un Curete. Abolla, pero protege.", "def": 2, "sdef": 3, "hp": 6},
 	"zamarra": {"name": "Zamarra de pastor", "slot": "armor", "desc": "Piel de cabra curtida. Huele a cabra, pero abriga.", "def": 3, "sdef": 1, "hp": 8},
-	"arco": {"name": "Arco de cazadora", "slot": "weapon", "desc": "Un arco ligero de madera de fresno.", "atk": 4, "spd": 2, "crit": 3},
+	"arco": {"name": "Arco de cazadora", "slot": "weapon", "wt": "arco", "desc": "Un arco ligero de madera de fresno.", "atk": 4, "spd": 2, "crit": 3},
 	"peto_bronce": {"name": "Peto de bronce", "slot": "armor", "desc": "Un peto antiguo hallado en la cueva. Pesa, pero aguanta.", "def": 5, "sdef": 2, "hp": 10, "spd": -1},
-	"lanza_cretense": {"name": "Lanza cretense", "slot": "weapon", "desc": "Punta de bronce y asta de fresno. Alguien la dejó clavada en la roca.", "atk": 9, "crit": 2},
+	"lanza_cretense": {"name": "Lanza cretense", "slot": "weapon", "wt": "lanza", "desc": "Punta de bronce y asta de fresno. Alguien la dejó clavada en la roca.", "atk": 9, "crit": 2},
 	"escudo_hoplita": {"name": "Escudo hoplita", "slot": "shield", "desc": "Redondo y pesado. Tiene plumas oscuras enganchadas.", "def": 5, "sdef": 3, "spd": -1},
 	"yelmo_forja": {"name": "Yelmo de forja", "slot": "helmet", "desc": "Bronce recién martillado. Aún conserva el calor de la fragua.", "def": 4, "sdef": 3, "hp": 8},
-	"espada_trueno": {"name": "Espada del trueno", "slot": "weapon", "desc": "Forjada por los cíclopes. El bronce zumba como antes de una tormenta.", "atk": 14, "crit": 4},
-	"espada_ciclope": {"name": "Espada del cíclope", "slot": "weapon", "desc": "Hoja ancha que Brontes forjó con hierro de meteorito.", "atk": 18, "crit": 5},
+	"espada_trueno": {"name": "Espada del trueno", "slot": "weapon", "wt": "espada", "desc": "Forjada por los cíclopes. El bronce zumba como antes de una tormenta.", "atk": 14, "crit": 4},
+	"espada_ciclope": {"name": "Espada del cíclope", "slot": "weapon", "wt": "espada", "desc": "Hoja ancha que Brontes forjó con hierro de meteorito.", "atk": 18, "crit": 5},
 	"yelmo_ciclope": {"name": "Yelmo del cíclope", "slot": "helmet", "desc": "Bronce grueso con un hueco para un solo ojo. A ti te sirve igual.", "def": 6, "sdef": 5, "hp": 12},
 	"coraza_ciclope": {"name": "Coraza del cíclope", "slot": "armor", "desc": "Placas de forja superpuestas. Pesa, pero casi nada la atraviesa.", "def": 9, "sdef": 4, "hp": 20, "spd": -1},
 	"escudo_ciclope": {"name": "Escudo del cíclope", "slot": "shield", "desc": "Un disco de bronce con el emblema de la forja.", "def": 8, "sdef": 5},
-	"lanza_rayo": {"name": "Lanza del rayo", "slot": "weapon", "desc": "Asta larga con una punta que chispea. Steropes la templó en plena tormenta.", "atk": 15, "spd": 2, "crit": 6},
-	"daga_relampago": {"name": "Daga relámpago", "slot": "weapon", "desc": "Corta, rápida y con mal carácter.", "atk": 11, "spd": 4, "crit": 9},
+	"lanza_rayo": {"name": "Lanza del rayo", "slot": "weapon", "wt": "lanza", "desc": "Asta larga con una punta que chispea. Steropes la templó en plena tormenta.", "atk": 15, "spd": 2, "crit": 6},
+	"daga_relampago": {"name": "Daga relámpago", "slot": "weapon", "wt": "daga", "desc": "Corta, rápida y con mal carácter.", "atk": 11, "spd": 4, "crit": 9},
 	"escudo_ceniza": {"name": "Escudo de ceniza", "slot": "shield", "desc": "Arges lo apagó en agua del Estigia. Desvía hechizos como una pared.", "def": 5, "sdef": 9},
 	"tunica_ceniza": {"name": "Túnica de ceniza", "slot": "armor", "desc": "Tejido oscuro y ligero, curtido en la fragua. Protege de la magia.", "def": 5, "sdef": 8, "hp": 15, "spd": 1},
-	"espada_bronce": {"name": "Espada de bronce", "slot": "weapon", "desc": "Una hoja antigua con aire de leyenda.", "atk": 7, "crit": 3},
+	"espada_bronce": {"name": "Espada de bronce", "slot": "weapon", "wt": "espada", "desc": "Una hoja antigua con aire de leyenda.", "atk": 7, "crit": 3},
 }
 const CONSUMABLES := {
 	"pocion": {"name": "Poción", "hp": 30, "desc": "Un frasco de brebaje de hierbas. Recupera 30 PV."},
@@ -87,6 +87,7 @@ const CHARS := {
 		"color": Color(0.2, 0.7, 0.4),
 		"role": "Arquera",
 		"strong": "Rápida y precisa: destaca en velocidad, crítico y ataque a distancia.",
+		"wield": ["arco"],
 		"aff": {"weapons": ["arco"], "bonus": {"atk": 3, "crit": 5}, "text": "Con un arco equipado: +3 Ataque y +5% Crítico."},
 	},
 }
@@ -224,6 +225,15 @@ static func add_cons(id: String, n: int) -> void:
 static func give_item(id: String) -> void:
 	if not inventory.has(id):
 		inventory.append(id)
+
+
+# Tipos de arma que puede usar cada personaje (sin lista = cualquiera)
+static func can_equip(f, id: String) -> bool:
+	var it: Dictionary = ITEMS[id]
+	if str(it["slot"]) != "weapon" or f.is_enemy or not CHARS.has(f.kind):
+		return true
+	var w: Array = (CHARS[f.kind] as Dictionary).get("wield", [])
+	return w.is_empty() or w.has(str(it.get("wt", "")))
 
 
 static func equip_item(f, id: String) -> void:
@@ -536,7 +546,7 @@ static func load_game(n: int) -> Dictionary:
 			se = {}
 		for s in p.equip.keys():
 			var id: String = str(se.get(s, ""))
-			p.equip[s] = id if (ITEMS.has(id) and ITEMS[id]["slot"] == s) else ""
+			p.equip[s] = id if (ITEMS.has(id) and ITEMS[id]["slot"] == s and can_equip(p, id)) else ""
 		refresh(p)
 		p.hp = clampi(int(d.get("hp", p.max_hp)), 1, p.max_hp)
 		p.mp = clampi(int(d.get("mp", p.max_mp)), 0, p.max_mp)
