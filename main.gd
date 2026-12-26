@@ -4,6 +4,7 @@ const Zones = preload("res://zones.gd")
 const State = preload("res://state.gd")
 const Battle = preload("res://battle.gd")
 const Dialog = preload("res://dialog.gd")
+const Fx = preload("res://fx.gd")
 const Companion = preload("res://companion.gd")
 const House = preload("res://house.gd")
 const Monster = preload("res://monster.gd")
@@ -3584,6 +3585,8 @@ func _process(delta: float) -> void:
 		if camp_tick <= 0.0:
 			camp_tick = 0.2
 			Campfx.cycle(fmod(camp_clock / Campfx.CYCLE, 1.0))
+	if current_zone == "house":
+		Fx.mirror_update(camera, get_viewport())
 	_animate_player(delta)
 	cam_pivot.global_position = player.global_position + Vector3(0, 1.5, 0)
 	cam_pivot.rotation = Vector3(pitch, yaw, 0)

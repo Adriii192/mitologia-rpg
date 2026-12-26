@@ -9,6 +9,7 @@ const Zones = preload("res://zones.gd")
 const Nature = preload("res://nature.gd")
 const Hfx = preload("res://housefx.gd")
 const Quality = preload("res://quality.gd")
+const Fx = preload("res://fx.gd")
 
 const H1 := 4.6    # suelo de la planta alta
 const TOP := 8.6   # techo de la planta alta
@@ -402,6 +403,12 @@ static func build(root: Node3D) -> Dictionary:
 		gable.position = Vector3(0, 12.7, gz)
 		root.add_child(gable)
 
+	# 3/4/9: capa de superficie (suciedad procedural, oclusion de contacto, luz de borde) en suelos y paredes
+	for mm in [m_floor, m_plaster, m_white, m_tile, m_carpet_a, m_carpet_b, m_carpet_c, m_conc, wood_dark, wood_mid]:
+		Fx.dress(mm, H1, 0.22, 1.0, 1.0)
+	for mm2 in [m_ship, m_roof]:
+		Fx.dress(mm2, 40.0, 0.15, 0.8, 0.0)
+
 	# ---------- Paredes interiores: planta baja ----------
 	wall_z(root, -4.0, -13.85, 13.85, 0.0, 4.2, [[10.0, 5.0, 3.6], [-3.5, 1.8], [-10.5, 2.4]], m_plaster)
 	wall_z(root, 4.0, -13.85, 13.85, 0.0, 4.2, [[10.0, 5.0, 3.6], [-9.0, 2.2]], m_plaster)
@@ -635,6 +642,29 @@ static func build(root: Node3D) -> Dictionary:
 	Hfx.plant(root, Vector3(13.0, H1, 5.0), 1.1)
 	Hfx.plant(root, Vector3(-5.5, H1, -0.5), 1.0)
 	Nature.flush(root)
+
+	# 8: causticas en el agua: acuario del salon y estanque del jardin
+	# acuario sobre un mueble, junto a la pared oeste del salon
+	deco(root, Vector3(-13.25, 0.5, 3.7), Vector3(1.0, 1.0, 2.8), wood_dark)
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.7, 0.9, 1.0, 0.18)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.roughness = 0.05
+	glass.metallic_specular = 0.9
+	deco(root, Vector3(-13.25, 1.55, 2.3), Vector3(0.95, 0.9, 0.04), glass)
+	deco(root, Vector3(-13.25, 1.55, 5.1), Vector3(0.95, 0.9, 0.04), glass)
+	deco(root, Vector3(-12.77, 1.55, 3.7), Vector3(0.04, 0.9, 2.8), glass)
+	deco(root, Vector3(-13.72, 1.55, 3.7), Vector3(0.04, 0.9, 2.8), glass)
+	Fx.water(root, Vector3(-13.25, 1.85, 3.7), Vector2(0.9, 2.7), 0.8, Color(0.05, 0.3, 0.42), Color(0.3, 0.7, 0.75), Color(0.8, 0.72, 0.5))
+	for fi in 5:
+		deco(root, Vector3(-13.25 + (fi % 2) * 0.2 - 0.1, 1.35 + fi * 0.08, 2.7 + fi * 0.45), Vector3(0.12, 0.1, 0.28), col(Color(1.0, 0.5 + fi * 0.08, 0.15), 0.3))
+	# estanque del jardin (borde de piedra elevado)
+	for pp in [[0.0, -2.7, 5.8, 0.6], [0.0, 2.7, 5.8, 0.6], [-2.7, 0.0, 0.6, 5.0], [2.7, 0.0, 0.6, 5.0]]:
+		deco(root, Vector3(9.0 + pp[0], 0.18, 27.0 + pp[1]), Vector3(pp[2], 0.36, pp[3]), m_conc)
+	Fx.water(root, Vector3(9.0, 0.3, 27.0), Vector2(5.0, 5.0), 0.22, Color(0.05, 0.3, 0.42), Color(0.3, 0.7, 0.75), Color(0.35, 0.32, 0.25))
+	# 7: suelo con reflejo real (planta baja)
+	Fx.add_mirror(root, 0.0, [m_floor, m_tile], 0.8)
+	Fx.tag_floor_layers(root)
 
 	# ---------- Puerta de entrada (se cierra tras la llegada) ----------
 	var door := Node3D.new()

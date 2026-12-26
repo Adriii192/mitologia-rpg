@@ -8,6 +8,7 @@ signal tutorial_done
 
 const State = preload("res://state.gd")
 const Character = preload("res://character.gd")
+const Fx = preload("res://fx.gd")
 
 var ui: Control
 var page: int = 0          # 0 estado, 1 equipo, 2 habilidades, 3 parametros
@@ -128,6 +129,11 @@ func _process(delta: float) -> void:
 func _tab_rect(i: int) -> Rect2:
 	var s: float = _s()
 	return Rect2((300.0 + float(i) * 150.0) * s, 14.0 * s, 144.0 * s, 52.0 * s)
+
+
+func _gfx_rect() -> Rect2:
+	var s: float = _s()
+	return Rect2(_v().x - 330.0 * s, 14.0 * s, 230.0 * s, 52.0 * s)
 
 
 func _close_rect() -> Rect2:
@@ -322,6 +328,10 @@ func handle_touch(pos: Vector2) -> void:
 			ov = {}
 			if ov_key == "horn":
 				tutorial_done.emit()
+		return
+	if _gfx_rect().has_point(pos) and tut < 0:
+		Fx.set_level((Fx.get_level() + 1) % 3)
+		_note("Gráficos: %s (se aplica al cambiar de zona)" % Fx.level_name())
 		return
 	if _close_rect().has_point(pos):
 		if tut >= 0:
@@ -554,6 +564,9 @@ func _draw() -> void:
 		_ctr(TABS[i], r, 22.0, Color(1, 1, 1) if (tut < 0 or i == 1) else Color(0.5, 0.5, 0.55))
 		if i == 3 and f.free_pts > 0:
 			_dot(r.position + Vector2(r.size.x - 8.0 * s, 8.0 * s))
+	if tut < 0:
+		_panel(_gfx_rect(), Color(0.13, 0.16, 0.3, 1.0), Color(0.4, 0.45, 0.6))
+		_ctr("Gráficos: " + Fx.level_name(), _gfx_rect(), 20.0)
 	_panel(_close_rect(), Color(0.4, 0.15, 0.15, 1.0), Color(0.9, 0.5, 0.4))
 	_ctr("X", _close_rect(), 28.0)
 	_txt("Dracmas: %d" % State.dracmas, Vector2(34.0 * s, 622.0 * s), 20.0, Color(1.0, 0.88, 0.4))

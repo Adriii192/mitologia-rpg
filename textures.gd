@@ -3,7 +3,7 @@ extends RefCounted
 # Texturas generadas por codigo: color + relieve (normal map) + brillo.
 # La primera vez se generan y se guardan en el movil; despues se cargan al instante.
 
-const VERSION := "t4"
+const VERSION := "t5"
 const N := 128
 
 static var _tex: Dictionary = {}
@@ -203,18 +203,20 @@ static func _to_tex(img: Image) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-# Devuelve [color, normal]
+# Devuelve [color, normal, rugosidad(R)+oclusion(G)]
 static func tex(name: String) -> Array:
 	if _tex.has(name):
 		return _tex[name]
 	var res: Array = []
 	var cp: String = _path(name, "c")
 	var np: String = _path(name, "n")
-	if FileAccess.file_exists(cp) and FileAccess.file_exists(np):
+	var rp: String = _path(name, "r")
+	if FileAccess.file_exists(cp) and FileAccess.file_exists(np) and FileAccess.file_exists(rp):
 		var ci: Image = Image.load_from_file(cp)
 		var ni: Image = Image.load_from_file(np)
-		if ci != null and ni != null and ci.get_width() == N and ni.get_width() == N:
-			res = [_to_tex(ci), _to_tex(ni)]
+		var ri: Image = Image.load_from_file(rp)
+		if ci != null and ni != null and ri != null and ci.get_width() == N and ni.get_width() == N and ri.get_width() == N:
+			res = [_to_tex(ci), _to_tex(ni), _to_tex(ri)]
 	if res.is_empty():
 		var img := Image.create(N, N, false, Image.FORMAT_RGB8)
 		_hb.resize(N * N)
@@ -229,9 +231,24 @@ static func tex(name: String) -> Array:
 				var dy: float = _hb[((y2 + 1) % N) * N + x2] - _hb[posmod(y2 - 1, N) * N + x2]
 				var nv := Vector3(-dx * 2.2, dy * 2.2, 1.0).normalized()
 				nrm.set_pixel(x2, y2, Color(nv.x * 0.5 + 0.5, nv.y * 0.5 + 0.5, nv.z * 0.5 + 0.5))
+		# 3 y 4: mapa de rugosidad (R) y oclusion ambiental de cavidades (G)
+		var rgh := Image.create(N, N, false, Image.FORMAT_RGB8)
+		for y3 in N:
+			for x3 in N:
+				var h0: float = _hb[y3 * N + x3]
+				var avg: float = 0.0
+				for oy in range(-2, 3):
+					for ox in range(-2, 3):
+						avg += _hb[posmod(y3 + oy, N) * N + posmod(x3 + ox, N)]
+				avg /= 25.0
+				var cav: float = clamp((h0 - avg) * 3.0, -1.0, 1.0)
+				var ao: float = clamp(0.9 + cav * 0.45, 0.55, 1.0)
+				var rr: float = clamp(0.85 + (0.5 - h0) * 0.5 + cav * 0.2, 0.45, 1.0)
+				rgh.set_pixel(x3, y3, Color(rr, ao, 0.0))
 		img.save_png(cp)
 		nrm.save_png(np)
-		res = [_to_tex(img), _to_tex(nrm)]
+		rgh.save_png(rp)
+		res = [_to_tex(img), _to_tex(nrm), _to_tex(rgh)]
 	_tex[name] = res
 	return res
 
@@ -271,6 +288,13 @@ static func mat(name: String, tint: Color = Color(1, 1, 1), tile: float = 2.0) -
 	m.normal_texture = t[1]
 	m.normal_scale = _nscale(name)
 	m.roughness = _rough(name)
+	if t.size() > 2:
+		m.roughness_texture = t[2]
+		m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+		m.ao_enabled = true
+		m.ao_texture = t[2]
+		m.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+		m.ao_light_affect = 0.6
 	m.metallic_specular = 0.2
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true

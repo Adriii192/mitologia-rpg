@@ -9,6 +9,12 @@ static func _mat(c: Color, rough: float = 0.85, metal: float = 0.0) -> StandardM
 	m.albedo_color = c
 	m.roughness = rough
 	m.metallic = minf(metal, 0.3)
+	# 9 y 6: luz de borde Fresnel y translucidez (luz que atraviesa piel y telas)
+	m.rim_enabled = true
+	m.rim = 0.3
+	m.rim_tint = 0.4
+	m.backlight_enabled = true
+	m.backlight = c * 0.3
 	return m
 
 

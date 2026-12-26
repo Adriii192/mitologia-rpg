@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Fx = preload("res://fx.gd")
+
 # Detalles de calidad para la casa de Aris: molduras, marcos de puerta, ventanas con cortinas,
 # lamparas, alfombras con borde, cuadros, plantas y todo el exterior (fachada, jardin, calle).
 # Lo repetitivo va en lotes (Nature.add) para no cargar el movil con dibujados.
@@ -132,8 +134,14 @@ static func window(root: Node3D, x: float, y: float, z: float, along_x: bool, w:
 	else:
 		# girado 90 grados, +z local apunta a +x (hacia fuera si x>0)
 		inward = -1.0 if x > 0.0 else 1.0
+	# 10: rayo de luz del sol que entra por la ventana (niebla volumetrica barata)
+	var sd: Vector3 = -Basis.from_euler(Vector3(deg_to_rad(-18.0), deg_to_rad(160.0), 0.0)).z
+	var inn: Vector3 = Vector3(0, 0, inward) if along_x else Vector3(inward, 0, 0)
+	if sd.dot(inn) > 0.25 and y > 0.5:
+		Fx.shaft(root, Vector3(x, y, z) + inn * 0.3, sd, minf(w, h) * 0.9, 7.0, Color(1.0, 0.72, 0.45), 0.5)
+		Fx.dust(root, Vector3(x, y - 0.5, z) + inn * 2.5, Vector3(3.0, 2.5, 3.0), 18)
 	# Cristal (cielo)
-	box(g, Vector3(0, 0, 0), Vector3(w, h, 0.36), Color(0.62, 0.76, 1.0), Vector3.ZERO, 1.05)
+	box(g, Vector3(0, 0, 0), Vector3(w, h, 0.36), Color(0.62, 0.76, 1.0), Vector3.ZERO, 0.8)
 	# Marco exterior
 	var fc := Color(0.96, 0.96, 0.93)
 	for s in [-1.0, 1.0]:
