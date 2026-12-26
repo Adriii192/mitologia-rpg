@@ -1066,6 +1066,13 @@ static func build_cap1(root: Node3D) -> Dictionary:
 	rng.seed = 77
 	Forest.build_grid()
 	Forest.terrain(root)
+	# 10: rayos de sol entre las copas (niebla volumetrica barata) y polvo/polen; 4/9: roca con oclusion y borde
+	var fsd: Vector3 = -Basis.from_euler(Vector3(deg_to_rad(-50.0), deg_to_rad(-30.0), 0.0)).z
+	for sp in [[6.0, 36.0], [-8.0, 24.0], [10.0, 10.0], [-5.0, -2.0], [8.0, -16.0], [-10.0, -24.0]]:
+		var gp := Vector3(sp[0], Forest.gy(sp[0], sp[1]), sp[1])
+		Fx.shaft(root, gp - fsd * 16.0, fsd, 3.0, 15.0, Color(1.0, 0.92, 0.65), 0.28)
+		Fx.dust(root, gp + Vector3(0, 2.0, 0), Vector3(8, 4, 8), 16)
+	Fx.dress(Tex.mat("rock", Color(1, 1, 1), 3.0), 100.0, 0.12, 1.0, 0.0)
 	# Limites invisibles
 	wall(root, Vector3(0, 6, 49.5), Vector3(100, 12, 1))
 	wall(root, Vector3(-49.5, 6, 0), Vector3(1, 12, 100))
