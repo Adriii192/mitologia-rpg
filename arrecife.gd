@@ -95,6 +95,8 @@ static func build(root: Node3D) -> Dictionary:
 	Zones.interact(root, Vector3(-3.0, 0, 6.0), "talk", "tablilla_marea", "LEER", "")
 	Zones.deco_box(root, Vector3(-3.0, 0.6, 6.0), Vector3(0.9, 1.2, 0.3), Color(0.7, 0.66, 0.6))
 	Zones.portal(root, Vector3(0, 0, 2.0), "camp", "Subir a la Melisa (volver al campamento)", Color(0.35, 0.7, 1.0))
+	if State.flags.has("arrecife_compuertas"):
+		Zones.portal(root, Vector3(0, 0, CONCH_Z - 12.0), "concha", "Entrar en la gran concha", Color(0.5, 0.9, 1.0))
 	if State.flags.has("arrecife_llegada"):
 		anchored_boat(root)
 	Nature.flush(root)

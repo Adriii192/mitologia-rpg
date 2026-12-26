@@ -20,6 +20,7 @@ const Isla = preload("res://isla.gd")
 const Isla2 = preload("res://isla2.gd")
 const Santuario = preload("res://santuario.gd")
 const Campfx = preload("res://campfx.gd")
+const Concha = preload("res://concha.gd")
 const Arrecife = preload("res://arrecife.gd")
 const Character = preload("res://character.gd")
 const Menu = preload("res://menu.gd")
@@ -263,7 +264,7 @@ func _act_pos() -> Vector2:
 	return Vector2(_view().x - 370, _view().y - 130)
 
 
-const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "cave": "Cueva del monte", "cap2": "Valle de las Forjas", "forja": "Forja de los Cíclopes", "puerto": "Puerto de Amnisos", "cedro": "Monte de los Cedros", "brea": "Marismas de Brea", "lino": "Campos de Lino", "village": "Aldea de Melisia", "camp": "Campamento", "isla": "Isla que Guarda", "isla2": "Sendero de Bronce", "arrecife": "Arrecife de Nereo"}
+const ZONE_TITLES := {"house": "Casa de Aris", "beach": "Playa del naufragio", "cap1": "Bosque de Creta", "cave": "Cueva del monte", "cap2": "Valle de las Forjas", "forja": "Forja de los Cíclopes", "puerto": "Puerto de Amnisos", "cedro": "Monte de los Cedros", "brea": "Marismas de Brea", "lino": "Campos de Lino", "village": "Aldea de Melisia", "camp": "Campamento", "isla": "Isla que Guarda", "isla2": "Sendero de Bronce", "arrecife": "Arrecife de Nereo", "concha": "Gran concha de Nereo"}
 
 
 func _draw_hud() -> void:
@@ -508,6 +509,8 @@ func _load_zone(zone_name: String) -> void:
 		info = Arrecife.build(zone)
 		_spawn_enemies(Arrecife.enemies())
 		reef_gates = [State.flags.has("arrecife_compuertas"), State.flags.has("arrecife_compuertas"), State.flags.has("arrecife_compuertas"), State.flags.has("arrecife_compuertas")]
+	elif zone_name == "concha":
+		info = Concha.build(zone)
 	elif zone_name == "isla2":
 		info = Isla2.build(zone)
 		_spawn_enemies(Isla2.enemies())
@@ -645,7 +648,7 @@ var respawn_t: float = 0.0
 func _is_defeated(id: String) -> bool:
 	if not State.defeated.has(id):
 		return false
-	if id == "boss" or id == "campe" or id == "golem" or id == "talos":
+	if id == "boss" or id == "campe" or id == "golem" or id == "talos" or id == "rey_cangrejo" or id == "nereo":
 		return true
 	var now: float = Time.get_unix_time_from_system()
 	if not State.defeat_t.has(id):
@@ -687,7 +690,7 @@ func _spawn_enemies(defs: Array) -> void:
 		n.set_meta("state", "idle")
 		n.set_meta("wt", randf_range(0.5, 3.0))
 		n.set_meta("wtarget", n.position)
-		n.set_meta("static", kinds.has("aelo") or kinds.has("campe") or kinds.has("golem") or kinds.has("talos"))
+		n.set_meta("static", kinds.has("aelo") or kinds.has("campe") or kinds.has("golem") or kinds.has("talos") or kinds.has("cangrejo_rey") or kinds.has("nereo"))
 		var body := Node3D.new()
 		body.name = "Body"
 		n.add_child(body)
@@ -1143,6 +1146,20 @@ func _talk(id: String) -> void:
 			lines = [["", "La concha gigante vibra con un canto grave. Aún permanece cerrada: Nereo espera a quien supere las pruebas del mar."], ["Amaltea", "O sea, que quedan deberes."]]
 		else:
 			lines = [["", "Una concha de varios pisos de altura, cerrada a cal y canto. Detrás se oye un canto lejano, como de caracola."], ["Aris", "Primero tendremos que pasar las compuertas."]]
+	elif id == "tablilla_concha":
+		lines = [["", "Tres grabados en nácar: UNA CONCHA QUE CANTA. UN ABISMO QUE SUBE Y BAJA. UNA PINZA QUE GUARDA LA PUERTA."], ["", "«TRES PRUEBAS PARA LLEGAR HASTA EL VIEJO. QUIEN LAS SUPERE, QUE ENTRE SIN MIEDO.»"], ["Nika", "Un cartel con tres avisos y ninguna pista. Típico."]]
+	elif id == "concha_madre":
+		await _play_song()
+		return
+	elif id.begins_with("shell_"):
+		_touch_shell(int(id.substr(6)))
+		return
+	elif id == "rey_cangrejo":
+		await _rey_wake()
+		return
+	elif id == "nereo_trono":
+		await _nereo_wake()
+		return
 	elif id == "santuario":
 		await _santuario()
 		return
@@ -2182,6 +2199,7 @@ func _turn_wheel(i: int) -> void:
 			all_open = false
 	if all_open:
 		State.flags["arrecife_compuertas"] = true
+		Zones.portal(zone, Vector3(0, 0, Arrecife.CONCH_Z - 12.0), "concha", "Entrar en la gran concha", Color(0.5, 0.9, 1.0))
 		_show_hint("Las cuatro compuertas están abiertas. La calzada llega hasta la gran concha", 5.0)
 		_autosave()
 
@@ -2312,6 +2330,168 @@ func _santuario() -> void:
 		State.refresh(p)
 	Santuario.build(zone)
 	await _run_dialog(lines)
+
+
+var concha_seq: Array = []
+var song_busy: bool = false
+
+
+func _play_song() -> void:
+	if State.flags.has("prueba_canto"):
+		_show_hint("La concha madre calla, satisfecha.", 2.5)
+		return
+	if song_busy:
+		return
+	song_busy = true
+	_show_hint("La concha madre canta: fíjate en qué conchas brillan y en qué orden", 4.0)
+	for k in Concha.SEQ:
+		if current_zone != "concha":
+			song_busy = false
+			return
+		Concha.set_shell(zone, int(k), true)
+		await _wait(0.8)
+		Concha.set_shell(zone, int(k), false)
+		await _wait(0.35)
+	song_busy = false
+
+
+func _touch_shell(i: int) -> void:
+	if State.flags.has("prueba_canto") or song_busy:
+		return
+	concha_seq.append(i)
+	Concha.set_shell(zone, i, true)
+	var ok: bool = true
+	for k in concha_seq.size():
+		if int(concha_seq[k]) != int(Concha.SEQ[k]):
+			ok = false
+	if not ok:
+		concha_seq = []
+		for k2 in 4:
+			Concha.set_shell(zone, k2, false)
+		_show_hint("Las conchas se apagan con un quejido. Escucha de nuevo a la concha madre.", 4.0)
+		return
+	if concha_seq.size() == Concha.SEQ.size():
+		State.flags["prueba_canto"] = true
+		Concha.open_song(zone)
+		_show_hint("Las cuatro conchas cantan a coro y el muro de agua se abre.", 4.5)
+		_autosave()
+		return
+	_show_hint("La concha canta... (%d de %d)" % [concha_seq.size(), Concha.SEQ.size()], 2.0)
+
+
+func _update_concha(delta: float) -> void:
+	var pp: Vector3 = player.global_position
+	var t: float = Time.get_ticks_msec() / 1000.0
+	_update_crumble(delta, t, pp)
+	_update_checkpoints(4.5)
+	if pp.z > 110.0 and pp.y > -1.0 and not State.flags.has("prueba_marea"):
+		State.flags["prueba_marea"] = true
+		_show_hint("Has cruzado el abismo: prueba de las mareas superada", 4.0)
+		_autosave()
+
+
+func _rey_wake() -> void:
+	if State.flags.has("prueba_rey"):
+		return
+	await _run_dialog([["", "Entre corales de colores duerme un cangrejo del tamaño de una casa, con una corona de espinas doradas. Una pinza cubre el camino al trono."], ["Amaltea", "Es enorme. Es muy, muy enorme. ¿Hace falta pelear?"], ["Nika", "Es la tercera prueba. Si pasamos de largo, nos parte por la mitad."]])
+	var idx: int = await _choose("¿Despertar al cangrejo rey?", ["Despertarlo", "Retroceder"])
+	if idx != 0:
+		return
+	var k: Node = zone.get_node_or_null("ReyDormido")
+	if k != null:
+		k.queue_free()
+	for n in get_tree().get_nodes_in_group("portals"):
+		if str(n.get_meta("id", "")) == "rey_cangrejo":
+			n.remove_from_group("portals")
+			n.queue_free()
+	near_portal = null
+	_spawn_enemies([["rey_cangrejo", Vector3(0, 0, Concha.ARENA_Z), ["cangrejo_rey"]]])
+	var boss: Node3D = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if str(e.get_meta("id", "")) == "rey_cangrejo":
+			boss = e as Node3D
+	if boss != null:
+		_start_battle(boss)
+
+
+func _rey_defeated() -> void:
+	State.flags["prueba_rey"] = true
+	Concha.open_throne(zone)
+	await _run_dialog([["", "El cangrejo rey se retira entre burbujas, tan ofendido como una corona caída. Al fondo, el muro del trono se disuelve."], ["Amaltea", "Ha perdido la corona y la dignidad. Yo le diría que no se lo tome a pecho."], ["Nika", "Tercera prueba. Ahora el viejo."]])
+	_autosave()
+
+
+func _nereo_wake() -> void:
+	if State.flags.has("nereo_done"):
+		return
+	_cine_start()
+	player.position = Vector3(0.0, 1.1, Concha.THRONE_Z - 12.0)
+	player.velocity = Vector3.ZERO
+	_face(player, 0.0, 1.0)
+	if companion != null:
+		companion.position = Vector3(-1.6, 0.0, Concha.THRONE_Z - 13.0)
+		_face(companion, 0.0, 1.0)
+	_cine_nika(Vector3(1.8, 0.0, Concha.THRONE_Z - 13.0), Vector3(0, 0, Concha.THRONE_Z))
+	_cset(Vector3(-6.0, 3.0, Concha.THRONE_Z - 15.0), Vector3(0, 3.0, Concha.THRONE_Z + 1.5))
+	await _cd([
+		["Nereo", "Un muchacho, una cabra y una joven con el pelo salado. Y mi arrecife entero cruzado sin pedir permiso."],
+		["Aris", "Buscamos lo que guardas. El libro nos ha traído hasta aquí."],
+		["Nereo", "El libro. Ya... Un viejo del mar ve pasar muchas cosas por la corriente, y las páginas que se escriben solas pesan más que las demás."],
+		["Amaltea", "¿Nos estás llamando pesados?"],
+		["Nereo", "Os llamo insistentes. Es peor."],
+	])
+	_ccam(Vector3(-3.0, 2.2, Concha.THRONE_Z - 7.0), Vector3(0, 3.6, Concha.THRONE_Z + 1.5), 2.0)
+	await _cw(2.0)
+	await _cd([
+		["Nereo", "Guardo el Segundo Diente. El mar lo forjó antes de que su dueño naciera siquiera, y no saldrá de mis manos sin que mostréis que podéis cargar con él."],
+		["Nika", "¿Antes de que su dueño naciera?"],
+		["Nereo", "El mar recuerda lo que aún no ha ocurrido. Es su defecto y su gracia. Defendeos."],
+	])
+	var ph: Node = zone.get_node_or_null("NereoTrono")
+	if ph != null:
+		ph.queue_free()
+	for n in get_tree().get_nodes_in_group("portals"):
+		if str(n.get_meta("id", "")) == "nereo_trono":
+			n.remove_from_group("portals")
+			n.queue_free()
+	near_portal = null
+	_spawn_enemies([["nereo", Vector3(0, 0, Concha.THRONE_Z - 5.0), ["nereo"]]])
+	_cine_end()
+	var boss: Node3D = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if str(e.get_meta("id", "")) == "nereo":
+			boss = e as Node3D
+	if boss != null:
+		_start_battle(boss)
+
+
+func _nereo_defeated() -> void:
+	_cine_start()
+	player.position = Vector3(0.0, 1.1, Concha.THRONE_Z - 12.0)
+	player.velocity = Vector3.ZERO
+	_face(player, 0.0, 1.0)
+	if companion != null:
+		companion.position = Vector3(-1.6, 0.0, Concha.THRONE_Z - 13.0)
+		_face(companion, 0.0, 1.0)
+	_cine_nika(Vector3(1.8, 0.0, Concha.THRONE_Z - 13.0), Vector3(0, 0, Concha.THRONE_Z))
+	_cset(Vector3(-5.0, 2.8, Concha.THRONE_Z - 11.0), Vector3(0, 2.0, Concha.THRONE_Z - 4.0))
+	await _cd([
+		["Nereo", "...Bien. Hacía eras que nadie me sentaba en el suelo."],
+		["Aris", "No queremos quitarte nada que no quieras darnos."],
+		["Nereo", "Lo sé. Por eso lo vais a recibir. Tomad el Segundo Diente."],
+	])
+	State.flags["nereo_done"] = true
+	State.flags["diente2"] = true
+	await _cd([
+		["", "Una punta de nácar y coral flota hasta tus manos, tibia como una marea."],
+		["", "¡Has conseguido: Segundo Diente del Tridente!"],
+		["Nereo", "Os falta el último. El mar guarda lo que no quiere que se encuentre, y allí no se llega caminando: hay que hundirse."],
+		["Nika", "Hundirnos. Estupendo."],
+		["Amaltea", "Con lo poco que me gusta el agua. Otra vez."],
+	])
+	_cine_end()
+	_show_hint("El Segundo Diente está en Artefactos. Llévalo al altar del campamento", 7.0)
+	_autosave()
 
 
 func _talos_wake() -> void:
@@ -3090,6 +3270,10 @@ func _on_battle_finished(result: String) -> void:
 		await _golem_defeated()
 	if won_id == "talos":
 		await _talos_defeated()
+	if won_id == "rey_cangrejo":
+		await _rey_defeated()
+	if won_id == "nereo":
+		await _nereo_defeated()
 	_autosave()
 
 
@@ -3139,9 +3323,15 @@ func _travel(target: String, remember: bool = true) -> void:
 		yaw = -PI * 0.5
 		spawn_point = player.position
 		_place_companion()
-	if dest == "isla2":
+	if dest == "isla2" or dest == "concha":
 		yaw = 0.0
 		cedro_cp = player.position
+		concha_seq = []
+	if dest == "arrecife" and from_zone == "concha":
+		player.position = Vector3(0.0, 1.1, 106.0)
+		yaw = 0.0
+		spawn_point = player.position
+		_place_companion()
 	if dest == "cedro":
 		yaw = PI * 0.5
 		cedro_cp = player.position
@@ -3446,6 +3636,8 @@ func _process(delta: float) -> void:
 		_update_isla2(delta)
 	if current_zone == "arrecife":
 		_update_enemies(delta)
+	if current_zone == "concha":
+		_update_concha(delta)
 	if current_zone == "brea":
 		_update_enemies(delta)
 		_update_brea(delta)

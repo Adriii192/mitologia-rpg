@@ -77,6 +77,10 @@ static func height(kind: String) -> float:
 		return 3.9
 	if kind == "talos":
 		return 4.4
+	if kind == "cangrejo_rey":
+		return 3.4
+	if kind == "nereo":
+		return 4.6
 	return 3.6
 
 
@@ -222,6 +226,53 @@ static func build(kind: String, col: Color) -> Node3D:
 		_part(tb, _sph(0.07), Vector3(0.2, 3.9, -0.48), gl)
 		_part(tb, _box(0.5, 0.35, 0.05), Vector3(0, 2.75, -0.56), gl)
 		_part(tb, _cyl(0.07, 0.07, 0.5), Vector3(0.5, 0.35, 0.3), Color(0.25, 0.22, 0.2), Vector3(90, 0, 0))
+		return root
+	if kind == "nereo":
+		# Nereo, el Viejo del Mar: gigante sereno de piel verdemar, barba blanca y baston de coral
+		var nk: Color = col
+		var nw: Color = Color(0.92, 0.95, 0.96)
+		var nkl: Color = Color(0.2, 0.45, 0.38)
+		var nco: Color = Color(0.95, 0.5, 0.4)
+		var nb := Node3D.new()
+		nb.name = "Beast"
+		root.add_child(nb)
+		for sxn in [-1.0, 1.0]:
+			var sn: float = sxn
+			_part(nb, _cap(0.32, 1.9), Vector3(sn * 0.5, 1.0, 0), nkl)
+			_part(nb, _box(0.55, 0.22, 0.85), Vector3(sn * 0.5, 0.11, -0.15), nk.darkened(0.2))
+			_part(nb, _cap(0.28, 1.8), Vector3(sn * 1.3, 2.7, -0.05), nk, Vector3(0, 0, sn * 10.0))
+			_part(nb, _sph(0.34), Vector3(sn * 1.4, 1.65, -0.05), nk.darkened(0.1))
+			_part(nb, _sph(0.5), Vector3(sn * 1.05, 3.55, 0), nco)
+		_part(nb, _box(1.7, 1.9, 1.0), Vector3(0, 2.7, 0), nkl)
+		_part(nb, _box(1.3, 0.8, 0.9), Vector3(0, 1.7, 0), nkl.darkened(0.2))
+		_part(nb, _sph(0.5), Vector3(0, 3.8, -0.05), nk)
+		_part(nb, _cap(0.4, 1.3), Vector3(0, 3.0, -0.55), nw, Vector3(0, 0, 0))
+		_part(nb, _sph(0.07), Vector3(-0.18, 3.88, -0.46), Color(0.1, 0.15, 0.2))
+		_part(nb, _sph(0.07), Vector3(0.18, 3.88, -0.46), Color(0.1, 0.15, 0.2))
+		for kk in 5:
+			_part(nb, _cone(0.1, 0.55), Vector3((float(kk) - 2.0) * 0.2, 4.4, -0.05), nco, Vector3(0, 0, (float(kk) - 2.0) * 10.0))
+		_part(nb, _cyl(0.06, 0.08, 4.2), Vector3(-1.75, 2.1, -0.6), Color(0.85, 0.5, 0.4))
+		_part(nb, _sph(0.3), Vector3(-1.75, 4.3, -0.6), Color(0.5, 0.95, 0.9))
+		return root
+	if kind == "cangrejo_rey":
+		var kr: Color = col
+		var kd: Color = col.darkened(0.35)
+		var kb := Node3D.new()
+		kb.name = "Beast"
+		root.add_child(kb)
+		_part(kb, _sph(0.65), Vector3(0, 0.6, 0), kr, Vector3(1.4, 0.75, 1.1))
+		_part(kb, _sph(0.12), Vector3(-0.24, 1.05, -0.45), Color(0.1, 0.1, 0.1))
+		_part(kb, _sph(0.12), Vector3(0.24, 1.05, -0.45), Color(0.1, 0.1, 0.1))
+		for kc in 5:
+			_part(kb, _cone(0.1, 0.4), Vector3((float(kc) - 2.0) * 0.2, 1.3, 0.0), Color(1.0, 0.85, 0.3), Vector3(0, 0, (float(kc) - 2.0) * 12.0))
+		_part(kb, _box(1.0, 0.1, 0.25), Vector3(0, 1.12, 0.0), Color(1.0, 0.85, 0.3))
+		for sxk in [-1.0, 1.0]:
+			var sk2: float = sxk
+			_part(kb, _cap(0.18, 0.8), Vector3(sk2 * 1.0, 0.65, -0.6), kd, Vector3(60, 0, sk2 * 40.0))
+			_part(kb, _sph(0.42), Vector3(sk2 * 1.3, 0.8, -1.1), kr, Vector3(1.0, 0.8, 1.3))
+			_part(kb, _cone(0.2, 0.55), Vector3(sk2 * 1.3, 0.8, -1.5), kd, Vector3(-90, 0, 0))
+			for k in 3:
+				_part(kb, _cap(0.06, 0.7), Vector3(sk2 * 0.8, 0.2, 0.2 - float(k) * 0.28), kd, Vector3(0, 0, sk2 * 60.0))
 		return root
 	if kind == "cangrejo":
 		var cr: Color = col

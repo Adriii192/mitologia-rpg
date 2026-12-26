@@ -58,6 +58,7 @@ const KEY_ITEMS := {
 	"_cedro": {"name": "Madera de cedro", "desc": "Una rama de cedro sagrado, recta, ligera y fragante. Cirbas dirá que no hay mejor madera para un casco. (Material del barco)"},
 	"_pagina": {"name": "Página suelta", "desc": "Una hoja gastada que Nauplio guarda desde una tormenta. La letra no es de nadie conocido... pero el papel huele igual que tu libro."},
 	"_lista_barco": {"name": "Lista del barco", "desc": "Para el barco de Cirbas: madera de cedro, brea de pino y lino de vela. Brea: marismas al OESTE del puerto. Lino: campos al ESTE. Cedro: monte alto al SURESTE. Cada sendero tiene una columna de luz."},
+	"_diente2": {"name": "Segundo Diente del Tridente", "desc": "Una punta de nácar y coral, tibia como una marea. Nereo dice que el mar forjó el tridente antes de que existiera su dueño."},
 	"_sello": {"name": "Sello antiguo", "desc": "Un sello grabado que abre una puerta olvidada."},
 }
 const SLOT_NAMES := {"weapon": "Arma", "helmet": "Casco", "armor": "Armadura", "shield": "Escudo"}
@@ -173,6 +174,7 @@ const RELICS := {
 	"rel_pluma": {"name": "Pluma de Aelo", "flag": "pluma", "bonus": {"spd": 3.0, "eva": 2.0}, "text": "+3 velocidad, +2 % esquiva"},
 	"rel_rayo": {"name": "Esquirla de rayo", "flag": "rayo", "bonus": {"mag": 4.0, "sdef": 2.0}, "text": "+4 ataque especial, +2 def. especial"},
 	"rel_diente": {"name": "Primer Diente del Tridente", "flag": "diente", "bonus": {"hp": 20.0, "def": 3.0}, "text": "+20 PV, +3 defensa"},
+	"rel_diente2": {"name": "Segundo Diente del Tridente", "flag": "diente2", "bonus": {"mag": 3.0, "sdef": 3.0, "crit": 2.0}, "text": "+3 ataque especial, +3 def. especial, +2 % crítico"},
 }
 
 
@@ -274,6 +276,10 @@ static func enemy_info(kind: String) -> Dictionary:
 		return {"name": "Campe", "color": Color(0.25, 0.4, 0.3), "scale": 1.5, "hp": 260, "atk": 18, "def": 7, "sdef": 6, "spd": 7, "xp": 220, "dr": 120, "crit": 6.0, "eva": 3.0}
 	if kind == "talos":
 		return {"name": "Talos", "color": Color(0.72, 0.46, 0.2), "scale": 1.7, "hp": 520, "atk": 24, "def": 10, "sdef": 8, "spd": 6, "xp": 420, "dr": 300, "crit": 6.0, "eva": 2.0}
+	if kind == "cangrejo_rey":
+		return {"name": "Cangrejo rey", "color": Color(0.95, 0.5, 0.4), "scale": 1.6, "hp": 380, "atk": 21, "def": 15, "sdef": 4, "spd": 5, "xp": 280, "dr": 180, "crit": 4.0, "eva": 1.0}
+	if kind == "nereo":
+		return {"name": "Nereo, el Viejo del Mar", "color": Color(0.45, 0.7, 0.65), "scale": 1.5, "hp": 680, "atk": 26, "def": 11, "sdef": 13, "spd": 8, "xp": 560, "dr": 400, "crit": 6.0, "eva": 3.0}
 	if kind == "cangrejo":
 		return {"name": "Cangrejo de arrecife", "color": Color(0.85, 0.35, 0.3), "scale": 1.3, "hp": 48, "atk": 12, "def": 7, "sdef": 3, "spd": 4, "xp": 26, "dr": 12, "crit": 3.0, "eva": 1.0}
 	if kind == "medusa":
@@ -326,7 +332,7 @@ static func heal_all() -> void:
 
 const SLOTS := 3
 const LEGACY_PATH := "user://partida.cfg"
-const MILESTONES := ["intro_done", "palo", "boss_done", "curete_joined", "camp_seen", "cuna_done", "village_seen", "nika", "cap1_done", "cap2_enter", "forja_enter", "forja_done", "ciclopes_joined", "puerto_enter", "nauplio_met", "lino", "brea", "cedro", "barco_listo", "nauplio_isla", "isla_llegada", "isla_arco", "talos_done", "arrecife_llegada", "arrecife_compuertas"]
+const MILESTONES := ["intro_done", "palo", "boss_done", "curete_joined", "camp_seen", "cuna_done", "village_seen", "nika", "cap1_done", "cap2_enter", "forja_enter", "forja_done", "ciclopes_joined", "puerto_enter", "nauplio_met", "lino", "brea", "cedro", "barco_listo", "nauplio_isla", "isla_llegada", "isla_arco", "talos_done", "arrecife_llegada", "arrecife_compuertas", "prueba_canto", "prueba_marea", "prueba_rey", "nereo_done"]
 const MAX_LEVEL := 99
 const MAX_DRACMAS := 999999
 const MAX_STACK := 99
@@ -399,8 +405,12 @@ static func quest_log() -> Array:
 	if f.has("talos_done"):
 		var st5: Array = [
 			["Llegar al Arrecife de Nereo", f.has("arrecife_llegada"), "Navega de nuevo desde el embarcadero y elige el arrecife."],
-			["Abrir las cuatro compuertas", f.has("arrecife_compuertas"), "Hay cuatro ruedas junto a la calzada. Cada una abre varias compuertas."]]
-		out.append(["El Arrecife de Nereo", st5, f.has("arrecife_compuertas")])
+			["Abrir las cuatro compuertas", f.has("arrecife_compuertas"), "Hay cuatro ruedas junto a la calzada. Cada una abre varias compuertas."],
+			["Prueba del canto", f.has("prueba_canto"), "En la concha: escucha a la concha madre y repite el orden tocando las cuatro conchas."],
+			["Prueba de las mareas", f.has("prueba_marea"), "Cruza las piedras sobre el abismo. Las rojizas se hunden: no te pares."],
+			["Prueba del cangrejo rey", f.has("prueba_rey"), "Está en la sala redonda, antes del trono."],
+			["Hablar con Nereo", f.has("nereo_done"), "Su trono está al fondo de la concha."]]
+		out.append(["El Arrecife de Nereo", st5, f.has("nereo_done")])
 	var pend: Array = []
 	for r in RELICS.keys():
 		if f.has(str(RELICS[r]["flag"])) and not f.has(str(r)):
