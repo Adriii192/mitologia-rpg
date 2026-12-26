@@ -316,6 +316,53 @@ void fragment(){
 	root.add_child(sp)
 
 
+# Mar abierto: olas, reflejo Fresnel del cielo, color por profundidad (aguas someras turquesa cerca de la orilla)
+# shore_z = z de la orilla; el mar se extiende hacia z negativa.
+static func ocean(root: Node3D, center: Vector3, size: Vector2, shore_z: float = -9.0) -> void:
+	var sm := ShaderMaterial.new()
+	sm.shader = _shader("ocean", """
+shader_type spatial;
+render_mode blend_mix, depth_draw_opaque, cull_back, specular_schlick_ggx;
+uniform float shore_z = -9.0;
+uniform vec3 sky_col : source_color = vec3(0.7, 0.86, 0.97);
+varying vec3 wp;
+""" + CAUSTIC + """
+float wave(vec2 p, float t){
+	return sin(p.x * 0.9 + t * 1.2) * 0.5 + sin(p.y * 0.7 - t * 0.9) * 0.5 + sin((p.x + p.y) * 1.7 + t * 1.7) * 0.3 + sin((p.x - p.y) * 3.1 + t * 2.3) * 0.12;
+}
+void vertex(){ wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment(){
+	float e = 0.05;
+	vec2 q = wp.xz;
+	float h0 = wave(q, TIME);
+	float hx = wave(q + vec2(e, 0.0), TIME);
+	float hz = wave(q + vec2(0.0, e), TIME);
+	vec3 n = normalize(vec3((h0 - hx) / e * 0.045, 1.0, (h0 - hz) / e * 0.045));
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	float d = clamp((shore_z - wp.z) / 18.0, 0.0, 1.0);
+	vec3 shallow = vec3(0.22, 0.78, 0.76);
+	vec3 deep = vec3(0.04, 0.27, 0.5);
+	vec3 base = mix(shallow, deep, smoothstep(0.0, 1.0, d));
+	float cs = (caustic(q * 0.5, TIME * 0.5) + caustic(q * 0.5 + 0.4, TIME * 0.4 + 2.0) * 0.6) * (1.0 - smoothstep(0.0, 0.35, d));
+	ALBEDO = base;
+	ROUGHNESS = 0.05;
+	SPECULAR = 0.9;
+	EMISSION = sky_col * f * 0.6 + vec3(0.7, 1.0, 1.0) * cs * 0.18;
+	ALPHA = clamp(mix(0.55, 0.97, smoothstep(0.0, 0.25, d)) + f * 0.3, 0.0, 1.0);
+}
+""")
+	sm.set_shader_parameter("shore_z", shore_z)
+	var sp := MeshInstance3D.new()
+	var spm := PlaneMesh.new()
+	spm.size = size
+	sp.mesh = spm
+	sp.material_override = sm
+	sp.position = center
+	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(sp)
+
+
 # ---------- 7: reflexion planar real (espejo) sobre suelos pulidos ----------
 static func mirror_overlay(plane_y: float, strength: float = 0.5) -> Material:
 	if get_level() < 2:

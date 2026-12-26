@@ -7,7 +7,7 @@ extends RefCounted
 static func apply(env: Environment, sun: DirectionalLight3D = null, strength: float = 1.0) -> void:
 	# 12: tonos ACES (compensados: ACES oscurece y desatura un poco)
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.22
+	env.tonemap_exposure = 1.1
 	env.tonemap_white = 6.0
 	# 11: resplandor emisivo (lo que supera el umbral brilla)
 	env.glow_enabled = true

@@ -8,6 +8,7 @@ const State = preload("res://state.gd")
 const Nature = preload("res://nature.gd")
 const Forest = preload("res://forest.gd")
 const BeachFx = preload("res://beachfx.gd")
+const Fx = preload("res://fx.gd")
 
 
 static func mat(color: Color, emission: float = 0.0) -> StandardMaterial3D:
@@ -551,13 +552,21 @@ static func build_beach(root: Node3D) -> Dictionary:
 	tbox(root, Vector3(0, -0.5, 26), Vector3(120, 1, 70), "sand", Color(1, 1, 1), 3.0)
 	# Orilla en pendiente (arena mojada) y mar
 	tdeco(root, Vector3(0, -0.32, -12.5), Vector3(120, 0.3, 7.6), "sand", Color(0.78, 0.68, 0.52), 3.0).rotation_degrees = Vector3(-5, 0, 0)
-	var sea := deco_box(root, Vector3(0, -0.95, -500), Vector3(1800, 1, 1000), Color(0.1, 0.42, 0.68))
-	(sea.material_override as StandardMaterial3D).roughness = 0.12
-	(sea.material_override as StandardMaterial3D).metallic_specular = 0.9
-	deco_box(root, Vector3(0, -0.88, -22), Vector3(400, 0.1, 26), Color(0.2, 0.72, 0.76))
-	var stw := sea.create_tween().set_loops()
-	stw.tween_property(sea, "position:y", -0.88, 3.0).set_trans(Tween.TRANS_SINE)
-	stw.tween_property(sea, "position:y", -0.97, 3.0).set_trans(Tween.TRANS_SINE)
+	if Fx.get_level() >= 1:
+		# fondo del mar (oscuro) y superficie con olas, Fresnel y causticas en aguas someras
+		deco_box(root, Vector3(0, -1.6, -500), Vector3(1800, 1, 1000), Color(0.05, 0.2, 0.32))
+		Fx.ocean(root, Vector3(0, -0.8, -500), Vector2(1800, 1000), -9.0)
+	else:
+		var sea := deco_box(root, Vector3(0, -0.95, -500), Vector3(1800, 1, 1000), Color(0.1, 0.42, 0.68))
+		(sea.material_override as StandardMaterial3D).roughness = 0.12
+		(sea.material_override as StandardMaterial3D).metallic_specular = 0.9
+		deco_box(root, Vector3(0, -0.88, -22), Vector3(400, 0.1, 26), Color(0.2, 0.72, 0.76))
+		var stw := sea.create_tween().set_loops()
+		stw.tween_property(sea, "position:y", -0.88, 3.0).set_trans(Tween.TRANS_SINE)
+		stw.tween_property(sea, "position:y", -0.97, 3.0).set_trans(Tween.TRANS_SINE)
+	# 3/4/9: suciedad procedural, oclusion y luz de borde en la arena; polvo/espuma flotando y rayos entre palmeras
+	Fx.dress(Tex.mat("sand", Color(1, 1, 1), 3.0), 100.0, 0.1, 0.8, 0.0)
+	Fx.dust(root, Vector3(0, 1.5, 4), Vector3(40, 3, 14), 40)
 	# Espuma con encaje (dos olas desfasadas) y franja de arena mojada
 	BeachFx.foam_strip(root, -6.0, 1.8, 0.9, 2.4, 0.0)
 	BeachFx.foam_strip(root, -8.4, 1.2, 1.2, 3.0, 1.0)
